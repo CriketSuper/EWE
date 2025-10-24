@@ -1,0 +1,45 @@
+experiments:
+  # --- Группа 1: Сканирование Взаимности (Reciprocity) ---
+  # Гипотеза: Высокая взаимность (r=1.0) порождает порядок, низкая (r=0.0) - хаос. Где "грань"?
+  - {id: Reciprocity_Scan_0.0, key: "Scan_R", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 0.0, birth_nums: [3,6], survive_min: 2, survive_max: 3}
+  - {id: Reciprocity_Scan_0.2, key: "Scan_R", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 0.2, birth_nums: [3,6], survive_min: 2, survive_max: 3}
+  - {id: Reciprocity_Scan_0.5, key: "Scan_R", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 0.5, birth_nums: [3,6], survive_min: 2, survive_max: 3}
+  - {id: Reciprocity_Scan_0.8, key: "Scan_R", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 0.8, birth_nums: [3,6], survive_min: 2, survive_max: 3}
+  - {id: Reciprocity_Scan_1.0, key: "Scan_R", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3,6], survive_min: 2, survive_max: 3}
+
+  # --- Группа 2: Сканирование Нелокальности (Rewiring) ---
+  # Гипотеза: При p=0.0 (локальный мир) будет простой порядок. При p=1.0 (случайный) - хаос/смерть. Где "грань"?
+  - {id: Rewire_Scan_0.0, key: "Scan_P", grid_size: 128, local_k: 8, rewire_p: 0.0, reciprocity_f: 1.0, birth_nums: [3], survive_min: 2, survive_max: 3}
+  - {id: Rewire_Scan_0.01, key: "Scan_P", grid_size: 128, local_k: 8, rewire_p: 0.01, reciprocity_f: 1.0, birth_nums: [3], survive_min: 2, survive_max: 3}
+  - {id: Rewire_Scan_0.05, key: "Scan_P", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3], survive_min: 2, survive_max: 3}
+  - {id: Rewire_Scan_0.2, key: "Scan_P", grid_size: 128, local_k: 8, rewire_p: 0.20, reciprocity_f: 1.0, birth_nums: [3], survive_min: 2, survive_max: 3}
+  - {id: Rewire_Scan_1.0, key: "Scan_P", grid_size: 128, local_k: 8, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3], survive_min: 2, survive_max: 3}
+
+  # --- Группа 3: "Экзотическая Физика" в предсказуемой среде ---
+  # Гипотеза: В максимально стабильной среде (p=0.01, r=1.0) экзотические правила могут породить интересные осцилляторы.
+  - {id: Exotic_Fredkin, key: "Exotic", grid_size: 128, local_k: 8, rewire_p: 0.01, reciprocity_f: 1.0, birth_nums: [1,3,5,7], survive_min: 0, survive_max: 8}
+  - {id: Exotic_Replicator, key: "Exotic", grid_size: 128, local_k: 8, rewire_p: 0.01, reciprocity_f: 1.0, birth_nums: [1,3,5,7], survive_min: 1, survive_max: 7}
+  - {id: Exotic_Seeds, key: "Exotic", grid_size: 128, local_k: 8, rewire_p: 0.01, reciprocity_f: 1.0, birth_nums: [2], survive_min: 0, survive_max: 0}
+  - {id: Exotic_Maze, key: "Exotic", grid_size: 128, local_k: 8, rewire_p: 0.01, reciprocity_f: 1.0, birth_nums: [3], survive_min: 1, survive_max: 5}
+  - {id: Exotic_34L, key: "Exotic", grid_size: 128, local_k: 8, rewire_p: 0.01, reciprocity_f: 1.0, birth_nums: [3,4], survive_min: 3, survive_max: 4}
+
+  # --- Группа 4: Высокая плотность + Адаптированные правила ---
+  # Гипотеза: В очень плотных сетях нужны другие правила для выживания.
+  - {id: Dense_Diamoeba, key: "Dense", grid_size: 128, local_k: 24, rewire_p: 0.1, reciprocity_f: 1.0, birth_nums: [3,5,6,7,8], survive_min: 5, survive_max: 8}
+  - {id: Dense_Amoeba, key: "Dense", grid_size: 128, local_k: 24, rewire_p: 0.1, reciprocity_f: 1.0, birth_nums: [3,5,7], survive_min: 1, survive_max: 8}
+  - {id: Dense_Coral, key: "Dense", grid_size: 128, local_k: 24, rewire_p: 0.1, reciprocity_f: 1.0, birth_nums: [3], survive_min: 4, survive_max: 8}
+  - {id: Dense_High_B, key: "Dense", grid_size: 128, local_k: 24, rewire_p: 0.1, reciprocity_f: 1.0, birth_nums: [12,13], survive_min: 8, survive_max: 14}
+  - {id: Dense_High_S, key: "Dense", grid_size: 128, local_k: 24, rewire_p: 0.1, reciprocity_f: 1.0, birth_nums: [10], survive_min: 10, survive_max: 15}
+
+  # --- Группа 5: Исследование Высокого Хаоса (Высокий rewire_p) ---
+  # Гипотеза: При p > 0.5 любая структура разрушается, приводя к быстрой смерти или бесструктурному шуму.
+  - {id: HC_Life_0.5, key: "Chaos_Probe", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 1.0, birth_nums: [3], survive_min: 2, survive_max: 3}
+  - {id: HC_Life_0.75, key: "Chaos_Probe", grid_size: 128, local_k: 8, rewire_p: 0.75, reciprocity_f: 1.0, birth_nums: [3], survive_min: 2, survive_max: 3}
+  - {id: HC_Life_1.0, key: "Chaos_Probe", grid_size: 128, local_k: 8, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3], survive_min: 2, survive_max: 3}
+  - {id: HC_HighLife_0.5, key: "Chaos_Probe", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+  - {id: HC_HighLife_0.75, key: "Chaos_Probe", grid_size: 128, local_k: 8, rewire_p: 0.75, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+  - {id: HC_HighLife_1.0, key: "Chaos_Probe", grid_size: 128, local_k: 8, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+  - {id: HC_Life_Directed, key: "Chaos_Probe", grid_size: 128, local_k: 8, rewire_p: 0.75, reciprocity_f: 0.0, birth_nums: [3], survive_min: 2, survive_max: 3}
+  - {id: HC_HighLife_Directed, key: "Chaos_Probe", grid_size: 128, local_k: 8, rewire_p: 0.75, reciprocity_f: 0.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+  - {id: HC_Life_0.75_Seed2, key: "Chaos_Probe_2", grid_size: 128, local_k: 8, rewire_p: 0.75, reciprocity_f: 1.0, birth_nums: [3], survive_min: 2, survive_max: 3}
+  - {id: HC_HighLife_0.75_Seed2, key: "Chaos_Probe_2", grid_size: 128, local_k: 8, rewire_p: 0.75, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}

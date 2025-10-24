@@ -1,0 +1,7 @@
+numpy
+numba
+matplotlib
+pyyaml
+cryptography
+pandas
+openpyxl

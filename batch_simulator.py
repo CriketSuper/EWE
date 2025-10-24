@@ -1,11 +1,9 @@
 import numpy as np
-from numba import jit
 from numba.typed import List
 import hashlib
 import collections
 import yaml
-import pandas as pd # <--- НОВОЕ: импортируем Pandas
-import os
+import pandas as pd
 import time
 import zlib
 import statistics
@@ -14,7 +12,6 @@ from universe_gen import generate_universe
 from simulator_core import simulation_step
 
 def run_simulation(config: dict):
-    # --- Убрали results_writer, теперь функция возвращает результат ---
     exp_id = config['id']
     key = config['key']
     grid_size = config['grid_size']

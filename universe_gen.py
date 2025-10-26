@@ -3,14 +3,22 @@ import time
 from rng import CryptoRNG 
 import random
 
-def generate_universe(master_key: str, size: int, local_k: int, rewire_p: float, reciprocity_f: float):
+def generate_universe(
+    master_key: str, 
+    size: int, 
+    local_k: int, 
+    chaos_k: int, 
+    chaos_probability: float, 
+    reciprocity_f: float
+):
     """
-    Генерирует вселенную с топологией "малого мира" и настраиваемой взаимностью.
-    Теперь корректно работает с любым local_k от 0 до 8.
+    Генерирует вселенную с раздельным контролем локальных и нелокальных связей.
+    Версия 4.0: Реализована модель с `local_k`, `chaos_k` и `chaos_probability`.
     """
     print(f"\n--- Generating a {size}x{size} universe ---")
     print(f"Master Key: '{master_key}'")
-    print(f"Topology: Small-World (local_k={local_k}, rewire_p={rewire_p:.2%})")
+    print(f"Local connections: {local_k}")
+    print(f"Non-local potential: {chaos_k} connections with {chaos_probability:.2%} chance each")
     print(f"Reciprocity Factor: {reciprocity_f:.2%}")
     
     total_cells = size * size
@@ -24,57 +32,43 @@ def generate_universe(master_key: str, size: int, local_k: int, rewire_p: float,
     initial_state_2d = initial_state_1d.reshape((size, size))
     print(f"Generated initial state in {time.time() - start_time:.4f} seconds.")
 
-    # Генерация "Паутины"
+    # --- НОВАЯ ЛОГИКА ГЕНЕРАЦИИ ПАУТИНЫ ---
     start_time = time.time()
-    
-    rewire_rng = CryptoRNG(seed=master_key, salt="web_rewire")
+    web = [set() for _ in range(total_cells)]
     reciprocity_rng = CryptoRNG(seed=master_key, salt="web_reciprocity")
     
-    web = [set() for _ in range(total_cells)]
-
-    # --- ИСПРАВЛЕННЫЙ БЛОК ГЕНЕРАЦИИ ЛОКАЛЬНОЙ СЕТИ ---
-    # 1. Определяем все 8 возможных смещений для соседства Мура
-    moore_offsets = [
-        (-1, -1), (-1, 0), (-1, 1),
-        (0, -1),          (0, 1),
-        (1, -1),  (1, 0),  (1, 1)
-    ]
+    # Определяем смещения для локальных соседей
+    moore_offsets = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
+    von_neumann_offsets = [(-1, 0), (0, -1), (0, 1), (1, 0)]
     
-    # 2. Убеждаемся, что local_k не превышает максимальное число соседей
-    k_to_connect = min(local_k, len(moore_offsets))
-    
-    # 3. Создаем регулярную локальную решетку
     for i in range(total_cells):
-        y, x = divmod(i, size)
+        # Шаг 1: Добавляем детерминированные локальные связи
+        if local_k > 0:
+            y, x = divmod(i, size)
+            offsets = von_neumann_offsets if local_k <= 4 else moore_offsets
+            k_to_connect = min(local_k, len(offsets))
+            
+            for dx, dy in offsets[:k_to_connect]:
+                nx, ny = (x + dx) % size, (y + dy) % size
+                web[i].add(ny * size + nx)
         
-        # Берем только первые `k_to_connect` соседей из списка
-        for dx, dy in moore_offsets[:k_to_connect]:
-            nx, ny = (x + dx) % size, (y + dy) % size
-            neighbor_idx = ny * size + nx
-            web[i].add(neighbor_idx)
-    # --- КОНЕЦ ИСПРАВЛЕННОГО БЛОКА ---
-
-    # Шаг 2: Переподключение (создание "червоточин")
-    if rewire_p > 0:
-        for i in range(total_cells):
-            for neighbor_idx in list(web[i]):
-                if i > neighbor_idx: continue
-                if rewire_rng.randint(1, 1000) <= rewire_p * 1000:
-                    web[i].remove(neighbor_idx)
-                    # Если связь была взаимной, рвем ее в обе стороны
-                    if i in web[neighbor_idx]:
-                        web[neighbor_idx].remove(i)
-                    
+        # Шаг 2: Добавляем вероятностные нелокальные связи
+        if chaos_k > 0 and chaos_probability > 0:
+            chaos_rng = CryptoRNG(seed=master_key, salt=f"chaos_connections_{i}")
+            # Для каждой ячейки `chaos_k` раз "подбрасываем монетку"
+            for _ in range(chaos_k):
+                if chaos_rng.randint(1, 1000) <= chaos_probability * 1000:
+                    # Если "монетка" выпала удачно, добавляем одну случайную связь
                     while True:
-                        new_neighbor_idx = rewire_rng.randint(0, total_cells - 1)
-                        if new_neighbor_idx != i and new_neighbor_idx not in web[i]:
-                            web[i].add(new_neighbor_idx)
+                        new_neighbor = chaos_rng.randint(0, total_cells - 1)
+                        if new_neighbor != i and new_neighbor not in web[i]:
+                            web[i].add(new_neighbor)
                             break
-    
-    # Шаг 3: Установка взаимности
+                            
+    # Шаг 3: Применяем взаимность ко всем созданным связям
     final_web = [set(s) for s in web]
     for i in range(total_cells):
-        for neighbor_idx in list(final_web[i]):
+        for neighbor_idx in list(web[i]):
             if i not in final_web[neighbor_idx]:
                 if reciprocity_rng.randint(1, 1000) <= reciprocity_f * 1000:
                     final_web[neighbor_idx].add(i)
@@ -84,20 +78,35 @@ def generate_universe(master_key: str, size: int, local_k: int, rewire_p: float,
     end_time = time.time()
     print(f"Generated web topology in {time.time() - start_time:.4f} seconds.")
     
+    min_neighbors = min(len(s) for s in list_web) if total_cells > 0 and list_web else 0
+    if total_cells > 0 and min_neighbors == 0:
+        print("WARNING: Some cells have 0 outgoing neighbors!")
+    elif total_cells > 0:
+        avg_neighbors = sum(len(n) for n in list_web) / len(list_web)
+        print(f"Avg neighbors per cell: {avg_neighbors:.2f} (Min: {min_neighbors})")
+    
     return initial_state_2d, list_web
 
-# Блок if __name__ == "__main__": остается без изменений.
 if __name__ == "__main__":
+    # Тестовый запуск для проверки
     state, web = generate_universe(
-        master_key="TestRun_K5",
-        size=128,
-        local_k=5, # Теперь это будет работать
-        rewire_p=0.1,
-        reciprocity_f=0.8
+        master_key="FinalTest",
+        size=32,
+        local_k=2,
+        rewire_p=0.0,
+        reciprocity_f=1.0
     )
     print(f"\n--- Verification ---")
     print(f"Shape of the state grid: {state.shape}")
-    print(f"Cell 0 has {len(web[0])} neighbors.")
-    # Проверим, что соседи действительно создались
-    assert len(web[0]) > 0, "Error: Neighbor generation failed!"
-    print("Verification successful!")
+    avg_neighbors = sum(len(n) for n in web) / len(web)
+    print(f"Average neighbors per cell: {avg_neighbors:.2f}")
+
+    state, web = generate_universe(
+        master_key="FinalTest",
+        size=32,
+        local_k=8,
+        rewire_p=0.1,
+        reciprocity_f=0.8
+    )
+    avg_neighbors = sum(len(n) for n in web) / len(web)
+    print(f"Average neighbors per cell (small-world): {avg_neighbors:.2f}")

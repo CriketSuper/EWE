@@ -9,7 +9,8 @@ def generate_universe(
     local_k: int, 
     chaos_k: int, 
     chaos_probability: float, 
-    reciprocity_f: float
+    reciprocity_f: float,
+    is_clear: bool
 ):
     """
     Генерирует вселенную с раздельным контролем локальных и нелокальных связей.
@@ -26,11 +27,19 @@ def generate_universe(
     # Генерация начального состояния (без изменений)
     start_time = time.time()
     initial_state_1d = np.zeros(total_cells, dtype=np.uint8) 
-    state_rng = CryptoRNG(seed=master_key, salt="initial_state")
-    for i in range(total_cells):
-        initial_state_1d[i] = state_rng.randint(0, 1)
+    
+    if is_clear:
+        # Если флаг is_clear, мы оставляем массив нулевым.
+        print("Generated a clear (empty) initial state.")
+    else:
+        # Иначе, запускаем случайную генерацию, как и раньше.
+        state_rng = CryptoRNG(seed=master_key, salt="initial_state")
+        for i in range(total_cells):
+            initial_state_1d[i] = state_rng.randint(0, 1)
+        print("Generated a random initial state.")
+
     initial_state_2d = initial_state_1d.reshape((size, size))
-    print(f"Generated initial state in {time.time() - start_time:.4f} seconds.")
+    print(f"Initial state generation took {time.time() - start_time:.4f} seconds.")
 
     # --- НОВАЯ ЛОГИКА ГЕНЕРАЦИИ ПАУТИНЫ ---
     start_time = time.time()

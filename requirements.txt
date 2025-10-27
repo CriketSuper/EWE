@@ -5,3 +5,4 @@ pyyaml
 cryptography
 pandas
 openpyxl
+tqdm

@@ -5,7 +5,7 @@
 # Этот файл содержит исчерпывающий набор экспериментов для систематического
 # исследования ландшафта параметров Генеративных Сетевых Автоматов (GNA).
 
-experiments:
+experiment_groups:
 
   # --- ГРУППА 1: "КЛАССИКА ПОД МИКРОСКОПОМ" (48 экспериментов) ---
   # Цель: Протестировать 12 самых известных правил КА в 4-х разных топологиях:
@@ -16,493 +16,915 @@ experiments:
   # Все эксперименты проводятся с полной взаимностью (r=1.0) для максимальной стабильности.
 
   # Правило "Life"
-  - {id: Classic_Life_p0.0, key: "ClassicLife", grid_size: 128, local_k: 8, rewire_p: 0.0, reciprocity_f: 1.0, birth_nums: [3], survive_min: 2, survive_max: 3}
-  - {id: Classic_Life_p0.05, key: "ClassicLife", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3], survive_min: 2, survive_max: 3}
-  - {id: Classic_Life_p0.5, key: "ClassicLife", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 1.0, birth_nums: [3], survive_min: 2, survive_max: 3}
-  - {id: Classic_Life_p1.0, key: "ClassicLife", grid_size: 128, local_k: 8, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3], survive_min: 2, survive_max: 3}
+  ClassicLife:
+    - {id: Life_Local, key: "ClassicLife", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 1.0, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: Life_SmallWorld, key: "ClassicLife", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.5, reciprocity_f: 1.0, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: Life_Hybrid, key: "ClassicLife", grid_size: 128, local_k: 4, chaos_k: 4, chaos_probability: 1.0, reciprocity_f: 1.0, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: Life_Random, key: "ClassicLife", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 1.0, birth_nums: [3], survive_min: 2, survive_max: 3}
 
   # Правило "HighLife"
-  - {id: Classic_HighLife_p0.0, key: "ClassicHighLife", grid_size: 128, local_k: 8, rewire_p: 0.0, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: Classic_HighLife_p0.05, key: "ClassicHighLife", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: Classic_HighLife_p0.5, key: "ClassicHighLife", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: Classic_HighLife_p1.0, key: "ClassicHighLife", grid_size: 128, local_k: 8, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+  HighLife:
+    - {id: HighLife_Local, key: "ClassicHighLife", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HighLife_SmallWorld, key: "ClassicHighLife", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.5, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HighLife_Hybrid, key: "ClassicHighLife", grid_size: 128, local_k: 4, chaos_k: 4, chaos_probability: 1.0, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HighLife_Random, key: "ClassicHighLife", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
 
   # Правило "Coral"
-  - {id: Classic_Coral_p0.0, key: "ClassicCoral", grid_size: 128, local_k: 8, rewire_p: 0.0, reciprocity_f: 1.0, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: Classic_Coral_p0.05, key: "ClassicCoral", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: Classic_Coral_p0.5, key: "ClassicCoral", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 1.0, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: Classic_Coral_p1.0, key: "ClassicCoral", grid_size: 128, local_k: 8, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3], survive_min: 4, survive_max: 8}
+  Coral:
+    - {id: Coral_Local, key: "ClassicCoral", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 1.0, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_SmallWorld, key: "ClassicCoral", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.5, reciprocity_f: 1.0, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_Hybrid, key: "ClassicCoral", grid_size: 128, local_k: 4, chaos_k: 4, chaos_probability: 1.0, reciprocity_f: 1.0, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_Random, key: "ClassicCoral", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 1.0, birth_nums: [3], survive_min: 4, survive_max: 8}
 
-  # Правило "Maze"
-  - {id: Classic_Maze_p0.0, key: "ClassicMaze", grid_size: 128, local_k: 8, rewire_p: 0.0, reciprocity_f: 1.0, birth_nums: [3], survive_min: 1, survive_max: 5}
-  - {id: Classic_Maze_p0.05, key: "ClassicMaze", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3], survive_min: 1, survive_max: 5}
-  - {id: Classic_Maze_p0.5, key: "ClassicMaze", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 1.0, birth_nums: [3], survive_min: 1, survive_max: 5}
-  - {id: Classic_Maze_p1.0, key: "ClassicMaze", grid_size: 128, local_k: 8, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3], survive_min: 1, survive_max: 5}
+  # # Правило "Maze"
+  Maze:
+    - {id: Maze_Local, key: "ClassicMaze", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 1.0, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_SmallWorld, key: "ClassicMaze", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.5, reciprocity_f: 1.0, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_Hybrid, key: "ClassicMaze", grid_size: 128, local_k: 4, chaos_k: 4, chaos_probability: 1.0, reciprocity_f: 1.0, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_Random, key: "ClassicMaze", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 1.0, birth_nums: [3], survive_min: 1, survive_max: 5}
 
   # Правило "Amoeba"
-  - {id: Classic_Amoeba_p0.0, key: "ClassicAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.0, reciprocity_f: 1.0, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: Classic_Amoeba_p0.05, key: "ClassicAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: Classic_Amoeba_p0.5, key: "ClassicAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 1.0, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: Classic_Amoeba_p1.0, key: "ClassicAmoeba", grid_size: 128, local_k: 8, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+  Amoeba:
+    - {id: Amoeba_Local, key: "ClassicAmoeba", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 1.0, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_SmallWorld, key: "ClassicAmoeba", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.5, reciprocity_f: 1.0, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_Hybrid, key: "ClassicAmoeba", grid_size: 128, local_k: 4, chaos_k: 4, chaos_probability: 1.0, reciprocity_f: 1.0, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_Random, key: "ClassicAmoeba", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 1.0, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
 
   # Правило "Replicator"
-  - {id: Classic_Replicator_p0.0, key: "ClassicReplicator", grid_size: 128, local_k: 8, rewire_p: 0.0, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
-  - {id: Classic_Replicator_p0.05, key: "ClassicReplicator", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
-  - {id: Classic_Replicator_p0.5, key: "ClassicReplicator", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
-  - {id: Classic_Replicator_p1.0, key: "ClassicReplicator", grid_size: 128, local_k: 8, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+  Replicator:
+    - {id: Replicator_Local, key: "ClassicReplicator", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_SmallWorld, key: "ClassicReplicator", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.5, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_Hybrid, key: "ClassicReplicator", grid_size: 128, local_k: 4, chaos_k: 4, chaos_probability: 1.0, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_Random, key: "ClassicReplicator", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
 
   # Правило "Fredkin"
-  - {id: Classic_Fredkin_p0.0, key: "ClassicFredkin", grid_size: 128, local_k: 8, rewire_p: 0.0, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
-  - {id: Classic_Fredkin_p0.05, key: "ClassicFredkin", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
-  - {id: Classic_Fredkin_p0.5, key: "ClassicFredkin", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
-  - {id: Classic_Fredkin_p1.0, key: "ClassicFredkin", grid_size: 128, local_k: 8, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+  Fredkin:
+    - {id: Fredkin_Local, key: "ClassicFredkin", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_SmallWorld, key: "ClassicFredkin", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.5, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_Hybrid, key: "ClassicFredkin", grid_size: 128, local_k: 4, chaos_k: 4, chaos_probability: 1.0, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_Random, key: "ClassicFredkin", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
 
   # Правило "Seeds"
-  - {id: Classic_Seeds_p0.0, key: "ClassicSeeds", grid_size: 128, local_k: 8, rewire_p: 0.0, reciprocity_f: 1.0, birth_nums: [2], survive_min: 0, survive_max: 0}
-  - {id: Classic_Seeds_p0.05, key: "ClassicSeeds", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [2], survive_min: 0, survive_max: 0}
-  - {id: Classic_Seeds_p0.5, key: "ClassicSeeds", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 1.0, birth_nums: [2], survive_min: 0, survive_max: 0}
-  - {id: Classic_Seeds_p1.0, key: "ClassicSeeds", grid_size: 128, local_k: 8, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [2], survive_min: 0, survive_max: 0}
+  Seeds:
+    - {id: Seeds_Local, key: "ClassicSeeds", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 1.0, birth_nums: [2], survive_min: 0, survive_max: 0}
+    - {id: Seeds_SmallWorld, key: "ClassicSeeds", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.5, reciprocity_f: 1.0, birth_nums: [2], survive_min: 0, survive_max: 0}
+    - {id: Seeds_Hybrid, key: "ClassicSeeds", grid_size: 128, local_k: 4, chaos_k: 4, chaos_probability: 1.0, reciprocity_f: 1.0, birth_nums: [2], survive_min: 0, survive_max: 0}
+    - {id: Seeds_Random, key: "ClassicSeeds", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 1.0, birth_nums: [2], survive_min: 0, survive_max: 0}
 
   # Правило "34 Life"
-  - {id: Classic_34L_p0.0, key: "Classic34L", grid_size: 128, local_k: 8, rewire_p: 0.0, reciprocity_f: 1.0, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
-  - {id: Classic_34L_p0.05, key: "Classic34L", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
-  - {id: Classic_34L_p0.5, key: "Classic34L", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 1.0, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
-  - {id: Classic_34L_p1.0, key: "Classic34L", grid_size: 128, local_k: 8, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+  34_Life:
+    - {id: 34L_Local, key: "Classic34L", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 1.0, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34L_SmallWorld, key: "Classic34L", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.5, reciprocity_f: 1.0, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34L_Hybrid, key: "Classic34L", grid_size: 128, local_k: 4, chaos_k: 4, chaos_probability: 1.0, reciprocity_f: 1.0, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34L_Random, key: "Classic34L", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 1.0, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
 
   # Правило "Day & Night"
-  - {id: Classic_DayNight_p0.0, key: "ClassicDayNight", grid_size: 128, local_k: 8, rewire_p: 0.0, reciprocity_f: 1.0, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
-  - {id: Classic_DayNight_p0.05, key: "ClassicDayNight", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
-  - {id: Classic_DayNight_p0.5, key: "ClassicDayNight", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 1.0, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
-  - {id: Classic_DayNight_p1.0, key: "ClassicDayNight", grid_size: 128, local_k: 8, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+  Day_Night:
+    - {id: DayNight_Local, key: "ClassicDayNight", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 1.0, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_SmallWorld, key: "ClassicDayNight", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.5, reciprocity_f: 1.0, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_Hybrid, key: "ClassicDayNight", grid_size: 128, local_k: 4, chaos_k: 4, chaos_probability: 1.0, reciprocity_f: 1.0, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_Random, key: "ClassicDayNight", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 1.0, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
 
   # Правило "Move"
-  - {id: Classic_Move_p0.0, key: "ClassicMove", grid_size: 128, local_k: 8, rewire_p: 0.0, reciprocity_f: 1.0, birth_nums: [3, 6, 8], survive_min: 2, survive_max: 5}
-  - {id: Classic_Move_p0.05, key: "ClassicMove", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 6, 8], survive_min: 2, survive_max: 5}
-  - {id: Classic_Move_p0.5, key: "ClassicMove", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 1.0, birth_nums: [3, 6, 8], survive_min: 2, survive_max: 5}
-  - {id: Classic_Move_p1.0, key: "ClassicMove", grid_size: 128, local_k: 8, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3, 6, 8], survive_min: 2, survive_max: 5}
+  Move:
+    - {id: Move_Local, key: "ClassicMove", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 1.0, birth_nums: [3, 6, 8], survive_min: 2, survive_max: 5}
+    - {id: Move_SmallWorld, key: "ClassicMove", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.5, reciprocity_f: 1.0, birth_nums: [3, 6, 8], survive_min: 2, survive_max: 5}
+    - {id: Move_Hybrid, key: "ClassicMove", grid_size: 128, local_k: 4, chaos_k: 4, chaos_probability: 1.0, reciprocity_f: 1.0, birth_nums: [3, 6, 8], survive_min: 2, survive_max: 5}
+    - {id: Move_Random, key: "ClassicMove", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 1.0, birth_nums: [3, 6, 8], survive_min: 2, survive_max: 5}
 
-  # Правило "Vote" (Правило большинства)
-  # Для этого правила survive/birth не нужны, логика будет в F.
-  # ПРИМЕЧАНИЕ: Это потребует небольшой модификации кода apply_rules_F!
-  # - {id: Classic_Vote_p0.0, key: "ClassicVote", grid_size: 128, local_k: 8, rewire_p: 0.0, reciprocity_f: 1.0, rule_type: "Vote"}
-  # - {id: Classic_Vote_p0.05, key: "ClassicVote", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, rule_type: "Vote"}
-  # - {id: Classic_Vote_p0.5, key: "ClassicVote", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 1.0, rule_type: "Vote"}
-  # - {id: Classic_Vote_p1.0, key: "ClassicVote", grid_size: 128, local_k: 8, rewire_p: 1.0, reciprocity_f: 1.0, rule_type: "Vote"}
+  # # Правило "Vote" (Правило большинства)
+  # # Для этого правила survive/birth не нужны, логика будет в F.
+  # # ПРИМЕЧАНИЕ: Это потребует небольшой модификации кода apply_rules_F!
+  # # - {id: Classic_Vote_p0.0, key: "ClassicVote", grid_size: 128, local_k: 8, rewire_p: 0.0, reciprocity_f: 1.0, rule_type: "Vote"}
+  # # - {id: Classic_Vote_p0.05, key: "ClassicVote", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, rule_type: "Vote"}
+  # # - {id: Classic_Vote_p0.5, key: "ClassicVote", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 1.0, rule_type: "Vote"}
+  # # - {id: Classic_Vote_p1.0, key: "ClassicVote", grid_size: 128, local_k: 8, rewire_p: 1.0, reciprocity_f: 1.0, rule_type: "Vote"}
 
 
   # --- ГРУППА 2: СИСТЕМАТИЧЕСКОЕ СКАНИРОВАНИЕ ТОПОЛОГИИ (150+ экспериментов) ---
   # Цель: Создать детальную "фазовую карту" для нескольких перспективных правил.
-  # Мы будем менять `rewire_p` и `reciprocity_f` с мелким шагом.
+  # Мы будем менять `rewire_p` и `reciprocity_f` с мелким шагом.\
 
-  # Сканирование для "HighLife" (B36/S23)
-  # rewire_p: 0.0, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 0.8, 1.0 (9 шагов)
-  # reciprocity_f: 0.0, 0.2, 0.5, 0.8, 1.0 (5 шагов)
+  # Scan ClassicLife
+  CL_ck_0_cp_0:
+    - {id: CL_ck_0_cp_0_rf_0.8, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.8, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: CL_ck_0_cp_0_rf_0.6, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.6, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: CL_ck_0_cp_0_rf_0.4, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.4, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: CL_ck_0_cp_0_rf_0.2, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.2, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: CL_ck_0_cp_0_rf_0.0, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.0, birth_nums: [3], survive_min: 2, survive_max: 3}
 
-  # rewire_p = 0.0
-  - {id: ScanHL_p0.0_r0.0, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.0, reciprocity_f: 0.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanHL_p0.0_r0.2, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.0, reciprocity_f: 0.2, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanHL_p0.0_r0.5, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.0, reciprocity_f: 0.5, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanHL_p0.0_r0.8, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.0, reciprocity_f: 0.8, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanHL_p0.0_r1.0, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.0, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  # rewire_p = 0.01
-  - {id: ScanHL_p0.01_r0.0, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.01, reciprocity_f: 0.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanHL_p0.01_r0.2, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.01, reciprocity_f: 0.2, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanHL_p0.01_r0.5, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.01, reciprocity_f: 0.5, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanHL_p0.01_r0.8, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.01, reciprocity_f: 0.8, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanHL_p0.01_r1.0, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.01, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  # rewire_p = 0.02
-  - {id: ScanHL_p0.02_r0.0, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.02, reciprocity_f: 0.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanHL_p0.02_r0.2, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.02, reciprocity_f: 0.2, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanHL_p0.02_r0.5, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.02, reciprocity_f: 0.5, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanHL_p0.02_r0.8, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.02, reciprocity_f: 0.8, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanHL_p0.02_r1.0, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.02, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  # rewire_p = 0.05
-  - {id: ScanHL_p0.05_r0.0, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 0.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanHL_p0.05_r0.2, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 0.2, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanHL_p0.05_r0.5, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 0.5, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanHL_p0.05_r0.8, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 0.8, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanHL_p0.05_r1.0, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  # rewire_p = 0.1
-  - {id: ScanHL_p0.1_r0.0, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.1, reciprocity_f: 0.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanHL_p0.1_r0.2, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.1, reciprocity_f: 0.2, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanHL_p0.1_r0.5, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.1, reciprocity_f: 0.5, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanHL_p0.1_r0.8, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.1, reciprocity_f: 0.8, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanHL_p0.1_r1.0, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.1, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  # rewire_p = 0.2
-  - {id: ScanHL_p0.2_r0.0, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.2, reciprocity_f: 0.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanHL_p0.2_r0.2, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.2, reciprocity_f: 0.2, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanHL_p0.2_r0.5, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.2, reciprocity_f: 0.5, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanHL_p0.2_r0.8, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.2, reciprocity_f: 0.8, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanHL_p0.2_r1.0, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.2, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  # rewire_p = 0.5
-  - {id: ScanHL_p0.5_r0.0, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 0.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanHL_p0.5_r0.2, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 0.2, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanHL_p0.5_r0.5, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 0.5, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanHL_p0.5_r0.8, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 0.8, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanHL_p0.5_r1.0, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  # rewire_p = 0.8
-  - {id: ScanHL_p0.8_r0.0, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.8, reciprocity_f: 0.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanHL_p0.8_r0.2, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.8, reciprocity_f: 0.2, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanHL_p0.8_r0.5, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.8, reciprocity_f: 0.5, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanHL_p0.8_r0.8, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.8, reciprocity_f: 0.8, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanHL_p0.8_r1.0, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 0.8, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  # rewire_p = 1.0
-  - {id: ScanHL_p1.0_r0.0, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 1.0, reciprocity_f: 0.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanHL_p1.0_r0.2, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 1.0, reciprocity_f: 0.2, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanHL_p1.0_r0.5, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 1.0, reciprocity_f: 0.5, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanHL_p1.0_r0.8, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 1.0, reciprocity_f: 0.8, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanHL_p1.0_r1.0, key: "ScanHighLife", grid_size: 128, local_k: 8, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+  CL_ck_1_cp_0.05:
+    - {id: CL_ck_1_cp_0.05_rf_0.8, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.8, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: CL_ck_1_cp_0.05_rf_0.6, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.6, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: CL_ck_1_cp_0.05_rf_0.4, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.4, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: CL_ck_1_cp_0.05_rf_0.2, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.2, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: CL_ck_1_cp_0.05_rf_0.0, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.0, birth_nums: [3], survive_min: 2, survive_max: 3}
 
-  # Сканирование для "Coral" (B3/S4-8)
-  # rewire_p: 0.0, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 0.8, 1.0 (9 шагов)
-  # reciprocity_f: 0.0, 0.2, 0.5, 0.8, 1.0 (5 шагов)
+  CL_ck_1_cp_0.1:
+    - {id: CL_ck_1_cp_0.1_rf_0.8, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.8, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: CL_ck_1_cp_0.1_rf_0.6, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.6, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: CL_ck_1_cp_0.1_rf_0.4, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.4, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: CL_ck_1_cp_0.1_rf_0.2, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.2, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: CL_ck_1_cp_0.1_rf_0.0, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.0, birth_nums: [3], survive_min: 2, survive_max: 3}
 
-  # rewire_p = 0.0
-  - {id: ScanCoral_p0.0_r0.0, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.0, reciprocity_f: 0.0, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: ScanCoral_p0.0_r0.2, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.0, reciprocity_f: 0.2, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: ScanCoral_p0.0_r0.5, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.0, reciprocity_f: 0.5, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: ScanCoral_p0.0_r0.8, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.0, reciprocity_f: 0.8, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: ScanCoral_p0.0_r1.0, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.0, reciprocity_f: 1.0, birth_nums: [3], survive_min: 4, survive_max: 8}
-  # rewire_p = 0.01
-  - {id: ScanCoral_p0.01_r0.0, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.01, reciprocity_f: 0.0, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: ScanCoral_p0.01_r0.2, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.01, reciprocity_f: 0.2, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: ScanCoral_p0.01_r0.5, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.01, reciprocity_f: 0.5, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: ScanCoral_p0.01_r0.8, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.01, reciprocity_f: 0.8, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: ScanCoral_p0.01_r1.0, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.01, reciprocity_f: 1.0, birth_nums: [3], survive_min: 4, survive_max: 8}
-  # rewire_p = 0.02
-  - {id: ScanCoral_p0.02_r0.0, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.02, reciprocity_f: 0.0, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: ScanCoral_p0.02_r0.2, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.02, reciprocity_f: 0.2, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: ScanCoral_p0.02_r0.5, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.02, reciprocity_f: 0.5, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: ScanCoral_p0.02_r0.8, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.02, reciprocity_f: 0.8, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: ScanCoral_p0.02_r1.0, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.02, reciprocity_f: 1.0, birth_nums: [3], survive_min: 4, survive_max: 8}
-  # rewire_p = 0.05
-  - {id: ScanCoral_p0.05_r0.0, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 0.0, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: ScanCoral_p0.05_r0.2, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 0.2, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: ScanCoral_p0.05_r0.5, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 0.5, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: ScanCoral_p0.05_r0.8, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 0.8, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: ScanCoral_p0.05_r1.0, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3], survive_min: 4, survive_max: 8}
-  # rewire_p = 0.1
-  - {id: ScanCoral_p0.1_r0.0, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.1, reciprocity_f: 0.0, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: ScanCoral_p0.1_r0.2, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.1, reciprocity_f: 0.2, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: ScanCoral_p0.1_r0.5, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.1, reciprocity_f: 0.5, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: ScanCoral_p0.1_r0.8, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.1, reciprocity_f: 0.8, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: ScanCoral_p0.1_r1.0, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.1, reciprocity_f: 1.0, birth_nums: [3], survive_min: 4, survive_max: 8}
-  # rewire_p = 0.2
-  - {id: ScanCoral_p0.2_r0.0, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.2, reciprocity_f: 0.0, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: ScanCoral_p0.2_r0.2, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.2, reciprocity_f: 0.2, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: ScanCoral_p0.2_r0.5, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.2, reciprocity_f: 0.5, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: ScanCoral_p0.2_r0.8, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.2, reciprocity_f: 0.8, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: ScanCoral_p0.2_r1.0, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.2, reciprocity_f: 1.0, birth_nums: [3], survive_min: 4, survive_max: 8}
-  # rewire_p = 0.5
-  - {id: ScanCoral_p0.5_r0.0, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 0.0, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: ScanCoral_p0.5_r0.2, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 0.2, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: ScanCoral_p0.5_r0.5, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 0.5, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: ScanCoral_p0.5_r0.8, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 0.8, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: ScanCoral_p0.5_r1.0, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 1.0, birth_nums: [3], survive_min: 4, survive_max: 8}
-  # rewire_p = 0.8
-  - {id: ScanCoral_p0.8_r0.0, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.8, reciprocity_f: 0.0, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: ScanCoral_p0.8_r0.2, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.8, reciprocity_f: 0.2, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: ScanCoral_p0.8_r0.5, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.8, reciprocity_f: 0.5, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: ScanCoral_p0.8_r0.8, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.8, reciprocity_f: 0.8, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: ScanCoral_p0.8_r1.0, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 0.8, reciprocity_f: 1.0, birth_nums: [3], survive_min: 4, survive_max: 8}
-  # rewire_p = 1.0
-  - {id: ScanCoral_p1.0_r0.0, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 1.0, reciprocity_f: 0.0, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: ScanCoral_p1.0_r0.2, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 1.0, reciprocity_f: 0.2, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: ScanCoral_p1.0_r0.5, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 1.0, reciprocity_f: 0.5, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: ScanCoral_p1.0_r0.8, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 1.0, reciprocity_f: 0.8, birth_nums: [3], survive_min: 4, survive_max: 8}
-  - {id: ScanCoral_p1.0_r1.0, key: "ScanCoral", grid_size: 128, local_k: 8, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3], survive_min: 4, survive_max: 8}
+  CL_ck_1_cp_0.2:
+    - {id: CL_ck_1_cp_0.2_rf_0.8, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.8, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: CL_ck_1_cp_0.2_rf_0.6, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.6, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: CL_ck_1_cp_0.2_rf_0.4, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.4, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: CL_ck_1_cp_0.2_rf_0.2, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.2, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: CL_ck_1_cp_0.2_rf_0.0, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.0, birth_nums: [3], survive_min: 2, survive_max: 3}
+
+  CL_ck_1_cp_0.3:
+    - {id: CL_ck_1_cp_0.3_rf_0.8, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.8, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: CL_ck_1_cp_0.3_rf_0.6, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.6, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: CL_ck_1_cp_0.3_rf_0.4, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.4, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: CL_ck_1_cp_0.3_rf_0.2, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.2, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: CL_ck_1_cp_0.3_rf_0.0, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.0, birth_nums: [3], survive_min: 2, survive_max: 3}
+
+  CL_ck_1_cp_0.5:
+    - {id: CL_ck_1_cp_0.5_rf_0.8, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.8, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: CL_ck_1_cp_0.5_rf_0.6, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.6, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: CL_ck_1_cp_0.5_rf_0.4, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.4, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: CL_ck_1_cp_0.5_rf_0.2, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.2, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: CL_ck_1_cp_0.5_rf_0.0, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.0, birth_nums: [3], survive_min: 2, survive_max: 3}
+
+  CL_ck_1_cp_0.8:
+    - {id: CL_ck_1_cp_0.8_rf_0.8, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.8, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: CL_ck_1_cp_0.8_rf_0.6, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.6, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: CL_ck_1_cp_0.8_rf_0.4, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.4, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: CL_ck_1_cp_0.8_rf_0.2, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.2, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: CL_ck_1_cp_0.8_rf_0.0, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.0, birth_nums: [3], survive_min: 2, survive_max: 3}
+
+  CL_ck_1_cp_1:
+    - {id: CL_ck_1_cp_1.0_rf_0.8, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.8, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: CL_ck_1_cp_1.0_rf_0.6, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.6, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: CL_ck_1_cp_1.0_rf_0.4, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.4, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: CL_ck_1_cp_1.0_rf_0.2, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.2, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: CL_ck_1_cp_1.0_rf_0.0, key: "ScanCL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.0, birth_nums: [3], survive_min: 2, survive_max: 3}
+
+  CL_Pure_Chaos:
+    - {id: CL_PureChaos_rf_0.8, key: "ScanCL", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.8, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: CL_PureChaos_rf_0.6, key: "ScanCL", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.6, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: CL_PureChaos_rf_0.4, key: "ScanCL", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.4, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: CL_PureChaos_rf_0.2, key: "ScanCL", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.2, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: CL_PureChaos_rf_0.0, key: "ScanCL", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.0, birth_nums: [3], survive_min: 2, survive_max: 3}
+
+  # Scan HighLife
+  HL_ck_0_cp_0:
+    - {id: HL_ck_0_cp_0_rf_0.8, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.8, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HL_ck_0_cp_0_rf_0.6, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.6, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HL_ck_0_cp_0_rf_0.4, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.4, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HL_ck_0_cp_0_rf_0.2, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.2, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HL_ck_0_cp_0_rf_0.0, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+
+  HL_ck_1_cp_0.05:
+    - {id: HL_ck_1_cp_0.05_rf_0.8, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.8, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HL_ck_1_cp_0.05_rf_0.6, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.6, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HL_ck_1_cp_0.05_rf_0.4, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.4, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HL_ck_1_cp_0.05_rf_0.2, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.2, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HL_ck_1_cp_0.05_rf_0.0, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+
+  HL_ck_1_cp_0.1:
+    - {id: HL_ck_1_cp_0.1_rf_0.8, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.8, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HL_ck_1_cp_0.1_rf_0.6, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.6, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HL_ck_1_cp_0.1_rf_0.4, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.4, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HL_ck_1_cp_0.1_rf_0.2, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.2, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HL_ck_1_cp_0.1_rf_0.0, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+
+  HL_ck_1_cp_0.2:
+    - {id: HL_ck_1_cp_0.2_rf_0.8, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.8, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HL_ck_1_cp_0.2_rf_0.6, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.6, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HL_ck_1_cp_0.2_rf_0.4, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.4, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HL_ck_1_cp_0.2_rf_0.2, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.2, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HL_ck_1_cp_0.2_rf_0.0, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+
+  HL_ck_1_cp_0.3:
+    - {id: HL_ck_1_cp_0.3_rf_0.8, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.8, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HL_ck_1_cp_0.3_rf_0.6, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.6, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HL_ck_1_cp_0.3_rf_0.4, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.4, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HL_ck_1_cp_0.3_rf_0.2, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.2, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HL_ck_1_cp_0.3_rf_0.0, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+
+  HL_ck_1_cp_0.5:
+    - {id: HL_ck_1_cp_0.5_rf_0.8, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.8, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HL_ck_1_cp_0.5_rf_0.6, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.6, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HL_ck_1_cp_0.5_rf_0.4, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.4, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HL_ck_1_cp_0.5_rf_0.2, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.2, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HL_ck_1_cp_0.5_rf_0.0, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+
+  HL_ck_1_cp_0.8:
+    - {id: HL_ck_1_cp_0.8_rf_0.8, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.8, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HL_ck_1_cp_0.8_rf_0.6, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.6, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HL_ck_1_cp_0.8_rf_0.4, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.4, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HL_ck_1_cp_0.8_rf_0.2, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.2, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HL_ck_1_cp_0.8_rf_0.0, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+
+  HL_ck_1_cp_1:
+    - {id: HL_ck_1_cp_1.0_rf_0.8, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.8, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HL_ck_1_cp_1.0_rf_0.6, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.6, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HL_ck_1_cp_1.0_rf_0.4, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.4, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HL_ck_1_cp_1.0_rf_0.2, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.2, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HL_ck_1_cp_1.0_rf_0.0, key: "ScanHL", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+
+  HL_Pure_Chaos:
+    - {id: HL_PureChaos_rf_0.8, key: "ScanHL", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.8, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HL_PureChaos_rf_0.6, key: "ScanHL", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.6, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HL_PureChaos_rf_0.4, key: "ScanHL", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.4, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HL_PureChaos_rf_0.2, key: "ScanHL", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.2, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: HL_PureChaos_rf_0.0, key: "ScanHL", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+
+  # Scan Coral
+  Coral_ck_0_cp_0:
+    - {id: Coral_ck_0_cp_0_rf_0.8, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.8, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_ck_0_cp_0_rf_0.6, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.6, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_ck_0_cp_0_rf_0.4, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.4, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_ck_0_cp_0_rf_0.2, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.2, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_ck_0_cp_0_rf_0.0, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.0, birth_nums: [3], survive_min: 4, survive_max: 8}
+
+  Coral_ck_1_cp_0.05:
+    - {id: Coral_ck_1_cp_0.05_rf_0.8, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.8, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_ck_1_cp_0.05_rf_0.6, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.6, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_ck_1_cp_0.05_rf_0.4, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.4, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_ck_1_cp_0.05_rf_0.2, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.2, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_ck_1_cp_0.05_rf_0.0, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.0, birth_nums: [3], survive_min: 4, survive_max: 8}
+
+  Coral_ck_1_cp_0.1:
+    - {id: Coral_ck_1_cp_0.1_rf_0.8, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.8, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_ck_1_cp_0.1_rf_0.6, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.6, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_ck_1_cp_0.1_rf_0.4, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.4, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_ck_1_cp_0.1_rf_0.2, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.2, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_ck_1_cp_0.1_rf_0.0, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.0, birth_nums: [3], survive_min: 4, survive_max: 8}
+
+  Coral_ck_1_cp_0.2:
+    - {id: Coral_ck_1_cp_0.2_rf_0.8, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.8, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_ck_1_cp_0.2_rf_0.6, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.6, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_ck_1_cp_0.2_rf_0.4, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.4, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_ck_1_cp_0.2_rf_0.2, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.2, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_ck_1_cp_0.2_rf_0.0, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.0, birth_nums: [3], survive_min: 4, survive_max: 8}
+
+  Coral_ck_1_cp_0.3:
+    - {id: Coral_ck_1_cp_0.3_rf_0.8, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.8, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_ck_1_cp_0.3_rf_0.6, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.6, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_ck_1_cp_0.3_rf_0.4, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.4, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_ck_1_cp_0.3_rf_0.2, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.2, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_ck_1_cp_0.3_rf_0.0, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.0, birth_nums: [3], survive_min: 4, survive_max: 8}
+
+  Coral_ck_1_cp_0.5:
+    - {id: Coral_ck_1_cp_0.5_rf_0.8, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.8, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_ck_1_cp_0.5_rf_0.6, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.6, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_ck_1_cp_0.5_rf_0.4, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.4, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_ck_1_cp_0.5_rf_0.2, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.2, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_ck_1_cp_0.5_rf_0.0, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.0, birth_nums: [3], survive_min: 4, survive_max: 8}
+
+  Coral_ck_1_cp_0.8:
+    - {id: Coral_ck_1_cp_0.8_rf_0.8, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.8, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_ck_1_cp_0.8_rf_0.6, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.6, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_ck_1_cp_0.8_rf_0.4, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.4, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_ck_1_cp_0.8_rf_0.2, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.2, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_ck_1_cp_0.8_rf_0.0, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.0, birth_nums: [3], survive_min: 4, survive_max: 8}
+
+  Coral_ck_1_cp_1:
+    - {id: Coral_ck_1_cp_1.0_rf_0.8, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.8, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_ck_1_cp_1.0_rf_0.6, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.6, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_ck_1_cp_1.0_rf_0.4, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.4, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_ck_1_cp_1.0_rf_0.2, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.2, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_ck_1_cp_1.0_rf_0.0, key: "ScanCoral", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.0, birth_nums: [3], survive_min: 4, survive_max: 8}
+
+  Coral_Pure_Chaos:
+    - {id: Coral_PureChaos_rf_0.8, key: "ScanCoral", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.8, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_PureChaos_rf_0.6, key: "ScanCoral", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.6, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_PureChaos_rf_0.4, key: "ScanCoral", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.4, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_PureChaos_rf_0.2, key: "ScanCoral", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.2, birth_nums: [3], survive_min: 4, survive_max: 8}
+    - {id: Coral_PureChaos_rf_0.0, key: "ScanCoral", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.0, birth_nums: [3], survive_min: 4, survive_max: 8}
+
+  # Scan Maze
+  Maze_ck_0_cp_0:
+    - {id: Maze_ck_0_cp_0_rf_0.8, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.8, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_ck_0_cp_0_rf_0.6, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.6, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_ck_0_cp_0_rf_0.4, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.4, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_ck_0_cp_0_rf_0.2, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.2, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_ck_0_cp_0_rf_0.0, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.0, birth_nums: [3], survive_min: 1, survive_max: 5}
+
+  Maze_ck_1_cp_0.05:
+    - {id: Maze_ck_1_cp_0.05_rf_0.8, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.8, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_ck_1_cp_0.05_rf_0.6, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.6, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_ck_1_cp_0.05_rf_0.4, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.4, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_ck_1_cp_0.05_rf_0.2, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.2, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_ck_1_cp_0.05_rf_0.0, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.0, birth_nums: [3], survive_min: 1, survive_max: 5}
+
+  Maze_ck_1_cp_0.1:
+    - {id: Maze_ck_1_cp_0.1_rf_0.8, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.8, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_ck_1_cp_0.1_rf_0.6, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.6, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_ck_1_cp_0.1_rf_0.4, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.4, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_ck_1_cp_0.1_rf_0.2, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.2, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_ck_1_cp_0.1_rf_0.0, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.0, birth_nums: [3], survive_min: 1, survive_max: 5}
+
+  Maze_ck_1_cp_0.2:
+    - {id: Maze_ck_1_cp_0.2_rf_0.8, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.8, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_ck_1_cp_0.2_rf_0.6, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.6, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_ck_1_cp_0.2_rf_0.4, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.4, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_ck_1_cp_0.2_rf_0.2, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.2, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_ck_1_cp_0.2_rf_0.0, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.0, birth_nums: [3], survive_min: 1, survive_max: 5}
+
+  Maze_ck_1_cp_0.3:
+    - {id: Maze_ck_1_cp_0.3_rf_0.8, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.8, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_ck_1_cp_0.3_rf_0.6, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.6, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_ck_1_cp_0.3_rf_0.4, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.4, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_ck_1_cp_0.3_rf_0.2, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.2, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_ck_1_cp_0.3_rf_0.0, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.0, birth_nums: [3], survive_min: 1, survive_max: 5}
+
+  Maze_ck_1_cp_0.5:
+    - {id: Maze_ck_1_cp_0.5_rf_0.8, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.8, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_ck_1_cp_0.5_rf_0.6, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.6, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_ck_1_cp_0.5_rf_0.4, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.4, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_ck_1_cp_0.5_rf_0.2, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.2, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_ck_1_cp_0.5_rf_0.0, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.0, birth_nums: [3], survive_min: 1, survive_max: 5}
+
+  Maze_ck_1_cp_0.8:
+    - {id: Maze_ck_1_cp_0.8_rf_0.8, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.8, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_ck_1_cp_0.8_rf_0.6, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.6, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_ck_1_cp_0.8_rf_0.4, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.4, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_ck_1_cp_0.8_rf_0.2, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.2, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_ck_1_cp_0.8_rf_0.0, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.0, birth_nums: [3], survive_min: 1, survive_max: 5}
+
+  Maze_ck_1_cp_1:
+    - {id: Maze_ck_1_cp_1.0_rf_0.8, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.8, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_ck_1_cp_1.0_rf_0.6, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.6, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_ck_1_cp_1.0_rf_0.4, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.4, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_ck_1_cp_1.0_rf_0.2, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.2, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_ck_1_cp_1.0_rf_0.0, key: "ScanMaze", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.0, birth_nums: [3], survive_min: 1, survive_max: 5}
+
+  Maze_Pure_Chaos:
+    - {id: Maze_PureChaos_rf_0.8, key: "ScanMaze", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.8, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_PureChaos_rf_0.6, key: "ScanMaze", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.6, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_PureChaos_rf_0.4, key: "ScanMaze", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.4, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_PureChaos_rf_0.2, key: "ScanMaze", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.2, birth_nums: [3], survive_min: 1, survive_max: 5}
+    - {id: Maze_PureChaos_rf_0.0, key: "ScanMaze", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.0, birth_nums: [3], survive_min: 1, survive_max: 5}
+
+  # Scan Amoeba
+  Amoeba_ck_0_cp_0:
+    - {id: Amoeba_ck_0_cp_0_rf_0.8, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.8, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_ck_0_cp_0_rf_0.6, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.6, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_ck_0_cp_0_rf_0.4, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.4, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_ck_0_cp_0_rf_0.2, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.2, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_ck_0_cp_0_rf_0.0, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.0, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+
+  Amoeba_ck_1_cp_0.05:
+    - {id: Amoeba_ck_1_cp_0.05_rf_0.8, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.8, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_ck_1_cp_0.05_rf_0.6, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.6, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_ck_1_cp_0.05_rf_0.4, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.4, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_ck_1_cp_0.05_rf_0.2, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.2, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_ck_1_cp_0.05_rf_0.0, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.0, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+
+  Amoeba_ck_1_cp_0.1:
+    - {id: Amoeba_ck_1_cp_0.1_rf_0.8, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.8, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_ck_1_cp_0.1_rf_0.6, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.6, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_ck_1_cp_0.1_rf_0.4, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.4, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_ck_1_cp_0.1_rf_0.2, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.2, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_ck_1_cp_0.1_rf_0.0, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.0, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+
+  Amoeba_ck_1_cp_0.2:
+    - {id: Amoeba_ck_1_cp_0.2_rf_0.8, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.8, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_ck_1_cp_0.2_rf_0.6, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.6, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_ck_1_cp_0.2_rf_0.4, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.4, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_ck_1_cp_0.2_rf_0.2, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.2, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_ck_1_cp_0.2_rf_0.0, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.0, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+
+  Amoeba_ck_1_cp_0.3:
+    - {id: Amoeba_ck_1_cp_0.3_rf_0.8, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.8, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_ck_1_cp_0.3_rf_0.6, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.6, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_ck_1_cp_0.3_rf_0.4, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.4, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_ck_1_cp_0.3_rf_0.2, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.2, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_ck_1_cp_0.3_rf_0.0, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.0, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+
+  Amoeba_ck_1_cp_0.5:
+    - {id: Amoeba_ck_1_cp_0.5_rf_0.8, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.8, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_ck_1_cp_0.5_rf_0.6, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.6, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_ck_1_cp_0.5_rf_0.4, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.4, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_ck_1_cp_0.5_rf_0.2, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.2, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_ck_1_cp_0.5_rf_0.0, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.0, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+
+  Amoeba_ck_1_cp_0.8:
+    - {id: Amoeba_ck_1_cp_0.8_rf_0.8, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.8, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_ck_1_cp_0.8_rf_0.6, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.6, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_ck_1_cp_0.8_rf_0.4, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.4, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_ck_1_cp_0.8_rf_0.2, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.2, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_ck_1_cp_0.8_rf_0.0, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.0, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+
+  Amoeba_ck_1_cp_1:
+    - {id: Amoeba_ck_1_cp_1.0_rf_0.8, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.8, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_ck_1_cp_1.0_rf_0.6, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.6, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_ck_1_cp_1.0_rf_0.4, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.4, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_ck_1_cp_1.0_rf_0.2, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.2, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_ck_1_cp_1.0_rf_0.0, key: "ScanAmoeba", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.0, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+
+  Amoeba_Pure_Chaos:
+    - {id: Amoeba_PureChaos_rf_0.8, key: "ScanAmoeba", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.8, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_PureChaos_rf_0.6, key: "ScanAmoeba", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.6, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_PureChaos_rf_0.4, key: "ScanAmoeba", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.4, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_PureChaos_rf_0.2, key: "ScanAmoeba", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.2, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+    - {id: Amoeba_PureChaos_rf_0.0, key: "ScanAmoeba", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.0, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+
+  # Scan Replicator
+  Replicator_ck_0_cp_0:
+    - {id: Replicator_ck_0_cp_0_rf_0.8, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.8, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_ck_0_cp_0_rf_0.6, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.6, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_ck_0_cp_0_rf_0.4, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.4, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_ck_0_cp_0_rf_0.2, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.2, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_ck_0_cp_0_rf_0.0, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+
+  Replicator_ck_1_cp_0.05:
+    - {id: Replicator_ck_1_cp_0.05_rf_0.8, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.8, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_ck_1_cp_0.05_rf_0.6, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.6, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_ck_1_cp_0.05_rf_0.4, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.4, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_ck_1_cp_0.05_rf_0.2, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.2, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_ck_1_cp_0.05_rf_0.0, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+
+  Replicator_ck_1_cp_0.1:
+    - {id: Replicator_ck_1_cp_0.1_rf_0.8, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.8, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_ck_1_cp_0.1_rf_0.6, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.6, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_ck_1_cp_0.1_rf_0.4, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.4, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_ck_1_cp_0.1_rf_0.2, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.2, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_ck_1_cp_0.1_rf_0.0, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+
+  Replicator_ck_1_cp_0.2:
+    - {id: Replicator_ck_1_cp_0.2_rf_0.8, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.8, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_ck_1_cp_0.2_rf_0.6, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.6, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_ck_1_cp_0.2_rf_0.4, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.4, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_ck_1_cp_0.2_rf_0.2, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.2, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_ck_1_cp_0.2_rf_0.0, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+
+  Replicator_ck_1_cp_0.3:
+    - {id: Replicator_ck_1_cp_0.3_rf_0.8, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.8, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_ck_1_cp_0.3_rf_0.6, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.6, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_ck_1_cp_0.3_rf_0.4, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.4, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_ck_1_cp_0.3_rf_0.2, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.2, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_ck_1_cp_0.3_rf_0.0, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+
+  Replicator_ck_1_cp_0.5:
+    - {id: Replicator_ck_1_cp_0.5_rf_0.8, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.8, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_ck_1_cp_0.5_rf_0.6, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.6, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_ck_1_cp_0.5_rf_0.4, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.4, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_ck_1_cp_0.5_rf_0.2, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.2, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_ck_1_cp_0.5_rf_0.0, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+
+  Replicator_ck_1_cp_0.8:
+    - {id: Replicator_ck_1_cp_0.8_rf_0.8, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.8, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_ck_1_cp_0.8_rf_0.6, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.6, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_ck_1_cp_0.8_rf_0.4, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.4, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_ck_1_cp_0.8_rf_0.2, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.2, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_ck_1_cp_0.8_rf_0.0, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+
+  Replicator_ck_1_cp_1:
+    - {id: Replicator_ck_1_cp_1.0_rf_0.8, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.8, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_ck_1_cp_1.0_rf_0.6, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.6, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_ck_1_cp_1.0_rf_0.4, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.4, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_ck_1_cp_1.0_rf_0.2, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.2, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_ck_1_cp_1.0_rf_0.0, key: "ScanReplicator", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+
+  Replicator_Pure_Chaos:
+    - {id: Replicator_PureChaos_rf_0.8, key: "ScanReplicator", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.8, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_PureChaos_rf_0.6, key: "ScanReplicator", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.6, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_PureChaos_rf_0.4, key: "ScanReplicator", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.4, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_PureChaos_rf_0.2, key: "ScanReplicator", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.2, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+    - {id: Replicator_PureChaos_rf_0.0, key: "ScanReplicator", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+
+  # Scan Fredkin
+  Fredkin_ck_0_cp_0:
+    - {id: Fredkin_ck_0_cp_0_rf_0.8, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.8, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_ck_0_cp_0_rf_0.6, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.6, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_ck_0_cp_0_rf_0.4, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.4, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_ck_0_cp_0_rf_0.2, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.2, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_ck_0_cp_0_rf_0.0, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.0, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+
+  Fredkin_ck_1_cp_0.05:
+    - {id: Fredkin_ck_1_cp_0.05_rf_0.8, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.8, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_ck_1_cp_0.05_rf_0.6, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.6, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_ck_1_cp_0.05_rf_0.4, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.4, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_ck_1_cp_0.05_rf_0.2, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.2, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_ck_1_cp_0.05_rf_0.0, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.0, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+
+  Fredkin_ck_1_cp_0.1:
+    - {id: Fredkin_ck_1_cp_0.1_rf_0.8, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.8, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_ck_1_cp_0.1_rf_0.6, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.6, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_ck_1_cp_0.1_rf_0.4, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.4, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_ck_1_cp_0.1_rf_0.2, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.2, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_ck_1_cp_0.1_rf_0.0, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.0, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+
+  Fredkin_ck_1_cp_0.2:
+    - {id: Fredkin_ck_1_cp_0.2_rf_0.8, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.8, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_ck_1_cp_0.2_rf_0.6, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.6, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_ck_1_cp_0.2_rf_0.4, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.4, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_ck_1_cp_0.2_rf_0.2, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.2, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_ck_1_cp_0.2_rf_0.0, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.0, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+
+  Fredkin_ck_1_cp_0.3:
+    - {id: Fredkin_ck_1_cp_0.3_rf_0.8, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.8, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_ck_1_cp_0.3_rf_0.6, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.6, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_ck_1_cp_0.3_rf_0.4, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.4, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_ck_1_cp_0.3_rf_0.2, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.2, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_ck_1_cp_0.3_rf_0.0, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.0, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+
+  Fredkin_ck_1_cp_0.5:
+    - {id: Fredkin_ck_1_cp_0.5_rf_0.8, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.8, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_ck_1_cp_0.5_rf_0.6, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.6, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_ck_1_cp_0.5_rf_0.4, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.4, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_ck_1_cp_0.5_rf_0.2, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.2, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_ck_1_cp_0.5_rf_0.0, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.0, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+
+  Fredkin_ck_1_cp_0.8:
+    - {id: Fredkin_ck_1_cp_0.8_rf_0.8, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.8, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_ck_1_cp_0.8_rf_0.6, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.6, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_ck_1_cp_0.8_rf_0.4, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.4, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_ck_1_cp_0.8_rf_0.2, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.2, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_ck_1_cp_0.8_rf_0.0, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.0, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+
+  Fredkin_ck_1_cp_1:
+    - {id: Fredkin_ck_1_cp_1.0_rf_0.8, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.8, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_ck_1_cp_1.0_rf_0.6, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.6, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_ck_1_cp_1.0_rf_0.4, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.4, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_ck_1_cp_1.0_rf_0.2, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.2, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_ck_1_cp_1.0_rf_0.0, key: "ScanFredkin", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.0, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+
+  Fredkin_Pure_Chaos:
+    - {id: Fredkin_PureChaos_rf_0.8, key: "ScanFredkin", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.8, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_PureChaos_rf_0.6, key: "ScanFredkin", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.6, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_PureChaos_rf_0.4, key: "ScanFredkin", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.4, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_PureChaos_rf_0.2, key: "ScanFredkin", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.2, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+    - {id: Fredkin_PureChaos_rf_0.0, key: "ScanFredkin", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.0, birth_nums: [1, 3, 5, 7], survive_nums: [0, 2, 4, 6, 8]}
+
+  # Scan 34 Life
+  34Life_ck_0_cp_0:
+    - {id: 34Life_ck_0_cp_0_rf_0.8, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.8, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34Life_ck_0_cp_0_rf_0.6, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.6, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34Life_ck_0_cp_0_rf_0.4, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.4, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34Life_ck_0_cp_0_rf_0.2, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.2, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34Life_ck_0_cp_0_rf_0.0, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.0, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+
+  34Life_ck_1_cp_0.05:
+    - {id: 34Life_ck_1_cp_0.05_rf_0.8, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.8, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34Life_ck_1_cp_0.05_rf_0.6, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.6, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34Life_ck_1_cp_0.05_rf_0.4, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.4, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34Life_ck_1_cp_0.05_rf_0.2, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.2, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34Life_ck_1_cp_0.05_rf_0.0, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.0, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+
+  34Life_ck_1_cp_0.1:
+    - {id: 34Life_ck_1_cp_0.1_rf_0.8, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.8, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34Life_ck_1_cp_0.1_rf_0.6, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.6, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34Life_ck_1_cp_0.1_rf_0.4, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.4, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34Life_ck_1_cp_0.1_rf_0.2, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.2, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34Life_ck_1_cp_0.1_rf_0.0, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.0, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+
+  34Life_ck_1_cp_0.2:
+    - {id: 34Life_ck_1_cp_0.2_rf_0.8, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.8, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34Life_ck_1_cp_0.2_rf_0.6, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.6, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34Life_ck_1_cp_0.2_rf_0.4, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.4, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34Life_ck_1_cp_0.2_rf_0.2, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.2, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34Life_ck_1_cp_0.2_rf_0.0, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.0, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+
+  34Life_ck_1_cp_0.3:
+    - {id: 34Life_ck_1_cp_0.3_rf_0.8, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.8, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34Life_ck_1_cp_0.3_rf_0.6, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.6, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34Life_ck_1_cp_0.3_rf_0.4, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.4, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34Life_ck_1_cp_0.3_rf_0.2, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.2, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34Life_ck_1_cp_0.3_rf_0.0, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.0, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+
+  34Life_ck_1_cp_0.5:
+    - {id: 34Life_ck_1_cp_0.5_rf_0.8, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.8, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34Life_ck_1_cp_0.5_rf_0.6, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.6, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34Life_ck_1_cp_0.5_rf_0.4, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.4, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34Life_ck_1_cp_0.5_rf_0.2, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.2, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34Life_ck_1_cp_0.5_rf_0.0, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.0, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+
+  34Life_ck_1_cp_0.8:
+    - {id: 34Life_ck_1_cp_0.8_rf_0.8, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.8, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34Life_ck_1_cp_0.8_rf_0.6, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.6, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34Life_ck_1_cp_0.8_rf_0.4, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.4, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34Life_ck_1_cp_0.8_rf_0.2, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.2, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34Life_ck_1_cp_0.8_rf_0.0, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.0, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+
+  34Life_ck_1_cp_1:
+    - {id: 34Life_ck_1_cp_1.0_rf_0.8, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.8, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34Life_ck_1_cp_1.0_rf_0.6, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.6, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34Life_ck_1_cp_1.0_rf_0.4, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.4, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34Life_ck_1_cp_1.0_rf_0.2, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.2, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34Life_ck_1_cp_1.0_rf_0.0, key: "Scan34Life", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.0, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+
+  34Life_Pure_Chaos:
+    - {id: 34Life_PureChaos_rf_0.8, key: "Scan34Life", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.8, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34Life_PureChaos_rf_0.6, key: "Scan34Life", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.6, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34Life_PureChaos_rf_0.4, key: "Scan34Life", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.4, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34Life_PureChaos_rf_0.2, key: "Scan34Life", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.2, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: 34Life_PureChaos_rf_0.0, key: "Scan34Life", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.0, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+
+  # Scan Day & Night
+  DayNight_ck_0_cp_0:
+    - {id: DayNight_ck_0_cp_0_rf_0.8, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.8, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_ck_0_cp_0_rf_0.6, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.6, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_ck_0_cp_0_rf_0.4, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.4, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_ck_0_cp_0_rf_0.2, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.2, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_ck_0_cp_0_rf_0.0, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.0, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+
+  DayNight_ck_1_cp_0.05:
+    - {id: DayNight_ck_1_cp_0.05_rf_0.8, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.8, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_ck_1_cp_0.05_rf_0.6, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.6, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_ck_1_cp_0.05_rf_0.4, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.4, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_ck_1_cp_0.05_rf_0.2, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.2, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_ck_1_cp_0.05_rf_0.0, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 0.0, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+
+  DayNight_ck_1_cp_0.1:
+    - {id: DayNight_ck_1_cp_0.1_rf_0.8, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.8, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_ck_1_cp_0.1_rf_0.6, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.6, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_ck_1_cp_0.1_rf_0.4, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.4, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_ck_1_cp_0.1_rf_0.2, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.2, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_ck_1_cp_0.1_rf_0.0, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 0.0, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+
+  DayNight_ck_1_cp_0.2:
+    - {id: DayNight_ck_1_cp_0.2_rf_0.8, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.8, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_ck_1_cp_0.2_rf_0.6, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.6, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_ck_1_cp_0.2_rf_0.4, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.4, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_ck_1_cp_0.2_rf_0.2, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.2, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_ck_1_cp_0.2_rf_0.0, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 0.0, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+
+  DayNight_ck_1_cp_0.3:
+    - {id: DayNight_ck_1_cp_0.3_rf_0.8, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.8, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_ck_1_cp_0.3_rf_0.6, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.6, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_ck_1_cp_0.3_rf_0.4, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.4, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_ck_1_cp_0.3_rf_0.2, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.2, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_ck_1_cp_0.3_rf_0.0, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.3, reciprocity_f: 0.0, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+
+  DayNight_ck_1_cp_0.5:
+    - {id: DayNight_ck_1_cp_0.5_rf_0.8, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.8, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_ck_1_cp_0.5_rf_0.6, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.6, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_ck_1_cp_0.5_rf_0.4, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.4, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_ck_1_cp_0.5_rf_0.2, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.2, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_ck_1_cp_0.5_rf_0.0, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 0.0, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+
+  DayNight_ck_1_cp_0.8:
+    - {id: DayNight_ck_1_cp_0.8_rf_0.8, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.8, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_ck_1_cp_0.8_rf_0.6, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.6, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_ck_1_cp_0.8_rf_0.4, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.4, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_ck_1_cp_0.8_rf_0.2, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.2, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_ck_1_cp_0.8_rf_0.0, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.8, reciprocity_f: 0.0, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+
+  DayNight_ck_1_cp_1:
+    - {id: DayNight_ck_1_cp_1.0_rf_0.8, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.8, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_ck_1_cp_1.0_rf_0.6, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.6, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_ck_1_cp_1.0_rf_0.4, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.4, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_ck_1_cp_1.0_rf_0.2, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.2, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_ck_1_cp_1.0_rf_0.0, key: "ScanDayNight", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 1.0, reciprocity_f: 0.0, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+
+  DayNight_Pure_Chaos:
+    - {id: DayNight_PureChaos_rf_0.8, key: "ScanDayNight", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.8, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_PureChaos_rf_0.6, key: "ScanDayNight", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.6, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_PureChaos_rf_0.4, key: "ScanDayNight", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.4, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_PureChaos_rf_0.2, key: "ScanDayNight", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.2, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
+    - {id: DayNight_PureChaos_rf_0.0, key: "ScanDayNight", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.0, birth_nums: [3, 6, 7, 8], survive_min: 3, survive_max: 8}
 
 
-  # Сканирование для "Amoeba" (B357/S1358)
-  # rewire_p: 0.0, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 0.8, 1.0 (9 шагов)
-  # reciprocity_f: 0.0, 0.2, 0.5, 0.8, 1.0 (5 шагов)
+# Экспедиции
 
-  # rewire_p = 0.0
-  - {id: ScanAmoeba_p0.0_r0.0, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.0, reciprocity_f: 0.0, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: ScanAmoeba_p0.0_r0.2, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.0, reciprocity_f: 0.2, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: ScanAmoeba_p0.0_r0.5, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.0, reciprocity_f: 0.5, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: ScanAmoeba_p0.0_r0.8, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.0, reciprocity_f: 0.8, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: ScanAmoeba_p0.0_r1.0, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.0, reciprocity_f: 1.0, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  # rewire_p = 0.01
-  - {id: ScanAmoeba_p0.01_r0.0, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.01, reciprocity_f: 0.0, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: ScanAmoeba_p0.01_r0.2, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.01, reciprocity_f: 0.2, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: ScanAmoeba_p0.01_r0.5, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.01, reciprocity_f: 0.5, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: ScanAmoeba_p0.01_r0.8, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.01, reciprocity_f: 0.8, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: ScanAmoeba_p0.01_r1.0, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.01, reciprocity_f: 1.0, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  # rewire_p = 0.02
-  - {id: ScanAmoeba_p0.02_r0.0, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.02, reciprocity_f: 0.0, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: ScanAmoeba_p0.02_r0.2, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.02, reciprocity_f: 0.2, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: ScanAmoeba_p0.02_r0.5, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.02, reciprocity_f: 0.5, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: ScanAmoeba_p0.02_r0.8, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.02, reciprocity_f: 0.8, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: ScanAmoeba_p0.02_r1.0, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.02, reciprocity_f: 1.0, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  # rewire_p = 0.05
-  - {id: ScanAmoeba_p0.05_r0.0, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 0.0, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: ScanAmoeba_p0.05_r0.2, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 0.2, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: ScanAmoeba_p0.05_r0.5, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 0.5, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: ScanAmoeba_p0.05_r0.8, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 0.8, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: ScanAmoeba_p0.05_r1.0, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  # rewire_p = 0.1
-  - {id: ScanAmoeba_p0.1_r0.0, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.1, reciprocity_f: 0.0, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: ScanAmoeba_p0.1_r0.2, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.1, reciprocity_f: 0.2, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: ScanAmoeba_p0.1_r0.5, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.1, reciprocity_f: 0.5, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: ScanAmoeba_p0.1_r0.8, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.1, reciprocity_f: 0.8, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: ScanAmoeba_p0.1_r1.0, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.1, reciprocity_f: 1.0, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  # rewire_p = 0.2
-  - {id: ScanAmoeba_p0.2_r0.0, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.2, reciprocity_f: 0.0, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: ScanAmoeba_p0.2_r0.2, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.2, reciprocity_f: 0.2, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: ScanAmoeba_p0.2_r0.5, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.2, reciprocity_f: 0.5, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: ScanAmoeba_p0.2_r0.8, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.2, reciprocity_f: 0.8, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: ScanAmoeba_p0.2_r1.0, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.2, reciprocity_f: 1.0, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  # rewire_p = 0.5
-  - {id: ScanAmoeba_p0.5_r0.0, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 0.0, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: ScanAmoeba_p0.5_r0.2, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 0.2, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: ScanAmoeba_p0.5_r0.5, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 0.5, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: ScanAmoeba_p0.5_r0.8, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 0.8, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: ScanAmoeba_p0.5_r1.0, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 1.0, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  # rewire_p = 0.8
-  - {id: ScanAmoeba_p0.8_r0.0, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.8, reciprocity_f: 0.0, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: ScanAmoeba_p0.8_r0.2, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.8, reciprocity_f: 0.2, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: ScanAmoeba_p0.8_r0.5, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.8, reciprocity_f: 0.5, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: ScanAmoeba_p0.8_r0.8, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.8, reciprocity_f: 0.8, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: ScanAmoeba_p0.8_r1.0, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 0.8, reciprocity_f: 1.0, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  # rewire_p = 1.0
-  - {id: ScanAmoeba_p1.0_r0.0, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 1.0, reciprocity_f: 0.0, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: ScanAmoeba_p1.0_r0.2, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 1.0, reciprocity_f: 0.2, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: ScanAmoeba_p1.0_r0.5, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 1.0, reciprocity_f: 0.5, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: ScanAmoeba_p1.0_r0.8, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 1.0, reciprocity_f: 0.8, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
-  - {id: ScanAmoeba_p1.0_r1.0, key: "ScanAmoeba", grid_size: 128, local_k: 8, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3, 5, 7], survive_min: 1, survive_max: 8}
+  # --- Экспедиция 1: "Мир-Кристалл" ---
+  # Гипотеза: Может ли полный порядок (никакого хаоса) породить сложные осцилляторы?
+  Crystal_Worlds:
+    - {id: Crystal_Life, key: "Crystal", grid_size: 256, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 1.0, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: Crystal_HighLife, key: "Crystal", grid_size: 256, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: Crystal_34L, key: "Crystal", grid_size: 256, local_k: 4, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 1.0, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: Crystal_Replicator, key: "Crystal", grid_size: 256, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 1.0, birth_nums: [1,3,5,7], survive_min: 1, survive_max: 7}
 
+  # --- Экспедиция 2: "Мир-Газ" ---
+  # Гипотеза: Может ли полный хаос (никакой локальности) породить порядок, если связи очень разрежены или плотны?
+  Gas_Worlds:
+    - {id: Gas_Sparse, key: "Gas", grid_size: 128, local_k: 0, chaos_k: 3, chaos_probability: 1.0, reciprocity_f: 1.0, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: Gas_Dense, key: "Gas", grid_size: 128, local_k: 0, chaos_k: 25, chaos_probability: 1.0, reciprocity_f: 1.0, birth_nums: [3,5,7], survive_min: 1, survive_max: 8}
+    - {id: Gas_Directed, key: "Gas", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: Gas_UltraSparse, key: "Gas", grid_size: 256, local_k: 0, chaos_k: 2, chaos_probability: 1.0, reciprocity_f: 0.5, birth_nums: [1], survive_min: 1, survive_max: 1}
 
+  # --- Экспедиция 3: "Мир-Паутина" (Экстремальный Small-World) ---
+  # Гипотеза: Что будет, если "червоточин" будет очень много или очень мало?
+  Web_Worlds:
+    - {id: Web_FewLinks, key: "Web", grid_size: 128, local_k: 8, chaos_k: 100, chaos_probability: 0.001, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: Web_ManyLinks_LowChance, key: "Web", grid_size: 128, local_k: 8, chaos_k: 20, chaos_probability: 0.1, reciprocity_f: 0.9, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: Web_FewLinks_HighChance, key: "Web", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.9, reciprocity_f: 0.9, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: Web_UltraChaotic, key: "Web", grid_size: 128, local_k: 2, chaos_k: 10, chaos_probability: 0.8, reciprocity_f: 0.5, birth_nums: [3,4], survive_min: 3, survive_max: 4}
 
-  # --- ГРУППА 3: СИСТЕМАТИЧЕСКОЕ СКАНИРОВАНИЕ СВЯЗНОСТИ (100+ экспериментов) ---
-  # Цель: Создать детальную карту зависимости поведения от `local_k`.
-  # Мы будем менять `local_k` с мелким шагом для нескольких топологий.
+  # --- Экспедиция 4: "Мир-Гигант" и "Мир-Карлик" ---
+  # Гипотеза: Как размер мира влияет на зарождение сложности?
+  Scale_Worlds:
+    - {id: Scale_Dwarf, key: "Scale", grid_size: 32, local_k: 8, chaos_k: 2, chaos_probability: 0.5, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: Scale_Giant, key: "Scale", grid_size: 512, local_k: 8, chaos_k: 2, chaos_probability: 0.1, reciprocity_f: 1.0, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: Scale_Dwarf_Gas, key: "Scale", grid_size: 32, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: Scale_Giant_Life, key: "Scale", grid_size: 512, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 1.0, birth_nums: [3], survive_min: 2, survive_max: 3}
 
-  # Сканирование `local_k` для "Life" в "малом мире"
-  # local_k: от 2 до 24 с шагом 2 (12 шагов)
-  # rewire_p: 0.05 (фиксировано)
-  # reciprocity_f: 1.0 (фиксировано)
+  # --- Экспедиция 5: "Мир-Река" (Экстремальная Направленность) ---
+  # Гипотеза: Может ли в полностью направленном мире возникнуть порядок, если он гибридный?
+  River_Worlds:
+    - {id: River_SmallWorld, key: "River", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.5, reciprocity_f: 0.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: River_Local, key: "River", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.0, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: River_Replicator, key: "River", grid_size: 128, local_k: 4, chaos_k: 4, chaos_probability: 0.5, reciprocity_f: 0.0, birth_nums: [1,3,5,7], survive_min: 1, survive_max: 7}
+    - {id: River_Amoeba, key: "River", grid_size: 128, local_k: 8, chaos_k: 5, chaos_probability: 0.2, reciprocity_f: 0.05, birth_nums: [3,5,7], survive_min: 1, survive_max: 8}
 
-  - {id: Classic_Life_SW_k2, key: "ClassicLife", grid_size: 128, local_k: 2, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: Classic_Life_SW_k4, key: "ClassicLife", grid_size: 128, local_k: 4, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: Classic_Life_SW_k6, key: "ClassicLife", grid_size: 128, local_k: 6, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: Classic_Life_SW_k8, key: "ClassicLife", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: Classic_Life_SW_k10, key: "ClassicLife", grid_size: 128, local_k: 10, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: Classic_Life_SW_k12, key: "ClassicLife", grid_size: 128, local_k: 12, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: Classic_Life_SW_k14, key: "ClassicLife", grid_size: 128, local_k: 14, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: Classic_Life_SW_k16, key: "ClassicLife", grid_size: 128, local_k: 16, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: Classic_Life_SW_k18, key: "ClassicLife", grid_size: 128, local_k: 18, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: Classic_Life_SW_k20, key: "ClassicLife", grid_size: 128, local_k: 20, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: Classic_Life_SW_k22, key: "ClassicLife", grid_size: 128, local_k: 22, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: Classic_Life_SW_k24, key: "ClassicLife", grid_size: 128, local_k: 24, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+  # --- Экспедиция 6: "Мир-Зомби" (Странные Правила) ---
+  # Гипотеза: Экзотические правила могут породить экзотическую жизнь.
+  Zombie_Worlds:
+    - {id: Zombie_B0, key: "Zombie", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.1, reciprocity_f: 0.9, birth_nums: [0], survive_min: 0, survive_max: 8} # Рождение в пустоте
+    - {id: Zombie_Anti, key: "Zombie", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.1, reciprocity_f: 0.9, birth_nums: [0,1,2,3,4], survive_min: 0, survive_max: 3} # Анти-Жизнь
+    - {id: Zombie_S8, key: "Zombie", grid_size: 128, local_k: 8, chaos_k: 10, chaos_probability: 1.0, reciprocity_f: 1.0, birth_nums: [3], survive_min: 8, survive_max: 8} # Выживание только при 8
+    - {id: Zombie_B12345678, key: "Zombie", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.1, reciprocity_f: 0.9, birth_nums: [1,2,3,4,5,6,7,8], survive_min: 2, survive_max: 3}
 
-  # Сканирование `local_k` для "Life" в в чисто случайном мире
-  # local_k: от 2 до 24 с шагом 2 (12 шагов)
-  # rewire_p: 1.0 (фиксировано)
-  # reciprocity_f: 1.0 (фиксировано)
+  # --- Экспедиция 7: "Мир-Одиночка" (Минималистичная Локальность) ---
+  # Гипотеза: Что будет, если локальная база очень слабая?
+  Loner_Worlds:
+    - {id: Loner_k2_p0, key: "Loner", grid_size: 128, local_k: 2, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 1.0, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: Loner_k2_p_small, key: "Loner", grid_size: 128, local_k: 2, chaos_k: 4, chaos_probability: 0.2, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: Loner_k4_p_high, key: "Loner", grid_size: 128, local_k: 4, chaos_k: 8, chaos_probability: 0.8, reciprocity_f: 0.8, birth_nums: [3,4], survive_min: 3, survive_max: 4}
+    - {id: Loner_k4_random, key: "Loner", grid_size: 128, local_k: 4, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
 
-  - {id: Classic_Life_NN_k2, key: "ClassicLife", grid_size: 128, local_k: 2, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: Classic_Life_NN_k4, key: "ClassicLife", grid_size: 128, local_k: 4, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: Classic_Life_NN_k6, key: "ClassicLife", grid_size: 128, local_k: 6, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: Classic_Life_NN_k8, key: "ClassicLife", grid_size: 128, local_k: 8, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: Classic_Life_NN_k10, key: "ClassicLife", grid_size: 128, local_k: 10, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: Classic_Life_NN_k12, key: "ClassicLife", grid_size: 128, local_k: 12, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: Classic_Life_NN_k14, key: "ClassicLife", grid_size: 128, local_k: 14, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: Classic_Life_NN_k16, key: "ClassicLife", grid_size: 128, local_k: 16, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: Classic_Life_NN_k18, key: "ClassicLife", grid_size: 128, local_k: 18, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: Classic_Life_NN_k20, key: "ClassicLife", grid_size: 128, local_k: 20, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: Classic_Life_NN_k22, key: "ClassicLife", grid_size: 128, local_k: 22, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: Classic_Life_NN_k24, key: "ClassicLife", grid_size: 128, local_k: 24, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+  # --- Экспедиция 8: "Мир с Высоким Рождением" ---
+  # Гипотеза: Правила с большим количеством условий рождения.
+  Fertile_Worlds:
+    - {id: Fertile_1, key: "Fertile", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.2, reciprocity_f: 0.9, birth_nums: [3,4,5,6], survive_min: 2, survive_max: 3}
+    - {id: Fertile_2, key: "Fertile", grid_size: 128, local_k: 6, chaos_k: 4, chaos_probability: 0.3, reciprocity_f: 0.8, birth_nums: [2,4,6,8], survive_min: 1, survive_max: 3}
+    - {id: Fertile_3, key: "Fertile", grid_size: 128, local_k: 4, chaos_k: 8, chaos_probability: 0.5, reciprocity_f: 0.7, birth_nums: [1,2,3,4], survive_min: 4, survive_max: 4}
+    - {id: Fertile_4_HL, key: "Fertile", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 1.0, birth_nums: [3,6,7], survive_min: 2, survive_max: 3}
 
-  # Сканирование `local_k` для "HighLife" в "малом мире"
-  # local_k: от 2 до 24 с шагом 2 (12 шагов)
-  # rewire_p: 0.05 (фиксировано)
-  # reciprocity_f: 1.0 (фиксировано)
+  # --- Экспедиция 9: "Мир с Узким Выживанием" ---
+  # Гипотеза: Очень жесткие условия выживания могут отсеять все, кроме самых сильных осцилляторов.
+  Harsh_Worlds:
+    - {id: Harsh_S0, key: "Harsh", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.2, reciprocity_f: 0.9, birth_nums: [3,4,5], survive_min: 0, survive_max: 0} # Seeds
+    - {id: Harsh_S1, key: "Harsh", grid_size: 128, local_k: 6, chaos_k: 4, chaos_probability: 0.3, reciprocity_f: 0.8, birth_nums: [2,3,4], survive_min: 1, survive_max: 1}
+    - {id: Harsh_S4, key: "Harsh", grid_size: 128, local_k: 8, chaos_k: 8, chaos_probability: 0.5, reciprocity_f: 1.0, birth_nums: [3], survive_min: 4, survive_max: 4}
+    - {id: Harsh_S5, key: "Harsh", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 1.0, birth_nums: [4,5], survive_min: 5, survive_max: 5}
 
-  - {id: ScanK_HL_SW_k2, key: "ScanK_HL", grid_size: 128, local_k: 2, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanK_HL_SW_k4, key: "ScanK_HL", grid_size: 128, local_k: 4, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanK_HL_SW_k6, key: "ScanK_HL", grid_size: 128, local_k: 6, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanK_HL_SW_k8, key: "ScanK_HL", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanK_HL_SW_k10, key: "ScanK_HL", grid_size: 128, local_k: 10, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanK_HL_SW_k12, key: "ScanK_HL", grid_size: 128, local_k: 12, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanK_HL_SW_k14, key: "ScanK_HL", grid_size: 128, local_k: 14, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanK_HL_SW_k16, key: "ScanK_HL", grid_size: 128, local_k: 16, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanK_HL_SW_k18, key: "ScanK_HL", grid_size: 128, local_k: 18, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanK_HL_SW_k20, key: "ScanK_HL", grid_size: 128, local_k: 20, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanK_HL_SW_k22, key: "ScanK_HL", grid_size: 128, local_k: 22, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanK_HL_SW_k24, key: "ScanK_HL", grid_size: 128, local_k: 24, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+  # --- Экспедиция 10: "Гибридная Физика" (Сочетание правил B/S) ---
+  # Гипотеза: Странные комбинации B и S.
+  Hybrid_Physics:
+    - {id: Hybrid_B_Life_S_Amoeba, key: "HybridPhysics", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.1, reciprocity_f: 1.0, birth_nums: [3], survive_min: 1, survive_max: 8}
+    - {id: Hybrid_B_Amoeba_S_Life, key: "HybridPhysics", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.1, reciprocity_f: 1.0, birth_nums: [3,5,7], survive_min: 2, survive_max: 3}
+    - {id: Hybrid_B_High_S_Low, key: "HybridPhysics", grid_size: 128, local_k: 8, chaos_k: 5, chaos_probability: 0.5, reciprocity_f: 0.9, birth_nums: [6,7,8], survive_min: 1, survive_max: 2}
+    - {id: Hybrid_B_Low_S_High, key: "HybridPhysics", grid_size: 128, local_k: 8, chaos_k: 5, chaos_probability: 0.5, reciprocity_f: 0.9, birth_nums: [1,2], survive_min: 6, survive_max: 8}
+  
+  # --- Экспедиция 11: Сканирование "chaos_k" ---
+  # Гипотеза: Как меняется динамика при увеличении числа "шансов" на нелокальность?
+  Chaos_K_Scan:
+    - {id: CK_Scan_k1, key: "CK_Scan", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 1.0, birth_nums: [3,6], survive_min: 2, survive_max: 3}
+    - {id: CK_Scan_k5, key: "CK_Scan", grid_size: 128, local_k: 8, chaos_k: 5, chaos_probability: 0.5, reciprocity_f: 1.0, birth_nums: [3,6], survive_min: 2, survive_max: 3}
+    - {id: CK_Scan_k10, key: "CK_Scan", grid_size: 128, local_k: 8, chaos_k: 10, chaos_probability: 0.5, reciprocity_f: 1.0, birth_nums: [3,6], survive_min: 2, survive_max: 3}
+    - {id: CK_Scan_k20, key: "CK_Scan", grid_size: 128, local_k: 8, chaos_k: 20, chaos_probability: 0.5, reciprocity_f: 1.0, birth_nums: [3,6], survive_min: 2, survive_max: 3}
 
-  # Сканирование `local_k` для "HighLife" в чисто случайном мире
-  # local_k: от 2 до 24 с шагом 2 (12 шагов)
-  # rewire_p: 1.0 (фиксировано)
-  # reciprocity_f: 1.0 (фиксировано)
+  # --- Экспедиция 12: "Мир-Муравейник" (Только локальность, но разной плотности) ---
+  # Гипотеза: Могут ли сложные структуры возникнуть в чисто локальном мире, если он плотнее?
+  Ant_Hill:
+    - {id: AntHill_k2, key: "AntHill", grid_size: 128, local_k: 2, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 1.0, birth_nums: [3,6], survive_min: 2, survive_max: 3}
+    - {id: AntHill_k4, key: "AntHill", grid_size: 128, local_k: 4, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 1.0, birth_nums: [3,6], survive_min: 2, survive_max: 3}
+    - {id: AntHill_k6, key: "AntHill", grid_size: 128, local_k: 6, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 1.0, birth_nums: [3,6], survive_min: 2, survive_max: 3}
+    - {id: AntHill_k8, key: "AntHill", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 1.0, birth_nums: [3,6], survive_min: 2, survive_max: 3}
 
-  - {id: ScanK_HL_NN_k2, key: "ScanK_HL", grid_size: 128, local_k: 2, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanK_HL_NN_k4, key: "ScanK_HL", grid_size: 128, local_k: 4, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanK_HL_NN_k6, key: "ScanK_HL", grid_size: 128, local_k: 6, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanK_HL_NN_k8, key: "ScanK_HL", grid_size: 128, local_k: 8, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanK_HL_NN_k10, key: "ScanK_HL", grid_size: 128, local_k: 10, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanK_HL_NN_k12, key: "ScanK_HL", grid_size: 128, local_k: 12, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanK_HL_NN_k14, key: "ScanK_HL", grid_size: 128, local_k: 14, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanK_HL_NN_k16, key: "ScanK_HL", grid_size: 128, local_k: 16, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanK_HL_NN_k18, key: "ScanK_HL", grid_size: 128, local_k: 18, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanK_HL_NN_k20, key: "ScanK_HL", grid_size: 128, local_k: 20, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanK_HL_NN_k22, key: "ScanK_HL", grid_size: 128, local_k: 22, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: ScanK_HL_NN_k24, key: "ScanK_HL", grid_size: 128, local_k: 24, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+  # --- Экспедиция 13: "Эхо Прошлого" (Правила с большим диапазоном выживания) ---
+  # Гипотеза: Правила, которые "прощают" много ошибок, могут создавать долгоживущие, но не статичные структуры.
+  Echoes:
+    - {id: Echo_1, key: "Echoes", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.1, reciprocity_f: 1.0, birth_nums: [3], survive_min: 2, survive_max: 5}
+    - {id: Echo_2, key: "Echoes", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.1, reciprocity_f: 1.0, birth_nums: [3], survive_min: 2, survive_max: 6}
+    - {id: Echo_3, key: "Echoes", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.1, reciprocity_f: 1.0, birth_nums: [4,5], survive_min: 2, survive_max: 7}
+    - {id: Echo_4, key: "Echoes", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.1, reciprocity_f: 1.0, birth_nums: [3,4,5], survive_min: 5, survive_max: 8}
 
-  # Сканирование `local_k` для "Replicator" в "малом мире"
-  # local_k: от 2 до 24 с шагом 2 (12 шагов)
-  # rewire_p: 0.05 (фиксировано)
-  # reciprocity_f: 0.05 (фиксировано)
+  # --- Экспедиция 14: "Миры-Близнецы" (Тест на Чувствительность) ---
+  # Гипотеза: Насколько сильно "геном" (ключ K) влияет на "фенотип" (поведение)?
+  # Метод: Берем ОДНУ перспективную "физику" и запускаем ее с 8 разными "ДНК".
+  Twin_Worlds:
+    - {id: Twin_HL_1, key: "Twin_Alpha", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.1, reciprocity_f: 0.9, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: Twin_HL_2, key: "Twin_Beta", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.1, reciprocity_f: 0.9, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: Twin_HL_3, key: "Twin_Gamma", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.1, reciprocity_f: 0.9, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: Twin_HL_4, key: "Twin_Delta", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.1, reciprocity_f: 0.9, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: Twin_34L_1, key: "Twin_Epsilon", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 1.0, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: Twin_34L_2, key: "Twin_Zeta", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 1.0, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: Twin_34L_3, key: "Twin_Eta", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 1.0, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: Twin_34L_4, key: "Twin_Theta", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 1.0, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
 
-  - {id: ScanK_Rep_NN_k2, key: "ScanK_Rep", grid_size: 128, local_k: 2, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
-  - {id: ScanK_Rep_NN_k4, key: "ScanK_Rep", grid_size: 128, local_k: 4, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
-  - {id: ScanK_Rep_NN_k6, key: "ScanK_Rep", grid_size: 128, local_k: 6, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
-  - {id: ScanK_Rep_NN_k8, key: "ScanK_Rep", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
-  - {id: ScanK_Rep_NN_k10, key: "ScanK_Rep", grid_size: 128, local_k: 10, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
-  - {id: ScanK_Rep_NN_k12, key: "ScanK_Rep", grid_size: 128, local_k: 12, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
-  - {id: ScanK_Rep_NN_k14, key: "ScanK_Rep", grid_size: 128, local_k: 14, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
-  - {id: ScanK_Rep_NN_k16, key: "ScanK_Rep", grid_size: 128, local_k: 16, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
-  - {id: ScanK_Rep_NN_k18, key: "ScanK_Rep", grid_size: 128, local_k: 18, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
-  - {id: ScanK_Rep_NN_k20, key: "ScanK_Rep", grid_size: 128, local_k: 20, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
-  - {id: ScanK_Rep_NN_k22, key: "ScanK_Rep", grid_size: 128, local_k: 22, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
-  - {id: ScanK_Rep_NN_k24, key: "ScanK_Rep", grid_size: 128, local_k: 24, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+  # --- Экспедиция 15: "Миры-Пульсары" (Правила с "Дырами") ---
+  # Гипотеза: Правила с несмежными условиями (B2,4,6 / S1,3,5) могут создавать сложные ритмы и осцилляции.
+  Pulsar_Worlds:
+    - {id: Pulsar_1, key: "Pulsar", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 1.0, birth_nums: [2, 4], survive_min: 2, survive_max: 4}
+    - {id: Pulsar_2, key: "Pulsar", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.2, reciprocity_f: 1.0, birth_nums: [3], survive_min: 1, survive_max: 3} # S1,3
+    - {id: Pulsar_3, key: "Pulsar", grid_size: 128, local_k: 6, chaos_k: 4, chaos_probability: 0.5, reciprocity_f: 0.9, birth_nums: [3, 5], survive_min: 1, survive_max: 3} # B3,5 / S1,3
+    - {id: Pulsar_4, key: "Pulsar", grid_size: 128, local_k: 4, chaos_k: 8, chaos_probability: 0.8, reciprocity_f: 0.8, birth_nums: [4], survive_min: 2, survive_max: 4} # S2,4
+    - {id: Pulsar_5_Fredkin, key: "Pulsar", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 1.0, birth_nums: [1,3,5,7], survive_min: 0, survive_max: 8} # S0,2,4,6,8
+    - {id: Pulsar_6_Fredkin, key: "Pulsar", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.1, reciprocity_f: 0.5, birth_nums: [1,3,5,7], survive_min: 0, survive_max: 8}
+    - {id: Pulsar_7, key: "Pulsar", grid_size: 128, local_k: 8, chaos_k: 5, chaos_probability: 0.3, reciprocity_f: 1.0, birth_nums: [4], survive_min: 1, survive_max: 4} # S1,2,3,4
+    - {id: Pulsar_8_Dense, key: "Pulsar", grid_size: 128, local_k: 8, chaos_k: 15, chaos_probability: 0.5, reciprocity_f: 1.0, birth_nums: [6, 8], survive_min: 4, survive_max: 7} # B6,8 / S4,5,6,7
 
-  # Сканирование `local_k` для "Replicator" в чисто случайном мире
-  # local_k: от 2 до 24 с шагом 2 (12 шагов)
-  # rewire_p: 1.0 (фиксировано)
-  # reciprocity_f: 1.0 (фиксировано)
+  # --- Экспедиция 16: "Миры Экологической Сукцессии" ---
+  # Гипотеза: Правила, где "пионеры" (легкое рождение) сменяются "старожилами" (жесткое выживание), создают интересную динамику.
+  Succession_Worlds:
+    - {id: Succession_1, key: "Succession", grid_size: 256, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 1.0, birth_nums: [3,4,5,6,7], survive_min: 1, survive_max: 2}
+    - {id: Succession_2, key: "Succession", grid_size: 256, local_k: 4, chaos_k: 4, chaos_probability: 0.1, reciprocity_f: 0.9, birth_nums: [2,3,4,5], survive_min: 4, survive_max: 4}
+    - {id: Succession_3, key: "Succession", grid_size: 256, local_k: 6, chaos_k: 2, chaos_probability: 0.5, reciprocity_f: 1.0, birth_nums: [4,5,6], survive_min: 1, survive_max: 1}
+    - {id: Succession_4, key: "Succession", grid_size: 256, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 1.0, birth_nums: [2,3], survive_min: 5, survive_max: 7}
 
-  - {id: ScanK_Rep_NN_k2, key: "ScanK_Rep", grid_size: 128, local_k: 2, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
-  - {id: ScanK_Rep_NN_k4, key: "ScanK_Rep", grid_size: 128, local_k: 4, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
-  - {id: ScanK_Rep_NN_k6, key: "ScanK_Rep", grid_size: 128, local_k: 6, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
-  - {id: ScanK_Rep_NN_k8, key: "ScanK_Rep", grid_size: 128, local_k: 8, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
-  - {id: ScanK_Rep_NN_k10, key: "ScanK_Rep", grid_size: 128, local_k: 10, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
-  - {id: ScanK_Rep_NN_k12, key: "ScanK_Rep", grid_size: 128, local_k: 12, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
-  - {id: ScanK_Rep_NN_k14, key: "ScanK_Rep", grid_size: 128, local_k: 14, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
-  - {id: ScanK_Rep_NN_k16, key: "ScanK_Rep", grid_size: 128, local_k: 16, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
-  - {id: ScanK_Rep_NN_k18, key: "ScanK_Rep", grid_size: 128, local_k: 18, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
-  - {id: ScanK_Rep_NN_k20, key: "ScanK_Rep", grid_size: 128, local_k: 20, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
-  - {id: ScanK_Rep_NN_k22, key: "ScanK_Rep", grid_size: 128, local_k: 22, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
-  - {id: ScanK_Rep_NN_k24, key: "ScanK_Rep", grid_size: 128, local_k: 24, rewire_p: 1.0, reciprocity_f: 1.0, birth_nums: [1, 3, 5, 7], survive_min: 1, survive_max: 7}
+  # --- Экспедиция 17: "Миры 'Квантовой Пены'" (Экстремальный Хаос) ---
+  # Гипотеза: Может ли порядок зародиться в среде с запредельным количеством нелокальных связей?
+  QuantumFoam_Worlds:
+    - {id: Foam_1, key: "Foam", grid_size: 128, local_k: 2, chaos_k: 30, chaos_probability: 0.5, reciprocity_f: 1.0, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: Foam_2, key: "Foam", grid_size: 128, local_k: 4, chaos_k: 50, chaos_probability: 0.3, reciprocity_f: 0.8, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: Foam_3, key: "Foam", grid_size: 128, local_k: 0, chaos_k: 100, chaos_probability: 0.1, reciprocity_f: 1.0, birth_nums: [3,5,7], survive_min: 1, survive_max: 8}
+    - {id: Foam_4, key: "Foam", grid_size: 128, local_k: 0, chaos_k: 42, chaos_probability: 1.0, reciprocity_f: 0.5, birth_nums: [3,4], survive_min: 3, survive_max: 4}
 
+  # --- Экспедиция 18: "Миры-Архипелаги" (Локальность + Направленность) ---
+  # Гипотеза: Как ведет себя чисто локальный мир, если связи перестают быть взаимными?
+  Archipelago_Worlds:
+    - {id: Archipelago_Life_r0.5, key: "Archipelago", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.5, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: Archipelago_Life_r0.0, key: "Archipelago", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.0, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: Archipelago_HL_r0.5, key: "Archipelago", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.5, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: Archipelago_HL_r0.0, key: "Archipelago", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 0.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
 
-  # ... и так далее, можно добавить сканирование для других правил и топологий
+  # --- Экспедиция 19: "Миры-Зеркала" (Анти-правила) ---
+  # Гипотеза: Правила, где условия рождения и выживания комплементарны, создают четкие границы.
+  Mirror_Worlds:
+    - {id: Mirror_1, key: "Mirror", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 1.0, birth_nums: [0,1,2,3], survive_min: 4, survive_max: 8}
+    - {id: Mirror_2, key: "Mirror", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 1.0, birth_nums: [4,5,6,7,8], survive_min: 0, survive_max: 3}
+    - {id: Mirror_3, key: "Mirror", grid_size: 128, local_k: 4, chaos_k: 4, chaos_probability: 0.5, reciprocity_f: 0.0, birth_nums: [0,1,2,3,4], survive_min: 5, survive_max: 8}
+    - {id: Mirror_4, key: "Mirror", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 1.0, birth_nums: [0,1,2,3,4,5,6,7,8], survive_min: 4, survive_max: 4}
 
-  # --- ГРУППА 4: "СЛУЧАЙНЫЕ МУТАЦИИ" (100+ экспериментов) ---
-  # Цель: Исследовать совершенно неизведанные "физики".
-  # Генерируем случайные правила B/S и тестируем их в "благоприятной" среде (малый мир, высокая взаимность)
+  # --- Экспедиция 20: "Миры-Резонаторы" (Минималистичная Физика) ---
+  # Гипотеза: Простейшие правила (B1/S1, B2/S2) могут создавать глобальный резонанс.
+  Resonator_Worlds:
+    - {id: Resonator_B1S1_Local, key: "Resonator", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 1.0, birth_nums: [1], survive_min: 1, survive_max: 1}
+    - {id: Resonator_B1S1_SW, key: "Resonator", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.1, reciprocity_f: 1.0, birth_nums: [1], survive_min: 1, survive_max: 1}
+    - {id: Resonator_B2S2_Local, key: "Resonator", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 1.0, birth_nums: [2], survive_min: 2, survive_max: 2}
+    - {id: Resonator_B2S2_SW, key: "Resonator", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.1, reciprocity_f: 1.0, birth_nums: [2], survive_min: 2, survive_max: 2}
 
-  # --- Подгруппа 1: Мутации в "Идеальном Мире" (40 экспериментов) ---
-  # Среда: "Малый мир" с низкой нелокальностью и высокой взаимностью (p=0.05, r=1.0).
-  # Самые благоприятные условия для зарождения порядка.
-  - {id: Rnd_093, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3], survive_min: 1, survive_max: 4}
-  - {id: Rnd_094, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [4, 5], survive_min: 2, survive_max: 5}
-  - {id: Rnd_095, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [2, 6], survive_min: 3, survive_max: 4}
-  - {id: Rnd_096, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [1, 8], survive_min: 4, survive_max: 6}
-  - {id: Rnd_097, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [4], survive_min: 4, survive_max: 4}
-  - {id: Rnd_098, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [6], survive_min: 1, survive_max: 2}
-  - {id: Rnd_099, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 7], survive_min: 2, survive_max: 6}
-  - {id: Rnd_100, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [1, 2, 3], survive_min: 5, survive_max: 8}
-  - {id: Rnd_101, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [5], survive_min: 5, survive_max: 5}
-  - {id: Rnd_102, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [2, 4, 6, 8], survive_min: 1, survive_max: 3}
-  - {id: Rnd_103, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3], survive_min: 3, survive_max: 3}
-  - {id: Rnd_104, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [4], survive_min: 1, survive_max: 2}
-  - {id: Rnd_105, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [2, 5], survive_min: 4, survive_max: 5}
-  - {id: Rnd_106, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [1, 6], survive_min: 2, survive_max: 4}
-  - {id: Rnd_107, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 8], survive_min: 3, survive_max: 5}
-  - {id: Rnd_108, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [4, 7], survive_min: 1, survive_max: 3}
-  - {id: Rnd_109, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [2], survive_min: 5, survive_max: 6}
-  - {id: Rnd_110, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [1, 4, 7], survive_min: 2, survive_max: 2}
-  - {id: Rnd_111, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [5, 6], survive_min: 4, survive_max: 5}
-  - {id: Rnd_112, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 4], survive_min: 5, survive_max: 6}
-  - {id: Rnd_113, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [2, 3, 4], survive_min: 3, survive_max: 3}
-  - {id: Rnd_114, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [1, 5], survive_min: 1, survive_max: 5}
-  - {id: Rnd_115, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [6, 7, 8], survive_min: 5, survive_max: 6}
-  - {id: Rnd_116, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 5], survive_min: 2, survive_max: 4}
-  - {id: Rnd_117, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [2, 4], survive_min: 4, survive_max: 6}
-  - {id: Rnd_118, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [1, 3], survive_min: 6, survive_max: 7}
-  - {id: Rnd_119, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [4, 6], survive_min: 3, survive_max: 5}
-  - {id: Rnd_120, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 4, survive_max: 4}
-  - {id: Rnd_121, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [2, 7], survive_min: 3, survive_max: 6}
-  - {id: Rnd_122, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [1, 7], survive_min: 1, survive_max: 2}
-  - {id: Rnd_123, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [5, 8], survive_min: 5, survive_max: 7}
-  - {id: Rnd_124, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [4], survive_min: 2, survive_max: 3}
-  - {id: Rnd_125, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 5], survive_min: 5, survive_max: 5}
-  - {id: Rnd_126, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [2, 3], survive_min: 4, survive_max: 5}
-  - {id: Rnd_127, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [4, 5, 6], survive_min: 1, survive_max: 2}
-  - {id: Rnd_128, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [1, 2], survive_min: 3, survive_max: 4}
-  - {id: Rnd_129, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [6, 8], survive_min: 2, survive_max: 3}
-  - {id: Rnd_130, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3], survive_min: 5, survive_max: 7}
-  - {id: Rnd_131, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [2, 6], survive_min: 2, survive_max: 2}
-  - {id: Rnd_132, key: "Rnd_Ideal", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [4], survive_min: 6, survive_max: 8}
+  # --- Экспедиция 21: "Миры со Странными Аттракторами" ---
+  # Гипотеза: Комбинации экзотических правил и топологий.
+  Strange_Attractor_Worlds:
+    - {id: Strange_1, key: "Strange", grid_size: 256, local_k: 2, chaos_k: 2, chaos_probability: 0.01, reciprocity_f: 0.1, birth_nums: [1], survive_min: 0, survive_max: 0}
+    - {id: Strange_2, key: "Strange", grid_size: 256, local_k: 3, chaos_k: 3, chaos_probability: 0.3, reciprocity_f: 0.3, birth_nums: [3], survive_min: 3, survive_max: 3}
+    - {id: Strange_3, key: "Strange", grid_size: 256, local_k: 5, chaos_k: 5, chaos_probability: 0.5, reciprocity_f: 0.5, birth_nums: [5], survive_min: 5, survive_max: 5}
+    - {id: Strange_4, key: "Strange", grid_size: 256, local_k: 7, chaos_k: 7, chaos_probability: 0.7, reciprocity_f: 0.7, birth_nums: [7], survive_min: 7, survive_max: 7}
+    - {id: Strange_5_Fredkin, key: "Strange", grid_size: 64, local_k: 8, chaos_k: 20, chaos_probability: 0.8, reciprocity_f: 0.2, birth_nums: [1,3,5,7], survive_min: 0, survive_max: 8}
+    - {id: Strange_6_Seeds, key: "Strange", grid_size: 512, local_k: 8, chaos_k: 1, chaos_probability: 0.001, reciprocity_f: 1.0, birth_nums: [2], survive_min: 0, survive_max: 0}
+    - {id: Strange_7_LargeK, key: "Strange", grid_size: 128, local_k: 0, chaos_k: 40, chaos_probability: 0.8, reciprocity_f: 0.9, birth_nums: [10,11,12], survive_min: 10, survive_max: 15}
+    - {id: Strange_8, key: "Strange", grid_size: 128, local_k: 8, chaos_k: 8, chaos_probability: 0.8, reciprocity_f: 0.8, birth_nums: [8], survive_min: 8, survive_max: 8}
 
-  # --- Подгруппа 2: Мутации в "Разреженном Мире" (20 экспериментов) ---
-  # Среда: "Малый мир" с низкой связностью (k=4). Правила адаптированы под малое число соседей.
-  - {id: Rnd_Sparse_133, key: "Rnd_Sparse", grid_size: 128, local_k: 4, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [2], survive_min: 1, survive_max: 2}
-  - {id: Rnd_Sparse_134, key: "Rnd_Sparse", grid_size: 128, local_k: 4, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3], survive_min: 2, survive_max: 3}
-  - {id: Rnd_Sparse_135, key: "Rnd_Sparse", grid_size: 128, local_k: 4, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [1, 3], survive_min: 1, survive_max: 1}
-  - {id: Rnd_Sparse_136, key: "Rnd_Sparse", grid_size: 128, local_k: 4, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [4], survive_min: 3, survive_max: 4}
-  - {id: Rnd_Sparse_137, key: "Rnd_Sparse", grid_size: 128, local_k: 4, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [2, 4], survive_min: 2, survive_max: 2}
-  - {id: Rnd_Sparse_138, key: "Rnd_Sparse", grid_size: 128, local_k: 4, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [1], survive_min: 3, survive_max: 4}
-  - {id: Rnd_Sparse_139, key: "Rnd_Sparse", grid_size: 128, local_k: 4, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3], survive_min: 1, survive_max: 1}
-  - {id: Rnd_Sparse_140, key: "Rnd_Sparse", grid_size: 128, local_k: 4, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [2], survive_min: 2, survive_max: 3}
-  - {id: Rnd_Sparse_141, key: "Rnd_Sparse", grid_size: 128, local_k: 4, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [1, 2], survive_min: 2, survive_max: 2}
-  - {id: Rnd_Sparse_142, key: "Rnd_Sparse", grid_size: 128, local_k: 4, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3, 4], survive_min: 1, survive_max: 2}
-  - {id: Rnd_Sparse_143, key: "Rnd_Sparse", grid_size: 128, local_k: 4, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [1], survive_min: 2, survive_max: 4}
-  - {id: Rnd_Sparse_144, key: "Rnd_Sparse", grid_size: 128, local_k: 4, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [2], survive_min: 3, survive_max: 3}
-  - {id: Rnd_Sparse_145, key: "Rnd_Sparse", grid_size: 128, local_k: 4, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [4], survive_min: 1, survive_max: 1}
-  - {id: Rnd_Sparse_146, key: "Rnd_Sparse", grid_size: 128, local_k: 4, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [1, 4], survive_min: 2, survive_max: 3}
-  - {id: Rnd_Sparse_147, key: "Rnd_Sparse", grid_size: 128, local_k: 4, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [2, 3], survive_min: 3, survive_max: 4}
-  - {id: Rnd_Sparse_148, key: "Rnd_Sparse", grid_size: 128, local_k: 4, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3], survive_min: 0, survive_max: 1}
-  - {id: Rnd_Sparse_149, key: "Rnd_Sparse", grid_size: 128, local_k: 4, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [1], survive_min: 2, survive_max: 2}
-  - {id: Rnd_Sparse_150, key: "Rnd_Sparse", grid_size: 128, local_k: 4, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [2, 4], survive_min: 1, survive_max: 3}
-  - {id: Rnd_Sparse_151, key: "Rnd_Sparse", grid_size: 128, local_k: 4, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [3], survive_min: 2, survive_max: 2}
-  - {id: Rnd_Sparse_152, key: "Rnd_Sparse", grid_size: 128, local_k: 4, rewire_p: 0.05, reciprocity_f: 1.0, birth_nums: [1, 2, 3, 4], survive_min: 0, survive_max: 0}
+  # --- Экспедиция 22: "Миры Квантового Вакуума" ---
+  # Гипотеза: Может ли сложность возникнуть из "почти ничего"? Миры с минимально возможным количеством связей.
+  Vacuum_Worlds:
+    - {id: Vac_1_Life, key: "Vacuum", grid_size: 256, local_k: 2, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 1.0, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: Vac_2_HL, key: "Vacuum", grid_size: 256, local_k: 2, chaos_k: 2, chaos_probability: 0.05, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: Vac_3_Gnarl, key: "Vacuum", grid_size: 256, local_k: 0, chaos_k: 2, chaos_probability: 1.0, reciprocity_f: 1.0, birth_nums: [1], survive_min: 1, survive_max: 1} # Чистый газ, 2 соседа
+    - {id: Vac_4_Seeds, key: "Vacuum", grid_size: 256, local_k: 0, chaos_k: 3, chaos_probability: 1.0, reciprocity_f: 1.0, birth_nums: [2], survive_min: 0, survive_max: 0} # Чистый газ, 3 соседа
 
-  # --- Подгруппа 3: Мутации в "Плотном Мире" (20 экспериментов) ---
-  # Среда: Высокая связность (k=16). Правила адаптированы под большое число соседей.
-  - {id: Rnd_Dense_153, key: "Rnd_Dense", grid_size: 128, local_k: 16, rewire_p: 0.1, reciprocity_f: 1.0, birth_nums: [8], survive_min: 7, survive_max: 9}
-  - {id: Rnd_Dense_154, key: "Rnd_Dense", grid_size: 128, local_k: 16, rewire_p: 0.1, reciprocity_f: 1.0, birth_nums: [7, 8], survive_min: 6, survive_max: 8}
-  - {id: Rnd_Dense_155, key: "Rnd_Dense", grid_size: 128, local_k: 16, rewire_p: 0.1, reciprocity_f: 1.0, birth_nums: [6, 9], survive_min: 5, survive_max: 7}
-  - {id: Rnd_Dense_156, key: "Rnd_Dense", grid_size: 128, local_k: 16, rewire_p: 0.1, reciprocity_f: 1.0, birth_nums: [5, 10], survive_min: 4, survive_max: 6}
-  - {id: Rnd_Dense_157, key: "Rnd_Dense", grid_size: 128, local_k: 16, rewire_p: 0.1, reciprocity_f: 1.0, birth_nums: [9, 10, 11], survive_min: 8, survive_max: 10}
-  - {id: Rnd_Dense_158, key: "Rnd_Dense", grid_size: 128, local_k: 16, rewire_p: 0.1, reciprocity_f: 1.0, birth_nums: [8], survive_min: 8, survive_max: 8}
-  - {id: Rnd_Dense_159, key: "Rnd_Dense", grid_size: 128, local_k: 16, rewire_p: 0.1, reciprocity_f: 1.0, birth_nums: [4, 12], survive_min: 6, survive_max: 10}
-  - {id: Rnd_Dense_160, key: "Rnd_Dense", grid_size: 128, local_k: 16, rewire_p: 0.1, reciprocity_f: 1.0, birth_nums: [7], survive_min: 5, survive_max: 6}
-  - {id: Rnd_Dense_161, key: "Rnd_Dense", grid_size: 128, local_k: 16, rewire_p: 0.1, reciprocity_f: 1.0, birth_nums: [6], survive_min: 9, survive_max: 12}
-  - {id: Rnd_Dense_162, key: "Rnd_Dense", grid_size: 128, local_k: 16, rewire_p: 0.1, reciprocity_f: 1.0, birth_nums: [8, 9], survive_min: 3, survive_max: 5}
-  - {id: Rnd_Dense_163, key: "Rnd_Dense", grid_size: 128, local_k: 16, rewire_p: 0.1, reciprocity_f: 1.0, birth_nums: [10], survive_min: 10, survive_max: 10}
-  - {id: Rnd_Dense_164, key: "Rnd_Dense", grid_size: 128, local_k: 16, rewire_p: 0.1, reciprocity_f: 1.0, birth_nums: [5, 6, 7], survive_min: 8, survive_max: 9}
-  - {id: Rnd_Dense_165, key: "Rnd_Dense", grid_size: 128, local_k: 16, rewire_p: 0.1, reciprocity_f: 1.0, birth_nums: [9], survive_min: 4, survive_max: 7}
-  - {id: Rnd_Dense_166, key: "Rnd_Dense", grid_size: 128, local_k: 16, rewire_p: 0.1, reciprocity_f: 1.0, birth_nums: [7, 10], survive_min: 6, survive_max: 6}
-  - {id: Rnd_Dense_167, key: "Rnd_Dense", grid_size: 128, local_k: 16, rewire_p: 0.1, reciprocity_f: 1.0, birth_nums: [8, 11], survive_min: 7, survive_max: 10}
-  - {id: Rnd_Dense_168, key: "Rnd_Dense", grid_size: 128, local_k: 16, rewire_p: 0.1, reciprocity_f: 1.0, birth_nums: [6, 12], survive_min: 5, survive_max: 5}
-  - {id: Rnd_Dense_169, key: "Rnd_Dense", grid_size: 128, local_k: 16, rewire_p: 0.1, reciprocity_f: 1.0, birth_nums: [9, 13], survive_min: 8, survive_max: 11}
-  - {id: Rnd_Dense_170, key: "Rnd_Dense", grid_size: 128, local_k: 16, rewire_p: 0.1, reciprocity_f: 1.0, birth_nums: [5], survive_min: 10, survive_max: 13}
-  - {id: Rnd_Dense_171, key: "Rnd_Dense", grid_size: 128, local_k: 16, rewire_p: 0.1, reciprocity_f: 1.0, birth_nums: [11, 12, 13], survive_min: 7, survive_max: 9}
-  - {id: Rnd_Dense_172, key: "Rnd_Dense", grid_size: 128, local_k: 16, rewire_p: 0.1, reciprocity_f: 1.0, birth_nums: [8], survive_min: 6, survive_max: 12}
+  # --- Экспедиция 23: "Перенаселённые Миры" ---
+  # Гипотеза: Что происходит в среде с экстремально высокой плотностью связей? Выживают только самые "сильные" правила?
+  Overpopulated_Worlds:
+    - {id: Overpop_1_Life, key: "Overpop", grid_size: 128, local_k: 8, chaos_k: 30, chaos_probability: 1.0, reciprocity_f: 1.0, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: Overpop_2_Amoeba, key: "Overpop", grid_size: 128, local_k: 8, chaos_k: 40, chaos_probability: 1.0, reciprocity_f: 0.8, birth_nums: [3,5,7], survive_min: 1, survive_max: 8}
+    - {id: Overpop_3_HighB, key: "Overpop", grid_size: 128, local_k: 8, chaos_k: 50, chaos_probability: 1.0, reciprocity_f: 1.0, birth_nums: [10,15,20], survive_min: 10, survive_max: 25}
+    - {id: Overpop_4_HighS, key: "Overpop", grid_size: 128, local_k: 8, chaos_k: 60, chaos_probability: 1.0, reciprocity_f: 1.0, birth_nums: [15], survive_min: 15, survive_max: 30}
 
-  # --- Подгруппа 4: Мутации в "Хаотичном Мире" (20 экспериментов) ---
-  # Среда: Высокая нелокальность (p=0.5) и низкая взаимность (r=0.2). Враждебная среда.
-  # Цель: Найти "экстремофилов" - правила, которые порождают порядок даже в хаосе.
-  - {id: Rnd_Chaos_173, key: "Rnd_Chaos", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 0.2, birth_nums: [3], survive_min: 2, survive_max: 3}
-  - {id: Rnd_Chaos_174, key: "Rnd_Chaos", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 0.2, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
-  - {id: Rnd_Chaos_175, key: "Rnd_Chaos", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 0.2, birth_nums: [4], survive_min: 4, survive_max: 4}
-  - {id: Rnd_Chaos_176, key: "Rnd_Chaos", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 0.2, birth_nums: [2, 5], survive_min: 3, survive_max: 5}
-  - {id: Rnd_Chaos_177, key: "Rnd_Chaos", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 0.2, birth_nums: [1, 6], survive_min: 2, survive_max: 4}
-  - {id: Rnd_Chaos_178, key: "Rnd_Chaos", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 0.2, birth_nums: [3], survive_min: 5, survive_max: 6}
-  - {id: Rnd_Chaos_179, key: "Rnd_Chaos", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 0.2, birth_nums: [5, 6, 7], survive_min: 4, survive_max: 4}
-  - {id: Rnd_Chaos_180, key: "Rnd_Chaos", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 0.2, birth_nums: [4, 8], survive_min: 3, survive_max: 6}
-  - {id: Rnd_Chaos_181, key: "Rnd_Chaos", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 0.2, birth_nums: [3, 7], survive_min: 5, survive_max: 5}
-  - {id: Rnd_Chaos_182, key: "Rnd_Chaos", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 0.2, birth_nums: [2], survive_min: 2, survive_max: 5}
-  - {id: Rnd_Chaos_183, key: "Rnd_Chaos", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 0.2, birth_nums: [6], survive_min: 4, survive_max: 7}
-  - {id: Rnd_Chaos_184, key: "Rnd_Chaos", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 0.2, birth_nums: [1, 3, 5], survive_min: 2, survive_max: 4}
-  - {id: Rnd_Chaos_185, key: "Rnd_Chaos", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 0.2, birth_nums: [4, 5], survive_min: 6, survive_max: 8}
-  - {id: Rnd_Chaos_186, key: "Rnd_Chaos", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 0.2, birth_nums: [3], survive_min: 1, survive_max: 1}
-  - {id: Rnd_Chaos_187, key: "Rnd_Chaos", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 0.2, birth_nums: [2, 6, 8], survive_min: 3, survive_max: 5}
-  - {id: Rnd_Chaos_188, key: "Rnd_Chaos", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 0.2, birth_nums: [5], survive_min: 2, survive_max: 6}
-  - {id: Rnd_Chaos_189, key: "Rnd_Chaos", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 0.2, birth_nums: [3, 4, 7], survive_min: 4, survive_max: 5}
-  - {id: Rnd_Chaos_190, key: "Rnd_Chaos", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 0.2, birth_nums: [1, 2], survive_min: 5, survive_max: 7}
-  - {id: Rnd_Chaos_191, key: "Rnd_Chaos", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 0.2, birth_nums: [4, 6], survive_min: 2, survive_max: 2}
-  - {id: Rnd_Chaos_192, key: "Rnd_Chaos", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 0.2, birth_nums: [7, 8], survive_min: 6, survive_max: 6}
+  # --- Экспедиция 24: "Миры 'Большинства'" (Поиск Консенсуса) ---
+  # Гипотеза: Правила типа "Голосование" создают стабильные "домены". Как нелокальность влияет на их границы?
+  Majority_Worlds:
+    - {id: Majority_k8, key: "Majority", grid_size: 128, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 1.0, birth_nums: [5,6,7,8], survive_min: 5, survive_max: 8}
+    - {id: Majority_k8_SW, key: "Majority", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 1.0, birth_nums: [5,6,7,8], survive_min: 5, survive_max: 8}
+    - {id: Majority_k12, key: "Majority", grid_size: 128, local_k: 4, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 1.0, birth_nums: [7,8,9,10,11,12], survive_min: 7, survive_max: 12}
+    - {id: Majority_k12_Directed, key: "Majority", grid_size: 128, local_k: 4, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 0.2, birth_nums: [7,8,9,10,11,12], survive_min: 7, survive_max: 12}
+
+  # --- Экспедиция 25: "Миры-Катализаторы" ---
+  # Гипотеза: Правила, сочетающие элементы роста и стабилизации, могут порождать сложные реакции.
+  Catalyst_Worlds:
+    - {id: Catalyst_1, key: "Catalyst", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.2, reciprocity_f: 1.0, birth_nums: [1,3,5,7], survive_min: 4, survive_max: 6} # Рождение Репликатора, выживание Коралла
+    - {id: Catalyst_2, key: "Catalyst", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.2, reciprocity_f: 1.0, birth_nums: [3], survive_min: 1, survive_max: 5} # Рождение Жизни, выживание Лабиринта
+    - {id: Catalyst_3, key: "Catalyst", grid_size: 128, local_k: 4, chaos_k: 8, chaos_probability: 0.5, reciprocity_f: 0.9, birth_nums: [3,6], survive_min: 5, survive_max: 8} # Рождение HighLife, выживание Диамёбы
+    - {id: Catalyst_4, key: "Catalyst", grid_size: 128, local_k: 2, chaos_k: 12, chaos_probability: 0.8, reciprocity_f: 0.7, birth_nums: [2,4,6], survive_min: 5, survive_max: 5} # Рождение Пульсара, выживание "на грани"
+
+  # --- Экспедиция 26: "Миры с 'Внутренним Временем'" (Поколения) ---
+  # Гипотеза: Правила, которые способствуют пульсации и угасанию, могут создавать органические паттерны.
+  Generations_Worlds:
+    - {id: Generations_1, key: "Generations", grid_size: 256, local_k: 8, chaos_k: 1, chaos_probability: 0.05, reciprocity_f: 1.0, birth_nums: [3], survive_min: 1, survive_max: 1}
+    - {id: Generations_2, key: "Generations", grid_size: 256, local_k: 6, chaos_k: 4, chaos_probability: 0.1, reciprocity_f: 1.0, birth_nums: [2], survive_min: 2, survive_max: 3}
+    - {id: Generations_3, key: "Generations", grid_size: 256, local_k: 8, chaos_k: 0, chaos_probability: 0.0, reciprocity_f: 1.0, birth_nums: [2,4], survive_min: 3, survive_max: 3}
+    - {id: Generations_4, key: "Generations", grid_size: 256, local_k: 4, chaos_k: 4, chaos_probability: 0.5, reciprocity_f: 0.8, birth_nums: [3,5], survive_min: 2, survive_max: 2}
+
+  # --- Экспедиция 27: "Миры-Градиенты" (Сверхтонкая Настройка) ---
+  # Гипотеза: Самое интересное скрывается в узких "фазовых переходах".
+  # Метод: Сканируем reciprocity_f с очень мелким шагом в "обитаемой" зоне.
+  Gradient_Worlds:
+    - {id: Gradient_HL_r0.90, key: "Gradient", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.1, reciprocity_f: 0.90, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: Gradient_HL_r0.92, key: "Gradient", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.1, reciprocity_f: 0.92, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: Gradient_HL_r0.94, key: "Gradient", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.1, reciprocity_f: 0.94, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: Gradient_HL_r0.96, key: "Gradient", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.1, reciprocity_f: 0.96, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: Gradient_HL_r0.98, key: "Gradient", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.1, reciprocity_f: 0.98, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: Gradient_HL_r1.0, key: "Gradient", grid_size: 128, local_k: 8, chaos_k: 2, chaos_probability: 0.1, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: Gradient_Life_p0.01, key: "Gradient", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.01, reciprocity_f: 1.0, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: Gradient_Life_p0.02, key: "Gradient", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.02, reciprocity_f: 1.0, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: Gradient_Life_p0.03, key: "Gradient", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.03, reciprocity_f: 1.0, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: Gradient_Life_p0.04, key: "Gradient", grid_size: 128, local_k: 8, chaos_k: 1, chaos_probability: 0.04, reciprocity_f: 1.0, birth_nums: [3], survive_min: 2, survive_max: 3}
+
+  # --- Экспедиция 28: "Миры с Единственным Хаосом" ---
+  # Гипотеза: Что будет, если есть всего ОДНА нелокальная связь во всей вселенной?
+  # Метод: chaos_k = N*N, chaos_p = 1/(N*N), в среднем будет 1 связь
+  Single_Chaos_Link:
+    - {id: SingleLink_Life, key: "SingleLink", grid_size: 128, local_k: 8, chaos_k: 16384, chaos_probability: 0.000061, reciprocity_f: 1.0, birth_nums: [3], survive_min: 2, survive_max: 3}
+    - {id: SingleLink_HL, key: "SingleLink", grid_size: 128, local_k: 8, chaos_k: 16384, chaos_probability: 0.000061, reciprocity_f: 1.0, birth_nums: [3, 6], survive_min: 2, survive_max: 3}
+    - {id: SingleLink_34L, key: "SingleLink", grid_size: 128, local_k: 8, chaos_k: 16384, chaos_probability: 0.000061, reciprocity_f: 1.0, birth_nums: [3, 4], survive_min: 3, survive_max: 4}
+    - {id: SingleLink_Replicator, key: "SingleLink", grid_size: 128, local_k: 8, chaos_k: 16384, chaos_probability: 0.000061, reciprocity_f: 1.0, birth_nums: [1,3,5,7], survive_min: 1, survive_max: 7}

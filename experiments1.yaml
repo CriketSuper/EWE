@@ -1,0 +1,54 @@
+# ==============================================================================
+#           PROJECT GENESIS - SPARK-SEEKING EXPEDITIONS
+# ==============================================================================
+# Цель: Исследовать экзотические и асимметричные правила в специально 
+#       сконструированных топологиях для поиска "искры" - сложных,
+#       долгоживущих, локализованных структур (Уровень 2.5+).
+# ==============================================================================
+
+experiment_groups:
+
+  # --- Группа 1: "АСИММЕТРИЧНАЯ ФИЗИКА" ---
+  # Гипотеза: Сложность возникает из-за "напряжения" между правилами рождения и выживания.
+  # Мы создаем миры, где либо очень легко родиться, но трудно выжить, либо наоборот.
+  Asymmetric_Physics:
+    - {id: Asym_HighBirth_LowSurvive, key: "Asymmetry", grid_size: 256, local_k: 8, chaos_k: 2, chaos_probability: 0.1, reciprocity_f: 0.9, birth_nums: [2, 3, 4], survive_nums: [1, 1]} # B234/S1
+    - {id: Asym_LowBirth_HighSurvive, key: "Asymmetry", grid_size: 256, local_k: 8, chaos_k: 2, chaos_probability: 0.1, reciprocity_f: 0.9, birth_nums: [4], survive_nums: [2, 3, 4, 5]} # B4/S2345
+    - {id: Asym_ExplosiveBirth, key: "Asymmetry_v2", grid_size: 256, local_k: 6, chaos_k: 4, chaos_probability: 0.2, reciprocity_f: 0.8, birth_nums: [5, 6, 7, 8], survive_nums: [1, 2]} # B5678/S12
+    - {id: Asym_TenaciousLife, key: "Asymmetry_v2", grid_size: 256, local_k: 10, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 1.0, birth_nums: [6], survive_nums: [1, 2, 3, 4, 5, 6, 7, 8]} # B6/S1-8
+
+  # --- Группа 2: "ИЗОЛЯЦИОНИЗМ" (Миры с низкой связностью) ---
+  # Гипотеза: В очень "разреженных" мирах могут сформироваться и выжить изолированные,
+  # хрупкие структуры, потому что разрушительное влияние хаоса до них просто "не дотягивается".
+  Sparse_Worlds:
+    - {id: Sparse_Life, key: "SparseWorld", grid_size: 256, local_k: 2, chaos_k: 1, chaos_probability: 0.5, reciprocity_f: 1.0, birth_nums: [3], survive_nums: [2, 3]} # ~2-3 соседа в среднем
+    - {id: Sparse_HighLife, key: "SparseWorld", grid_size: 256, local_k: 2, chaos_k: 2, chaos_probability: 0.8, reciprocity_f: 0.9, birth_nums: [3, 6], survive_nums: [2, 3]} # ~3-4 соседа
+    - {id: Sparse_Replicator, key: "Sparse_Replicator", grid_size: 256, local_k: 1, chaos_k: 2, chaos_probability: 1.0, reciprocity_f: 1.0, birth_nums: [1, 3], survive_nums: [1, 3]} # Правило B13/S13, любит нечетность
+    - {id: Sparse_Amoeba, key: "Sparse_Amoeba", grid_size: 256, local_k: 3, chaos_k: 1, chaos_probability: 0.1, reciprocity_f: 1.0, birth_nums: [3, 5], survive_nums: [1, 3, 5]} # B35/S135
+
+  # --- Группа 3: "СЛОЖНЫЙ БАЛАНС" ---
+  # Гипотеза: Исследуем правила, которые не являются простым диапазоном, а содержат "пробелы".
+  # Это может создать сложные колебательные режимы.
+  Balanced_Opposition:
+    - {id: Balance_Gaps_1, key: "Balance", grid_size: 256, local_k: 8, chaos_k: 2, chaos_probability: 0.1, reciprocity_f: 0.9, birth_nums: [3], survive_nums: [1, 4]} # B3/S14 - выживает только в "одиночестве" или "толпе"
+    - {id: Balance_Gaps_2, key: "Balance", grid_size: 256, local_k: 8, chaos_k: 2, chaos_probability: 0.1, reciprocity_f: 0.9, birth_nums: [3, 6], survive_nums: [1, 5]} # B36/S15
+    - {id: Balance_EvenOdd, key: "Balance_Parity", grid_size: 256, local_k: 9, chaos_k: 1, chaos_probability: 0.2, reciprocity_f: 1.0, birth_nums: [2, 4, 6], survive_nums: [1, 3, 5]} # Рождение при четных, выживание при нечетных
+    - {id: Balance_HighLow, key: "Balance_HighLow", grid_size: 256, local_k: 12, chaos_k: 2, chaos_probability: 0.5, reciprocity_f: 0.8, birth_nums: [3], survive_nums: [8, 9, 10]} # B3/S8,9,10
+
+  # --- Группа 4: "ДВИГАТЕЛИ ХАОСА В СТАБИЛЬНОМ МИРЕ" ---
+  # Гипотеза: Возьмем максимально стабильную, почти локальную среду и запустим в ней
+  # правила, известные своей способностью генерировать бесконечный хаос и рост.
+  Chaos_Engines:
+    - {id: Engine_Rule30, key: "Engine", grid_size: 256, local_k: 3, chaos_k: 1, chaos_probability: 0.01, reciprocity_f: 1.0, birth_nums: [1], survive_nums: [2, 3]} # Приближение к Правилу 30 Вольфрама
+    - {id: Engine_Explosive, key: "Engine", grid_size: 256, local_k: 8, chaos_k: 1, chaos_probability: 0.01, reciprocity_f: 1.0, birth_nums: [2, 3, 4, 5, 6, 7, 8], survive_nums: [0, 0]} # Рождается почти всегда, умирает всегда
+    - {id: Engine_Coagulate, key: "Coagulations", grid_size: 256, local_k: 8, chaos_k: 1, chaos_probability: 0.01, reciprocity_f: 1.0, birth_nums: [3, 7, 8], survive_nums: [4, 5, 6, 7, 8]} # Правило "Свертывание"
+    - {id: Engine_Snowflake, key: "Snowflake", grid_size: 256, local_k: 6, chaos_k: 1, chaos_probability: 0.01, reciprocity_f: 1.0, birth_nums: [1], survive_nums: [1, 2, 3, 4, 5, 6]} # Гексагональное правило роста "снежинки"
+
+  # --- Группа 5: "ВЫСОКОРАЗРЕШАЮЩЕЕ СКАНИРОВАНИЕ 'ГРАНИ'" ---
+  # Гипотеза: "Искра" может существовать в невероятно узком диапазоне нелокальности.
+  # Мы берем перспективную среду и очень медленно "поворачиваем ручку хаоса".
+  HighRes_Scan:
+    - {id: HR_Scan_p0.01, key: "HR_Scan_Amoeba", grid_size: 256, local_k: 8, chaos_k: 2, chaos_probability: 0.01, reciprocity_f: 1.0, birth_nums: [3, 5, 7], survive_nums: [1, 3, 5, 8]}
+    - {id: HR_Scan_p0.02, key: "HR_Scan_Amoeba", grid_size: 256, local_k: 8, chaos_k: 2, chaos_probability: 0.02, reciprocity_f: 1.0, birth_nums: [3, 5, 7], survive_nums: [1, 3, 5, 8]}
+    - {id: HR_Scan_p0.03, key: "HR_Scan_Amoeba", grid_size: 256, local_k: 8, chaos_k: 2, chaos_probability: 0.03, reciprocity_f: 1.0, birth_nums: [3, 5, 7], survive_nums: [1, 3, 5, 8]}
+    - {id: HR_Scan_p0.04, key: "HR_Scan_Amoeba", grid_size: 256, local_k: 8, chaos_k: 2, chaos_probability: 0.04, reciprocity_f: 1.0, birth_nums: [3, 5, 7], survive_nums: [1, 3, 5, 8]}

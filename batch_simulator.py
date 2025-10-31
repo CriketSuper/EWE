@@ -7,26 +7,24 @@ import pandas as pd
 import time
 import zlib
 import statistics
-import multiprocessing # <--- НОВЫЙ ИМПОРТ
-from tqdm import tqdm   # <--- НОВЫЙ ИМПОРТ (для прогресс-бара)
+import multiprocessing
+from tqdm import tqdm
 import itertools
 
 from universe_gen import generate_universe
 from simulator_core import simulation_step
 
-# Эта функция почти не изменилась. Главное - она теперь ВОЗВРАЩАЕТ результат, а не пишет в файл.
 def run_simulation(config: dict):
     # --- Извлечение параметров ---
     exp_id = config['id']
     key = config['key']
     grid_size = config['grid_size']
     local_k = config.get('local_k', 8)
-    # --- НОВЫЕ ПАРАМЕТРЫ ИЗ ВАШЕЙ ВЕРСИИ КОДА ---
+
     chaos_k = config.get('chaos_k', 0)
     chaos_probability = config.get('chaos_probability', 0.0)
     reciprocity_f = config.get('reciprocity_f', 1.0)
     
-    # --- НОВЫЙ ГИБКИЙ ПАРСИНГ ПРАВИЛ ---
     birth_nums = tuple(config.get('birth_nums', []))
 
     if 'survive_nums' in config:
@@ -35,16 +33,14 @@ def run_simulation(config: dict):
     elif 'survive_min' in config and 'survive_max' in config:
         survive_rules = (config['survive_min'], config['survive_max'])
         survive_rules_str = f"S{config['survive_min']}-{config['survive_max']}"
-    else: # Правила по умолчанию, если не указаны
+    else:
         survive_rules = (2, 3) 
         survive_rules_str = "S2-3"
 
     # --- Настройки симуляции ---
     MAX_ITERATIONS = 100000
-    MAX_HISTORY_SIZE = 100000 # Увеличено, как вы хотели
+    MAX_HISTORY_SIZE = 100000 
     METRICS_INTERVAL = 100
-    
-    # Убираем лишние print'ы, чтобы лог был чище
     
     current_state, web_topology = generate_universe(
         master_key=key, size=grid_size, local_k=local_k, 
@@ -101,7 +97,6 @@ def run_simulation(config: dict):
     avg_delta = statistics.mean([m['delta'] for m in metrics_log]) if metrics_log else 0
     avg_compression = statistics.mean([m['compression'] for m in metrics_log]) if metrics_log else 0
 
-    # --- ГЛАВНОЕ ИЗМЕНЕНИЕ: Возвращаем результат как словарь ---
     return {
         "id": exp_id, "key": key, "grid_size": grid_size,
         "local_k": local_k, "chaos_k": chaos_k, "chaos_probability": chaos_probability,
@@ -112,11 +107,8 @@ def run_simulation(config: dict):
         "avg_delta": f"{avg_delta:.4f}", "avg_compression": f"{avg_compression:.4f}"
     }
 
-# --- ГЛАВНОЕ ИЗМЕНЕНИЕ: Основной блок теперь управляет параллельными процессами ---
+
 if __name__ == "__main__":
-    
-    # Этот "стражник" `if __name__ == "__main__":` ОБЯЗАТЕЛЕН для multiprocessing в Windows.
-    # Он не дает дочерним процессам заново импортировать и выполнять этот код, создавая бесконечный цикл.
     
     CONFIG_FILE = 'experiments2.yaml'
     RESULTS_FILE = 'full_results.xlsx'
@@ -133,14 +125,12 @@ if __name__ == "__main__":
     
     print(f"Found {len(experiments)} experiments to run.")
     
-    # Определяем, сколько ядер использовать. Можно поставить конкретное число.
     num_processes = multiprocessing.cpu_count()
     print(f"Starting experiments on {num_processes} CPU cores...")
     
     all_results = []
     start_time = time.time()
     
-    # --- НОВЫЙ БЛОК: Параллельный запуск ---
     # `with Pool(...)` гарантирует, что все процессы будут корректно завершены
     with multiprocessing.Pool(processes=num_processes) as pool:
         # `pool.imap_unordered` - эффективный способ обработки результатов по мере их поступления
@@ -150,7 +140,6 @@ if __name__ == "__main__":
         for result in tqdm(results_iterator, total=len(experiments), desc="Running Experiments"):
             if result:
                 all_results.append(result)
-    # --- КОНЕЦ НОВОГО БЛОКА ---
                 
     end_time = time.time()
     print(f"\n{'='*50}\nAll experiments finished in {(end_time - start_time)/60:.2f} minutes.")

@@ -35,9 +35,9 @@ experiment_groups:
     - {id: Hybrid2, key: "FantasyHybrid", grid_size: 200, local_k: 7, chaos_k: 6, chaos_probability: 0.5, reciprocity_f: 0.6, birth_nums: [3,4,7], survive_min: 1, survive_max: 5}
 
   ChaosVariants:
-  - {id: SparseChaos, key: "SparseSeed2", grid_size: 200, local_k: 3, chaos_k: 8, chaos_probability: 0.1, reciprocity_f: 0.4, birth_nums: [2,5], survive_min: 1, survive_max: 4}
-  - {id: DenseDisorder, key: "DenseDisord", grid_size: 150, local_k: 7, chaos_k: 10, chaos_probability: 0.7, reciprocity_f: 0.9, birth_nums: [3,6,8], survive_min: 2, survive_max: 5}
-  - {id: FlickerChaos, key: "FlickerSeed", grid_size: 256, local_k: 5, chaos_k: 4, chaos_probability: 0.35, reciprocity_f: 0.55, birth_nums: [1,4,7], survive_min: 3, survive_max: 6}
+    - {id: SparseChaos, key: "SparseSeed2", grid_size: 200, local_k: 3, chaos_k: 8, chaos_probability: 0.1, reciprocity_f: 0.4, birth_nums: [2,5], survive_min: 1, survive_max: 4}
+    - {id: DenseDisorder, key: "DenseDisord", grid_size: 150, local_k: 7, chaos_k: 10, chaos_probability: 0.7, reciprocity_f: 0.9, birth_nums: [3,6,8], survive_min: 2, survive_max: 5}
+    - {id: FlickerChaos, key: "FlickerSeed", grid_size: 256, local_k: 5, chaos_k: 4, chaos_probability: 0.35, reciprocity_f: 0.55, birth_nums: [1,4,7], survive_min: 3, survive_max: 6}
 
   MemoryInspired:
     - {id: EchoPatterns, key: "EchoSeed3", grid_size: 128, local_k: 4, chaos_k: 3, chaos_probability: 0.2, reciprocity_f: 0.75, birth_nums: [2,3,5], survive_min: 1, survive_max: 3}

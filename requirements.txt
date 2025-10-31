@@ -6,3 +6,4 @@ cryptography
 pandas
 openpyxl
 tqdm
+scipy

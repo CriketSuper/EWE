@@ -41,15 +41,15 @@ def draw_links(ax, links_data, grid_size, probe_color, link_color, link_label, p
 if __name__ == "__main__":
     
     # --- НАСТРОЙКИ СИМУЛЯЦИИ ---
-    KEY = "MemoryShort"
+    KEY = "RealmFantasy"
     GRID_SIZE = 64
     LOCAL_K = 8
     CHAOS_K = 2
-    CHAOS_PROBABILITY = 0.002
-    RECIPROCITY_F = 1.0
+    CHAOS_PROBABILITY = 0.005
+    RECIPROCITY_F = 1
     
-    BIRTH_NUMS = (3,4)
-    SURVIVE_RULES = (1,4)
+    BIRTH_NUMS = (2,6)
+    SURVIVE_RULES = (3,4,5)
  
     # Настройки Карты Стабильности
     STABILITY_INCREMENT = 5
@@ -58,10 +58,10 @@ if __name__ == "__main__":
     
     # --- НОВЫЙ БЛОК: Настройки MI Анализатора ---
     MI_ANALYSIS_ENABLED = True
-    MI_HISTORY_DEPTH = 1024  # Сколько шагов помнить. 1024 - хорошее начало.
-    MI_NUM_PROBES = 10       # Сколько "зондов" использовать.
-    MI_MAX_LAG = 100          # Макс. задержка в итерациях.
-    MI_TOP_N = 5            # Сколько лучших связей показывать для каждого зонда.
+    MI_HISTORY_DEPTH = 512  # Сколько шагов помнить. 1024 - хорошее начало.
+    MI_NUM_PROBES = 20       # Сколько "зондов" использовать.
+    MI_MAX_LAG = 50          # Макс. задержка в итерациях.
+    MI_TOP_N = 5             # Сколько лучших связей показывать для каждого зонда.
     
         # --- ПЕРЕМЕННЫЕ ДЛЯ ПЕЙДЖИНАЦИИ MI ---
     mi_probe_page = 1          # Текущая "страница" зондов

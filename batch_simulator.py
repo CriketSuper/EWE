@@ -42,7 +42,7 @@ def run_simulation(config: dict):
     MAX_HISTORY_SIZE = 100000 
     METRICS_INTERVAL = 100
     
-    current_state, web_topology = generate_universe(
+    current_state, web_topology, non_local_web_topology = generate_universe(
         master_key=key, size=grid_size, local_k=local_k, 
         chaos_k=chaos_k, chaos_probability=chaos_probability, 
         reciprocity_f=reciprocity_f
@@ -110,8 +110,8 @@ def run_simulation(config: dict):
 
 if __name__ == "__main__":
     
-    CONFIG_FILE = 'experiments2.yaml'
-    RESULTS_FILE = 'full_results.xlsx'
+    CONFIG_FILE = 'experiments/experiments2.yaml'
+    RESULTS_FILE = 'results/full_results.xlsx'
     
     print(f"Loading experiments from {CONFIG_FILE}...")
     with open(CONFIG_FILE, 'r', encoding='utf-8') as f:

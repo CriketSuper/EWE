@@ -2,18 +2,10 @@
 #           PROJECT GENESIS - MASTER EXPERIMENT CONFIGURATION FILE
 #               Total Experiments: 300+
 # ==============================================================================
-# Этот файл содержит исчерпывающий набор экспериментов для систематического
-# исследования ландшафта параметров Генеративных Сетевых Автоматов (GNA).
 
 experiment_groups:
 
   # --- ГРУППА 1: "КЛАССИКА ПОД МИКРОСКОПОМ" (48 экспериментов) ---
-  # Цель: Протестировать 12 самых известных правил КА в 4-х разных топологиях:
-  # 1. Локальный мир (p=0.0) -> аналог "Жизни"
-  # 2. Малый мир (p=0.05) -> наша основная гипотеза
-  # 3. Частично-случайный мир (p=0.5) -> "суп" из порядка и хаоса
-  # 4. Полностью случайный мир (p=1.0) -> нелокальные связи
-  # Все эксперименты проводятся с полной взаимностью (r=1.0) для максимальной стабильности.
 
   # Правило "Life"
   ClassicLife:
@@ -92,18 +84,8 @@ experiment_groups:
     - {id: Move_Hybrid, key: "ClassicMove", grid_size: 128, local_k: 4, chaos_k: 4, chaos_probability: 1.0, reciprocity_f: 1.0, birth_nums: [3, 6, 8], survive_min: 2, survive_max: 5}
     - {id: Move_Random, key: "ClassicMove", grid_size: 128, local_k: 0, chaos_k: 8, chaos_probability: 1.0, reciprocity_f: 1.0, birth_nums: [3, 6, 8], survive_min: 2, survive_max: 5}
 
-  # # Правило "Vote" (Правило большинства)
-  # # Для этого правила survive/birth не нужны, логика будет в F.
-  # # ПРИМЕЧАНИЕ: Это потребует небольшой модификации кода apply_rules_F!
-  # # - {id: Classic_Vote_p0.0, key: "ClassicVote", grid_size: 128, local_k: 8, rewire_p: 0.0, reciprocity_f: 1.0, rule_type: "Vote"}
-  # # - {id: Classic_Vote_p0.05, key: "ClassicVote", grid_size: 128, local_k: 8, rewire_p: 0.05, reciprocity_f: 1.0, rule_type: "Vote"}
-  # # - {id: Classic_Vote_p0.5, key: "ClassicVote", grid_size: 128, local_k: 8, rewire_p: 0.5, reciprocity_f: 1.0, rule_type: "Vote"}
-  # # - {id: Classic_Vote_p1.0, key: "ClassicVote", grid_size: 128, local_k: 8, rewire_p: 1.0, reciprocity_f: 1.0, rule_type: "Vote"}
-
 
   # --- ГРУППА 2: СИСТЕМАТИЧЕСКОЕ СКАНИРОВАНИЕ ТОПОЛОГИИ (150+ экспериментов) ---
-  # Цель: Создать детальную "фазовую карту" для нескольких перспективных правил.
-  # Мы будем менять `rewire_p` и `reciprocity_f` с мелким шагом.\
 
   # Scan ClassicLife
   CL_ck_0_cp_0:

@@ -1,14 +1,13 @@
 import numpy as np
 import time
 from rng import CryptoRNG 
-import random
 
 def generate_universe(
     master_key: str, 
     size: int, 
     local_k: int, 
-    chaos_k: int, 
-    chaos_probability: float, 
+    nonlocal_k: int, 
+    nonlocal_prob: float, 
     reciprocity_f: float,
     is_clear: bool
 ):
@@ -31,15 +30,17 @@ def generate_universe(
         print("Generated a clear (empty) initial state.")
     else:
         state_rng = CryptoRNG(seed=master_key, salt="initial_state")
+        
         for i in range(total_cells):
             initial_state_1d[i] = state_rng.randint(0, 1)
+            
         print("Generated a random initial state.")
 
     initial_state_2d = initial_state_1d.reshape((size, size))
     print(f"Initial state generation took {time.time() - start_time:.4f} seconds.")
 
     # --- Генерация "Паутины" ---
-    print(f"Topology: Local-k={local_k}, Chaos-k={chaos_k}, Chaos-p={chaos_probability:.2%}")
+    print(f"Topology: Local-k={local_k}, Chaos-k={nonlocal_k}, Chaos-p={nonlocal_prob:.2%}")
     print(f"Reciprocity Factor: {reciprocity_f:.2%}")
     start_time = time.time()
     
@@ -64,10 +65,14 @@ def generate_universe(
                 local_web[i].add(ny * size + nx)
         
         # Шаг 2: Добавляем вероятностные нелокальные связи в non_local_web
-        if chaos_k > 0 and chaos_probability > 0:
+        if nonlocal_k > 0 and nonlocal_prob > 0:
+            
             chaos_rng = CryptoRNG(seed=master_key, salt=f"chaos_connections_{i}")
-            for _ in range(chaos_k):
-                if chaos_rng.randint(1, 1000) <= chaos_probability * 1000:
+            
+            for _ in range(nonlocal_k):
+                
+                if chaos_rng.randint(1, 1000) <= nonlocal_prob * 1000:
+                    
                     while True:
                         new_neighbor = chaos_rng.randint(0, total_cells - 1)
                         
@@ -84,11 +89,13 @@ def generate_universe(
     web = [local_web[i].union(non_local_web[i]) for i in range(total_cells)]
     
     reciprocity_rng = CryptoRNG(seed=master_key, salt="web_reciprocity")
-    # Применяем взаимность к ОСНОВНОЙ сети, которую будет использовать симулятор
     for i in range(total_cells):
+        
         for neighbor_idx in list(web[i]):
+            
             # Проверяем, существует ли уже обратная связь
             if i not in web[neighbor_idx]:
+                
                 # Если нет, "подбрасываем монетку", чтобы ее создать
                 if reciprocity_rng.randint(1, 1000) <= reciprocity_f * 1000:
                     web[neighbor_idx].add(i)
@@ -98,9 +105,9 @@ def generate_universe(
     final_non_local_web = [list(s) for s in non_local_web]
     
     end_time = time.time()
-    print(f"Generated web topology in {time.time() - start_time:.4f} seconds.")
+    print(f"Generated web topology in {end_time - start_time:.4f} seconds.")
     
-    # Вывод статистики (без изменений)
+    # Вывод статистики
     avg_neighbors = sum(len(n) for n in final_web) / total_cells if total_cells > 0 else 0
     non_local_count = sum(1 for s in final_non_local_web if s)
     print(f"Avg neighbors per cell: {avg_neighbors:.2f}")
@@ -110,7 +117,7 @@ def generate_universe(
     return initial_state_2d, final_web, final_non_local_web
 
 
-# Блок для самостоятельного тестирования файла (опционально)
+# Блок для самостоятельного тестирования файла
 if __name__ == "__main__":
     print("--- Running standalone test for universe_gen.py ---")
     
@@ -118,8 +125,8 @@ if __name__ == "__main__":
         master_key="StandaloneTest",
         size=32,
         local_k=8,
-        chaos_k=5,
-        chaos_probability=0.2,
+        nonlocal_k=5,
+        nonlocal_prob=0.2,
         reciprocity_f=0.5,
         is_clear=False
     )
@@ -132,6 +139,7 @@ if __name__ == "__main__":
     # Найдем первую ячейку с нелокальными связями для проверки
     first_nl_cell = -1
     for i, nl_neighbors in enumerate(non_local_web):
+        
         if nl_neighbors:
             first_nl_cell = i
             break

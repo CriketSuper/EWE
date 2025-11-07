@@ -30,9 +30,11 @@ def run_simulation(config: dict):
     if 'survive_nums' in config:
         survive_rules = tuple(config['survive_nums'])
         survive_rules_str = f"S{str(config['survive_nums'])}"
+        
     elif 'survive_min' in config and 'survive_max' in config:
         survive_rules = (config['survive_min'], config['survive_max'])
         survive_rules_str = f"S{config['survive_min']}-{config['survive_max']}"
+        
     else:
         survive_rules = (2, 3) 
         survive_rules_str = "S2-3"
@@ -44,10 +46,11 @@ def run_simulation(config: dict):
     
     current_state, web_topology, non_local_web_topology = generate_universe(
         master_key=key, size=grid_size, local_k=local_k, 
-        chaos_k=chaos_k, chaos_probability=chaos_probability, 
+        nonlocal_k=chaos_k, nonlocal_prob=chaos_probability, 
         reciprocity_f=reciprocity_f
     )
     
+    # Конвертация web_topology для Numba
     web_typed = List()
     for sublist in web_topology:
         web_typed.append(List(sublist))
@@ -71,14 +74,17 @@ def run_simulation(config: dict):
         if state_hash in history:
             previous_iteration = history[state_hash]
             cycle_len_found = iteration - previous_iteration
+            
             if cycle_len_found == 1:
                 final_status = "Static"
             else:
                 final_status = "Oscillator"
+                
             final_iteration, cycle_length = iteration, cycle_len_found
             break
         
         history[state_hash] = iteration
+        
         if len(history) > MAX_HISTORY_SIZE:
             history.popitem(last=False)
             
@@ -114,8 +120,10 @@ if __name__ == "__main__":
     RESULTS_FILE = 'results/full_results.xlsx'
     
     print(f"Loading experiments from {CONFIG_FILE}...")
+    
     with open(CONFIG_FILE, 'r', encoding='utf-8') as f:
         config_data = yaml.safe_load(f)
+        
     experiments = config_data.get('experiments', [])
     
     experiments = []
@@ -131,10 +139,7 @@ if __name__ == "__main__":
     all_results = []
     start_time = time.time()
     
-    # `with Pool(...)` гарантирует, что все процессы будут корректно завершены
     with multiprocessing.Pool(processes=num_processes) as pool:
-        # `pool.imap_unordered` - эффективный способ обработки результатов по мере их поступления
-        # `tqdm` обертка создает красивый прогресс-бар
         results_iterator = pool.imap_unordered(run_simulation, experiments)
         
         for result in tqdm(results_iterator, total=len(experiments), desc="Running Experiments"):

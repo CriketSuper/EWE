@@ -5,28 +5,69 @@ import collections
 import yaml
 import pandas as pd
 import time
-import zlib
-import statistics
 import multiprocessing
 from tqdm import tqdm
 import itertools
+import os
 
 from universe_gen import generate_universe
-from simulator_core import simulation_step
+from simulator_core import simulation_step, AnalyticsEngine
 
-def run_simulation(config: dict):
-    # --- Извлечение параметров ---
-    exp_id = config['id']
-    key = config['key']
-    grid_size = config['grid_size']
+def prepare_universes(experiments: list, cache_dir: str) -> list:
+    """
+    Фаза "Фабрики". Генерирует или находит в кеше файлы вселенных для всех экспериментов.
+    """
+    print(f"\n--- Phase 1: Preparing universes in '{cache_dir}' (single-threaded) ---")
+    os.makedirs(cache_dir, exist_ok=True)
+    
+    jobs = []
+    
+    for config in tqdm(experiments, desc="Preparing Universes"):
+        exp_id = config.get('id', 'unnamed_exp')
+        universe_file = os.path.join(cache_dir, f"{exp_id}.npz")
+        
+        if not os.path.exists(universe_file):
+            initial_state, web, _ = generate_universe(
+                master_key=config['key'],
+                size=config['grid_size'],
+                local_k=config.get('local_k', 8),
+                nonlocal_k=config.get('nonlocal_k', 0), 
+                nonlocal_prob=config.get('nonlocal_prob', 0.0),
+                reciprocity_f=config.get('reciprocity_f', 1.0),
+                is_clear=False
+            )
+            
+            web_as_object_array = np.array(web, dtype=object)
+
+            np.savez_compressed(
+                universe_file, 
+                initial_state=initial_state, 
+                web_topology=web_as_object_array
+            )
+            
+        jobs.append({'config': config, 'universe_file': universe_file})
+        
+    return jobs
+
+def run_simulation(job_config: dict):
+    """
+    Фаза "Конвейера". Запускает симуляцию для одного, уже сгенерированного мира.
+    Эта функция спроектирована для запуска в отдельном процессе multiprocessing.
+    """
+
+    config = job_config['config']
+    universe_file = job_config['universe_file']
+    # Импорт из файла 
+    exp_id = config.get('id', 'unknown')
+    key = config.get('key', 'unknown_key')
+    grid_size = config.get('grid_size', 128)
     local_k = config.get('local_k', 8)
-
-    chaos_k = config.get('chaos_k', 0)
-    chaos_probability = config.get('chaos_probability', 0.0)
+    nonlocal_k = config.get('nonlocal_k', 0)
+    nonlocal_prob = config.get('nonlocal_prob', 0.0)
     reciprocity_f = config.get('reciprocity_f', 1.0)
     
     birth_nums = tuple(config.get('birth_nums', []))
-
+    
     if 'survive_nums' in config:
         survive_rules = tuple(config['survive_nums'])
         survive_rules_str = f"S{str(config['survive_nums'])}"
@@ -35,42 +76,50 @@ def run_simulation(config: dict):
         survive_rules = (config['survive_min'], config['survive_max'])
         survive_rules_str = f"S{config['survive_min']}-{config['survive_max']}"
         
-    else:
+    else: # Правила "Жизни" по умолчанию
         survive_rules = (2, 3) 
         survive_rules_str = "S2-3"
 
-    # --- Настройки симуляции ---
+    # --- Шаг 3: Настройка симуляции ---
     MAX_ITERATIONS = 100000
     MAX_HISTORY_SIZE = 100000 
-    METRICS_INTERVAL = 100
+    METRICS_INTERVAL = 100 
     
-    current_state, web_topology, non_local_web_topology = generate_universe(
-        master_key=key, size=grid_size, local_k=local_k, 
-        nonlocal_k=chaos_k, nonlocal_prob=chaos_probability, 
-        reciprocity_f=reciprocity_f
-    )
-    
-    # Конвертация web_topology для Numba
+    TRACK_METRICS = ['density', 'delta', 'compression', 'shannon_entropy', 'fractal_dimension']
+    analytics_engine = AnalyticsEngine(metrics_to_calculate=TRACK_METRICS)
+
+    # --- Шаг 4: Загрузка "вселенной" с диска ---
+    try:
+        data = np.load(universe_file, allow_pickle=True)
+        current_state = data['initial_state']
+        web_topology = data['web_topology']
+    except Exception as e:
+        return {"id": exp_id, "error": f"Failed to load universe file: {e}"}
+
+    # Конвертация `web_topology` в формат, понятный для Numba
     web_typed = List()
+    
     for sublist in web_topology:
         web_typed.append(List(sublist))
 
+    # Инициализация переменных для цикла
     history = collections.OrderedDict()
-    metrics_log = []
-    
     final_status = "Chaotic"
     final_iteration = MAX_ITERATIONS
     cycle_length = 0
+    prev_state_1d = None
 
+    # --- Шаг 5: Основной цикл симуляции ---
     for iteration in range(MAX_ITERATIONS):
+        # Проверка на "смерть" вселенной
         if np.sum(current_state) == 0:
             final_status, final_iteration = "Died", iteration
             break
 
         state_1d = current_state.flatten()
-        state_bytes = state_1d.tobytes()
-        state_hash = hashlib.sha1(state_bytes).hexdigest()
-
+        
+        # Проверка на цикл
+        state_hash = hashlib.sha1(state_1d.tobytes()).hexdigest()
         if state_hash in history:
             previous_iteration = history[state_hash]
             cycle_len_found = iteration - previous_iteration
@@ -87,62 +136,72 @@ def run_simulation(config: dict):
         
         if len(history) > MAX_HISTORY_SIZE:
             history.popitem(last=False)
-            
-        next_state_1d = simulation_step(state_1d, web_typed, survive_rules, birth_nums)
 
+        # Периодический сбор метрик
         if iteration % METRICS_INTERVAL == 0:
-            total_cells = grid_size * grid_size
-            density = np.sum(next_state_1d) / total_cells
-            delta = np.sum(state_1d != next_state_1d) / total_cells
-            compression = len(zlib.compress(next_state_1d.tobytes())) / total_cells
-            metrics_log.append({"density": density, "delta": delta, "compression": compression})
-
+            analytics_engine.step(state_1d, prev_state_1d, iteration)
+            
+        # Шаг симуляции
+        prev_state_1d = state_1d
+        next_state_1d = simulation_step(state_1d, web_typed, survive_rules, birth_nums)
         current_state = next_state_1d.reshape((grid_size, grid_size))
 
-    avg_density = statistics.mean([m['density'] for m in metrics_log]) if metrics_log else 0
-    avg_delta = statistics.mean([m['delta'] for m in metrics_log]) if metrics_log else 0
-    avg_compression = statistics.mean([m['compression'] for m in metrics_log]) if metrics_log else 0
+    # --- Шаг 6: Финальный анализ и формирование результата ---
+    # Добавляем метрики для последнего состояния, если оно не было посчитано
+    if final_iteration % METRICS_INTERVAL != 0:
+        analytics_engine.step(current_state.flatten(), prev_state_1d, final_iteration)
 
-    return {
+    avg_metrics = analytics_engine.get_averages()
+
+    result_dict = {
         "id": exp_id, "key": key, "grid_size": grid_size,
-        "local_k": local_k, "chaos_k": chaos_k, "chaos_probability": chaos_probability,
+        "local_k": local_k, "nonlocal_k": nonlocal_k, "nonlocal_prob": nonlocal_prob,
         "reciprocity_f": reciprocity_f,
         "birth_nums": str(birth_nums), "survive_rules": survive_rules_str,
         "final_status": final_status, "end_iteration": final_iteration,
-        "cycle_length": cycle_length, "avg_density": f"{avg_density:.4f}",
-        "avg_delta": f"{avg_delta:.4f}", "avg_compression": f"{avg_compression:.4f}"
+        "cycle_length": cycle_length
     }
+    
+    # Динамически добавляем все посчитанные средние метрики
+    for metric_name, avg_value in avg_metrics.items():
+        result_dict[f"avg_{metric_name}"] = f"{avg_value:.4f}"
+
+    return result_dict
 
 
 if __name__ == "__main__":
     
+    multiprocessing.freeze_support() # Дополнительная защита для Windows
+
     CONFIG_FILE = 'experiments/experiments2.yaml'
     RESULTS_FILE = 'results/full_results.xlsx'
+    UNIVERSE_CACHE_DIR = 'universe_cache'
     
     print(f"Loading experiments from {CONFIG_FILE}...")
     
     with open(CONFIG_FILE, 'r', encoding='utf-8') as f:
         config_data = yaml.safe_load(f)
         
-    experiments = config_data.get('experiments', [])
+    experiments = list(itertools.chain.from_iterable(config_data.get('experiment_groups', {}).values()))
     
-    experiments = []
-    if 'experiment_groups' in config_data:
-        # itertools.chain.from_iterable "расплющивает" список списков в один
-        experiments = list(itertools.chain.from_iterable(config_data['experiment_groups'].values()))
+    print(f"Found {len(experiments)} experiments.")
     
-    print(f"Found {len(experiments)} experiments to run.")
+    # --- ФАЗА 1: "ФАБРИКА" ---
+    jobs = prepare_universes(experiments, UNIVERSE_CACHE_DIR)
     
-    num_processes = multiprocessing.cpu_count()
-    print(f"Starting experiments on {num_processes} CPU cores...")
+    # --- ФАЗА 2: "КОНВЕЙЕР" ---
+    num_processes = 16 
+    #num_processes = multiprocessing.cpu_count() # Максимум
+    
+    print(f"\n--- Phase 2: Running simulations on {num_processes} CPU cores ---")
     
     all_results = []
     start_time = time.time()
     
     with multiprocessing.Pool(processes=num_processes) as pool:
-        results_iterator = pool.imap_unordered(run_simulation, experiments)
+        results_iterator = pool.imap_unordered(run_simulation, jobs)
         
-        for result in tqdm(results_iterator, total=len(experiments), desc="Running Experiments"):
+        for result in tqdm(results_iterator, total=len(jobs), desc="Running Simulations"):
             if result:
                 all_results.append(result)
                 
@@ -151,7 +210,6 @@ if __name__ == "__main__":
     
     if all_results:
         print(f"Saving {len(all_results)} results to '{RESULTS_FILE}'...")
-        # Сортируем результаты по ID для удобства
         df = pd.DataFrame(sorted(all_results, key=lambda x: x['id']))
         df.to_excel(RESULTS_FILE, index=False, engine='openpyxl')
         print("Save complete.")

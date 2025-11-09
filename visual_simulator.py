@@ -5,10 +5,9 @@ import zlib
 import time
 
 from universe_gen import generate_universe
-from simulator_core import simulation_step
+from simulator_core import simulation_step, AnalyticsEngine 
 from deep_analysis import MutualInformationAnalyzer
 
-# --- НОВАЯ ФУНКЦИЯ: Построение "Карты Дорог" ---
 def calculate_structural_links(probe_indices, web_topology):
     """Строит карту физических связей для заданных зондов."""
     links = {}
@@ -168,6 +167,11 @@ def on_key_press(event):
         structural_links_cache.clear()
         mi_analyzer.history.clear()
         print('Discard buffer')
+    
+    # Запись в лог
+    elif event.key == 'l':
+            print(f"\n[Analytics] Saving metrics log...")
+            analytics_engine.save_log_to_csv(LOG_FILE_NAME)
 
 def on_click(event):
     """
@@ -183,7 +187,8 @@ def on_click(event):
         
         if 0 <= x < GRID_SIZE and 0 <= y < GRID_SIZE:
             current_state[y, x] = 1 - current_state[y, x]
-            print(f"Flipped cell at ({x}, {y})")
+            if show_debug:
+                print(f"Flipped cell at ({x}, {y})")
             img_state.set_data(current_state)
             fig.canvas.draw_idle()
             
@@ -193,24 +198,24 @@ def on_click(event):
 if __name__ == "__main__":
     
     # --- НАСТРОЙКИ СИМУЛЯЦИИ ---
-    KEY = "RealmFantasy"
-    GRID_SIZE = 64
-    LOCAL_K = 8
-    NONLOCAL_K = 2
-    NONLOCAL_PROB = 0.005
-    RECIPROCITY_F = 1
+    KEY = "ChaosEdge1"
+    GRID_SIZE = 128
+    LOCAL_K = 4
+    NONLOCAL_K = 3
+    NONLOCAL_PROB = 0.2
+    RECIPROCITY_F = 0.8
     
-    BIRTH_NUMS = (2,6)
-    SURVIVE_RULES = (3,4,5)
+    BIRTH_NUMS = (3,4)
+    SURVIVE_RULES = (2,4)
  
     # Настройки Карты Стабильности
     STABILITY_INCREMENT = 5
     STABILITY_DECAY = 1
     STABILITY_THRESHOLD = 3
     
-    # --- НОВЫЙ БЛОК: Настройки MI Анализатора ---
+    # --- Настройки MI Анализатора ---
     MI_ANALYSIS_ENABLED = True
-    MI_HISTORY_DEPTH = 512          # Сколько шагов помнить. 1024 - хорошее начало.
+    MI_HISTORY_DEPTH = 1024          # Сколько шагов помнить. 1024 - хорошее начало.
     MI_NUM_PROBES = 20              # Сколько "зондов" использовать.
     MI_MAX_LAG = 50                 # Макс. задержка в итерациях.
     MI_TOP_N = 5                    # Сколько лучших связей показывать для каждого зонда.
@@ -223,10 +228,11 @@ if __name__ == "__main__":
 
     # --- ПЕРЕМЕННЫЕ ДЛЯ ИНТЕРАКТИВНОСТИ ---
     is_paused = True                # Пауза при запуске
-    is_clear = False                # Без генерации при запуске (чистое поле)
+    is_clear = False                 # Без генерации при запуске (чистое поле)
     show_web_overlay = False
     speeds = [0.5, 0.2, 0.1, 0.05, 0.01, 0.001] 
     simulation_speed_index = 4
+    show_debug = False              # Показывать системные уведомления
     
     # --- ПЕРЕМЕННЫЕ ДЛЯ КЕШИРОВАНИЯ И РЕЖИМОВ ---
     current_view_mode = 'stability' # 'stability', 'mi', 'structural'
@@ -235,6 +241,10 @@ if __name__ == "__main__":
     structural_links = {}
     last_probe_indices = None
     current_mi_page = 0
+    
+    TRACK_METRICS = ['density', 'delta', 'compression', 'shannon_entropy', 'fractal_dimension']
+    analytics_engine = AnalyticsEngine(metrics_to_calculate=TRACK_METRICS)
+    LOG_FILE_NAME = f"results/log_{KEY}_{GRID_SIZE}x{GRID_SIZE}.csv"
 
     # --- ГЕНЕРАЦИЯ СЕТКИ И ПАУТИНЫ ---
     initial_state_2d, web_topology, non_local_web_topology  = generate_universe( 
@@ -278,41 +288,69 @@ if __name__ == "__main__":
     print("'s': Show Stability Map")
     print("'m': Show/Calculate Mutual Information map")
     print("'g': Show Structural Graph map (run 'm' first)")
+    print("'t': Clear MI history buffer")
+    print("'l': Save metrics log to CSV")
     
     iteration = 0
+    prev_state_1d = None 
     total_cells = GRID_SIZE * GRID_SIZE
     hot_cmap = plt.get_cmap('hot')
-    
-    density, delta, compression = 0, 0, 0
+    changed_mask = np.zeros_like(current_state, dtype=bool)
 
 # --- ЖИЗНЬ СИМУЛЯЦИИ ---
     while True:
         try:
+            current_metrics = {}
             if not is_paused:
-                state_1d = current_state.flatten()
-                next_state_1d = simulation_step(state_1d, web_typed, SURVIVE_RULES, BIRTH_NUMS)
-                next_state_2d = next_state_1d.reshape((GRID_SIZE, GRID_SIZE))
+                # Сохраняем предыдущее состояние
+                prev_state_1d = current_state.flatten()
 
+                # 1. Делаем шаг симуляции
+                next_state_1d = simulation_step(prev_state_1d, web_typed, SURVIVE_RULES, BIRTH_NUMS)
+                current_state = next_state_1d.reshape((GRID_SIZE, GRID_SIZE))
+
+                # 2. Считываем метрики только после реального шага
+                current_metrics = analytics_engine.step(
+                    current_state.flatten(), 
+                    prev_state_1d, 
+                    iteration
+                )
+
+                # 3. Обновляем вспомогательные системы
                 if MI_ANALYSIS_ENABLED:
                     mi_analyzer.update_history(next_state_1d)
                 
-                changed_mask = (current_state != next_state_2d)
+                changed_mask = (prev_state_1d.reshape((GRID_SIZE, GRID_SIZE)) != current_state)
                 stability_map[changed_mask] += STABILITY_INCREMENT
                 stability_map[~changed_mask] = np.maximum(0, stability_map[~changed_mask] - STABILITY_DECAY)
                 
-                current_state = next_state_2d
                 iteration += 1
-                
+            
+            # 4. Формируем заголовок из последних актуальных метрик
+            title_text = f"Iter: {iteration}"
+            if current_metrics:
+                parts = []
 
-            density = np.sum(current_state) / total_cells
-
-            if 'changed_mask' in locals() and not is_paused:
-                delta = np.sum(changed_mask) / total_cells
-            else:
-                delta = 0.0
+                for k in TRACK_METRICS:
+                    if k in current_metrics:
+                        v = current_metrics[k]
+                        
+                        if k in ['density', 'delta']:
+                            parts.append(f"{k.capitalize()}: {v:.2%}")
+                            
+                        elif k in ['compression', 'shannon_entropy', 'fractal_dimension']:
+                            parts.append(f"{k.capitalize()}: {v:.3f}")
+                            
+                        else: # Для будущих метрик без специального форматирования
+                            parts.append(f"{k.capitalize()}: {v}")
                 
-            compression = len(zlib.compress(current_state.tobytes())) / total_cells
-            title_text = f"Iter: {iteration} | Density: {density:.2%} | Delta: {delta:.2%} | Comp: {compression:.3f}"
+                metrics_str = " | ".join(parts)
+                last_metrics_str = metrics_str
+            
+            # Если на паузе, показываем последние известные метрики
+            if 'last_metrics_str' in locals():
+                title_text += f" | {last_metrics_str}"
+
             if is_paused: 
                 title_text += " [PAUSED]"
 

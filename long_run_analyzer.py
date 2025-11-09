@@ -29,23 +29,23 @@ def calculate_average_mi(links: dict) -> float:
 
 if __name__ == "__main__":
     
-    KEY = "SCA_Test"
-    GRID_SIZE = 64
+    KEY = "ChaosEdge1"
+    GRID_SIZE = 128
     LOCAL_K = 4
-    CHAOS_K = 2
-    CHAOS_PROBABILITY = 0.005
-    RECIPROCITY_F = 1.0
+    NONLOCAL_K = 3
+    NONLOCAL_PROB = 0.2
+    RECIPROCITY_F = 0.8
     
-    BIRTH_NUMS = (0,) 
-    SURVIVE_RULES = (3,4)
+    BIRTH_NUMS = (3,4)
+    SURVIVE_RULES = (2,4)
     
-    VERY_LONG_MAX_ITERATIONS = 50000 
+    VERY_LONG_MAX_ITERATIONS = 15000
     ANALYSIS_INTERVAL = 500
-    RESULTS_FILE = "life_history.csv"
-    GRAPH_FILE = "life_history.png"
+    RESULTS_FILE = "results/life_history.csv"
+    GRAPH_FILE = "results/life_history.png"
 
     # --- Настройки MI Анализа (как в visual_simulator) ---
-    MI_HISTORY_DEPTH = 1024
+    MI_HISTORY_DEPTH = 512
     MI_NUM_PROBES = 20
     MI_MAX_LAG = 50
     MI_TOP_N = 5
@@ -54,7 +54,7 @@ if __name__ == "__main__":
     print("--- Generating Universe ---")
     current_state, web_topology, non_local_web_topology = generate_universe(
         master_key=KEY, size=GRID_SIZE, local_k=LOCAL_K, 
-        nonlocal_k=CHAOS_K, nonlocal_prob=CHAOS_PROBABILITY,
+        nonlocal_k=NONLOCAL_K, nonlocal_prob=NONLOCAL_PROB,
         reciprocity_f=RECIPROCITY_F, is_clear=False
     )
     

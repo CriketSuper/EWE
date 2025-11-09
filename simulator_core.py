@@ -90,6 +90,7 @@ class AnalyticsEngine:
         self.active_metrics = set(metrics_to_calculate)
         self.log = []
         self._total_cells = -1 # Будет инициализирован при первом вызове
+        self._grid_shape = None
 
         print(f"AnalyticsEngine initialized with metrics: {sorted(list(self.active_metrics))}")
 
@@ -110,6 +111,42 @@ class AnalyticsEngine:
         # Используем scipy.stats.entropy для безопасного и быстрого расчета
         return entropy(probabilities, base=2)
 
+    def _calculate_fractal_dimension(self, state_2d: np.ndarray, threshold: float = 0.5) -> float:
+        """
+        Вычисляет фрактальную размерность 2D изображения методом Box-Counting.
+        """
+        pixels = (state_2d > threshold).astype(np.uint8)
+        
+        side = min(pixels.shape)
+        if side == 0: return 0.0
+
+        n = 2**np.floor(np.log2(side))
+        log_n = int(np.log2(n))
+        
+        pixels = pixels[:int(n), :int(n)]
+        
+        sizes = 2**np.arange(log_n, 0, -1)
+        counts = []
+        
+        for size in sizes:
+            box_count = 0
+            # Ускоренный подсчет с помощью reshape и np.any
+            shape = (pixels.shape[0] // size, size, pixels.shape[1] // size, size)
+            boxes = pixels.reshape(shape).transpose(0, 2, 1, 3)
+            # Считаем коробки, в которых есть хотя бы одна активная клетка
+            box_count = np.count_nonzero(np.any(boxes, axis=(2, 3)))
+            counts.append(box_count)
+            
+        if not counts or all(c == 0 for c in counts):
+            return 0.0
+
+        # Аппроксимируем наклон графика log(counts) от log(1/sizes)
+        # log(1/sizes) = -log(sizes)
+        coeffs = np.polyfit(np.log(sizes), np.log(counts), 1)
+        
+        # Размерность - это -наклон
+        return -coeffs[0]
+
     # --- Публичные методы для управления процессом ---
 
     def step(self, state_1d: np.ndarray, prev_state_1d: np.ndarray, iteration: int):
@@ -120,7 +157,10 @@ class AnalyticsEngine:
             self._total_cells = state_1d.size
             
             if self._total_cells == 0: 
-                return {} # Защита от пустой сетки
+                return {}
+            
+            side_len = int(np.sqrt(self._total_cells))
+            self._grid_shape = (side_len, side_len)
 
         current_metrics = {"iteration": iteration}
 
@@ -139,6 +179,10 @@ class AnalyticsEngine:
 
         if 'shannon_entropy' in self.active_metrics:
             current_metrics['shannon_entropy'] = self._calculate_shannon_entropy(state_1d)
+        
+        if 'fractal_dimension' in self.active_metrics:
+            state_2d = state_1d.reshape(self._grid_shape)
+            current_metrics['fractal_dimension'] = self._calculate_fractal_dimension(state_2d)
         
         self.log.append(current_metrics)
         return current_metrics
@@ -175,7 +219,7 @@ if __name__ == "__main__":
     print("--- Testing AnalyticsEngine ---")
     
     # Инициализируем движок, чтобы он считал все метрики
-    engine = AnalyticsEngine(metrics_to_calculate=['density', 'delta', 'compression', 'shannon_entropy'])
+    engine = AnalyticsEngine(metrics_to_calculate=['density', 'delta', 'compression', 'shannon_entropy', 'fractal_dimension'])
 
     # Создаем тестовые данные
     grid_size = 64

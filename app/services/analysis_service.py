@@ -1,81 +1,42 @@
 import numpy as np
-from numba import jit
-from numba.typed import List
 from scipy.stats import entropy
 import zlib
 import pandas as pd
+import collections
+from numba import jit
+from tqdm import tqdm
 
-# --------------------------------------------------------------------------
-#                            Simulation Core
-# --------------------------------------------------------------------------
+from contracts.service_interfaces import IAnalysisService
 
-@jit(nopython=True)
-def apply_rules_F(
-    current_cell_state: int, 
-    neighbor_sum: int, 
-    SURVIVE_RULES: tuple = (-1,), 
-    BIRTH_NUMS: tuple = (-1,)
-) -> int:
+class LocalPythonAnalysisService(IAnalysisService):
     """
-    Универсальная функция правил, поддерживающая диапазоны и списки.
+    Python-реализация сервиса аналитики.
+    Инкапсулирует существующие классы анализаторов.
     """
-    if current_cell_state == 1:
-        
-        if len(SURVIVE_RULES) == 2 and SURVIVE_RULES[0] <= SURVIVE_RULES[1]:
-            s_min, s_max = SURVIVE_RULES
-            
-            if neighbor_sum >= s_min and neighbor_sum <= s_max:
-                return 1
-            
-        else:
-            for s in SURVIVE_RULES:
-                if neighbor_sum == s:
-                    return 1
-                
-        return 0
-    
-    else:
-        if len(BIRTH_NUMS) > 0:
-            
-            for b in BIRTH_NUMS:
-                if neighbor_sum == b:
-                    return 1
-                
-        return 0
+    def __init__(self):
+        self.analytics_engine = None
+        self.mi_analyzer = None
+        self.stability_params = {}
 
-# jit ускоряет функцию
-@jit(nopython=True)
-def simulation_step(
-    current_state_1d: np.ndarray, 
-    web: List, 
-    SURVIVE_RULES: tuple, 
-    BIRTH_NUMS: tuple
-) -> np.ndarray:
-    """
-    Выполняет один шаг симуляции.
-    """
-    num_cells = len(current_state_1d)
-    next_state_1d = np.zeros_like(current_state_1d)
-    
-    for i in range(num_cells):
-        neighbor_indices = web[i]
-        neighbor_sum = 0
-        
-        for neighbor_idx in neighbor_indices:
-            neighbor_sum += current_state_1d[neighbor_idx]
-        
-        next_state_1d[i] = apply_rules_F(
-            current_state_1d[i], 
-            neighbor_sum, 
-            SURVIVE_RULES, 
-            BIRTH_NUMS
-        )
-        
-    return next_state_1d
+    def reset_for_new_run(self, history_depth, grid_size, stability_params):
+        # Этот метод вызывается Оркестратором перед каждым запуском
+        self.analytics_engine = AnalyticsEngine(metrics_to_calculate=['density', 'delta']) # Упростим для примера
+        self.mi_analyzer = MutualInformationAnalyzer(grid_size=grid_size, history_depth=history_depth)
+        self.stability_params = stability_params
+        print("AnalysisService: Reset and ready for a new run.")
 
-# --------------------------------------------------------------------------
-#                      AnalyticsEngine
-# --------------------------------------------------------------------------
+    def calculate_metrics(self, current_state_1d, prev_state_1d, iteration):
+        return self.analytics_engine.step(current_state_1d, prev_state_1d, iteration)
+
+    def update_history(self, state_1d):
+        self.mi_analyzer.update_history(state_1d)
+
+    def update_stability_map(self, current_map, current_state, prev_state):
+        # Сюда переехала логика обновления карты стабильности из старого while-цикла
+        changed_mask = (prev_state != current_state)
+        current_map[changed_mask] += self.stability_params['increment']
+        current_map[~changed_mask] = np.maximum(0, current_map[~changed_mask] - self.stability_params['decay'])
+        return current_map
 
 class AnalyticsEngine:
     """
@@ -213,6 +174,112 @@ class AnalyticsEngine:
         df = pd.DataFrame(self.log)
         df.to_csv(filepath, index=False)
         print(f"Metrics log saved to '{filepath}'")
+
+# TODO: insert this to MI class
+# jit-скомпилированная функция для ускорения "сырых" вычислений
+@jit(nopython=True)
+def calculate_mi_for_pair(series_a, series_b):
+    """
+    Быстро вычисляет mutual_info_score для двух временных рядов.
+    """
+    
+    # 1. Считаем совместную гистограмму (сколько раз встречались пары 00, 01, 10, 11)
+    contingency = np.zeros((2, 2), dtype=np.float64)
+    for i in range(len(series_a)):
+        contingency[series_a[i], series_b[i]] += 1
+    
+    # 2. Дальше идет стандартная формула энтропии, которую Numba может вычислить
+    total = np.sum(contingency)
+    if total == 0:
+        return 0.0
+
+    p_xy = contingency / total
+    p_x = np.sum(p_xy, axis=1)
+    p_y = np.sum(p_xy, axis=0)
+    
+    mi = 0.0
+    for i in range(2):
+        
+        for j in range(2):
+            
+            if p_xy[i, j] > 1e-12 and p_x[i] > 1e-12 and p_y[j] > 1e-12:
+                mi += p_xy[i, j] * np.log(p_xy[i, j] / (p_x[i] * p_y[j]))
+    
+    return mi / np.log(2) # Нормализуем к базе 2, чтобы результат был в битах
+
+class MutualInformationAnalyzer:
+    """
+    Анализирует временные ряды состояний для поиска нелокальных информационных связей.
+    """
+    
+    def __init__(self, grid_size: int, history_depth: int = 1024):
+        """
+        :param grid_size: Размер сетки.
+        :param history_depth: Сколько последних итераций хранить в памяти.
+        """
+        self.grid_size = grid_size
+        self.total_cells = grid_size * grid_size
+        self.history_depth = history_depth
+        
+        # Кольцевой буфер для хранения истории. 
+        self.history = collections.deque(maxlen=history_depth)
+        self.is_buffer_full = False
+
+    def update_history(self, state_1d: np.ndarray):
+        """Вызывается на каждой итерации для добавления нового состояния в историю."""
+        
+        self.history.append(state_1d.copy())
+        
+        if not self.is_buffer_full and len(self.history) == self.history_depth:
+            self.is_buffer_full = True
+            print("[MI Analyzer] History buffer is now full. Ready for analysis.")
+
+    def run_analysis(self, stability_map: np.ndarray, probe_indices: np.ndarray = None, num_probes: int = 20, max_lag: int = 50, top_n: int = 5) -> dict:
+        """
+        Запускает полный анализ взаимной информации.
+        """
+        
+        if not self.is_buffer_full or len(self.history) < max_lag * 2:
+            print("[MI Analyzer] Error: Not enough history data.")
+            return {}
+
+        history_matrix = np.array(self.history, dtype=np.uint8)
+        
+        # Если нам не передали готовые зонды, выбираем их сами
+        if probe_indices is None:
+            flat_stability_map = stability_map.flatten()
+            probe_indices = np.argsort(flat_stability_map)[::-1][:num_probes]
+
+        results = {}
+
+        for probe_idx in tqdm(probe_indices, desc="[MI Analysis] Analyzing probes"):
+            probe_series = history_matrix[:, probe_idx]
+            best_targets = []
+            
+            for target_idx in range(self.total_cells):
+                
+                if probe_idx == target_idx: 
+                    continue
+                
+                target_series = history_matrix[:, target_idx]
+                max_mi = -1.0
+                best_lag = -1
+                
+                for lag in range(1, max_lag + 1):
+                    mi = calculate_mi_for_pair(probe_series[:-lag], target_series[lag:])
+                    
+                    if mi > max_mi:
+                        max_mi = mi
+                        best_lag = lag
+                        
+                if max_mi > 0.01: # Порог отсечки шума
+                    best_targets.append({'target_idx': target_idx, 'mi': max_mi, 'lag': best_lag})
+            
+            if best_targets:
+                sorted_targets = sorted(best_targets, key=lambda x: x['mi'], reverse=True)
+                results[probe_idx] = sorted_targets[:top_n]
+                
+        return results
 
 # --- Пример использования класса (для тестирования) ---
 if __name__ == "__main__":

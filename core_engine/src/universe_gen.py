@@ -1,6 +1,6 @@
 import numpy as np
 import time
-from rng import CryptoRNG 
+from core_engine.src.rng import CryptoRNG 
 
 def generate_universe(
     master_key: str, 

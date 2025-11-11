@@ -20,7 +20,6 @@ class SimulationOrchestrator:
 
         # --- Состояние текущего запущенного мира ---
         self.config: SimulationConfig = None
-        self.current_state: Optional[np.ndarray] = None
         self.web_topology: Optional[list] = None
         self.non_local_web: Optional[list] = None
         self.stability_map: Optional[np.ndarray] = None
@@ -44,23 +43,13 @@ class SimulationOrchestrator:
         
         self.config = config
         
-        universe = self.sim_service.generate_universe(
-            key = config.key,
-            size = config.grid_size,
-            local_k = config.local_k,
-            nonlocal_k = config.nonlocal_k,
-            nonlocal_prob = config.nonlocal_prob,
-            reciprocity_f = config.reciprocity_f,            
-        )
-        
-        self.buffer_a = universe.initial_state.flatten()
-        self.buffer_b = np.zeros_like(self.buffer_a)
-        self.current_state_view = self.buffer_a.reshape((config.grid_size, config.grid_size))
-        
-        self.stability_map = np.zeros_like(self.current_state_view, dtype=np.float32)
+        universe = self.sim_service.setup_simulation(config)  # Теперь делегируем setup сервису
         
         self.web_topology = universe.web_topology
         self.non_local_web = universe.non_local_web
+        
+        # Инициализируем stability_map на основе grid_size (без current_state_view)
+        self.stability_map = np.zeros((config.grid_size, config.grid_size), dtype=np.float32)
 
         self.structural_links_cache.clear()
         self.iteration = 0
@@ -84,55 +73,44 @@ class SimulationOrchestrator:
         Возвращает пакет данных, необходимый для отрисовки, или None, если на паузе.
         """
         
-        if self.is_paused or self.buffer_a is None:
+        if self.is_paused:
             return None
 
-        # 1. Определяем, какой буфер для чтения, какой для записи
-        if self.iteration % 2 == 0:
-            read_buffer = self.buffer_a
-            write_buffer = self.buffer_b
-        else:
-            read_buffer = self.buffer_b
-            write_buffer = self.buffer_a
-        
-        # 2. Делегируем шаг симуляции, передавая ОБА буфера
-        self.sim_service.run_step(
-            out_buffer_1d=write_buffer,
-            current_state_1d=read_buffer,
-            rules=self.config.rules
-        )
+        # 1. Делегируем шаг симуляции сервису (получаем prev и current)
+        prev_state_1d, current_state_1d = self.sim_service.run_step(self.config.rules)
 
-        # 3. Обновляем 2D "представление" для GUI
-        self.current_state_view = write_buffer.reshape((self.config.grid_size, self.config.grid_size))
+        # 2. Получаем 2D view от сервиса
+        current_state_view = self.sim_service.get_current_state_view()
 
-        # 4. Аналитика теперь работает с read_buffer (старое состояние) и write_buffer (новое)
+        # 3. Аналитика
         metrics = self.analysis_service.calculate_metrics(
-            current_state_1d=write_buffer,
-            prev_state_1d=read_buffer,
+            current_state_1d=current_state_1d,
+            prev_state_1d=prev_state_1d,
             iteration=self.iteration
         )
         
-        self.analysis_service.update_history(write_buffer)
+        self.analysis_service.update_history(current_state_1d)
         
+        prev_state_view = prev_state_1d.reshape((self.config.grid_size, self.config.grid_size)) if prev_state_1d is not None else None
         self.stability_map = self.analysis_service.update_stability_map(
             current_map=self.stability_map,
-            current_state=write_buffer.reshape((self.config.grid_size, self.config.grid_size)),
-            prev_state=read_buffer.reshape((self.config.grid_size, self.config.grid_size))
+            current_state=current_state_view,
+            prev_state=prev_state_view
         )
         
-        self.iteration += 1
+        self.iteration += 1  # Синхронизируем с сервисом (если нужно, можно убрать и брать из сервиса)
         
-        # 5. Собираем все данные для отрисовки в один объект
+        # 4. Собираем payload
         payload = {
-            "state": self.current_state_view,
+            "state": current_state_view,
             "metrics": metrics,
             "stability_map": self.stability_map,
             "iteration": self.iteration,
             "is_paused": self.is_paused,
             "view_mode": self.current_view_mode,
             "mi_links": self.current_mi_page_links,
-            "structural_links": self.current_structural_links, # <--- НОВОЕ
-            "show_web_overlay": self.show_web_overlay, # <--- НОВОЕ
+            "structural_links": self.current_structural_links,
+            "show_web_overlay": self.show_web_overlay,
             "non_local_web_links": self.analysis_service.get_web_links(self.non_local_web) if self.show_web_overlay else None
         }
         
@@ -147,8 +125,10 @@ class SimulationOrchestrator:
         print(f"Orchestrator: Simulation {'PAUSED' if self.is_paused else 'RUNNING'}")
 
     def flip_cell(self, x: int, y: int):
-        if self.current_state_view is not None:
-            self.current_state_view[y, x] = 1 - self.current_state_view[y, x]
+        # Теперь используем getter и мутируем через сервис (для простоты оставил view, но в будущем перенеси в сервис)
+        current_view = self.sim_service.get_current_state_view()
+        if current_view is not None:
+            current_view[y, x] = 1 - current_view[y, x]
             print(f"Orchestrator: Flipped cell at ({x}, {y})")
 
     def set_view_mode(self, mode: str):
@@ -164,52 +144,32 @@ class SimulationOrchestrator:
     def request_mi_analysis(self):
         """
         Метод-команда для запуска MI-анализа.
-        Инкапсулирует логику выбора зондов и пейджинга.
+        Теперь он просто делегирует вычисление сервису.
         """
         if not self.analysis_service.is_mi_ready:
             print("Orchestrator: MI analysis requested, but service is not ready.")
             return
 
         self.set_view_mode('mi')
-        self.toggle_pause(True) # Принудительно ставим на паузу
+        self.toggle_pause(True)
 
-        # --- Логика выбора зондов из старого кода ---
-        flat_stability_map = self.stability_map.flatten()
-        sorted_indices = np.argsort(flat_stability_map)[::-1]
-        
-        # Параметры пейджинга берем из конфига
-        num_probes = self.config.mi_num_probes
+        # --- УПРОЩЕННАЯ ЛОГИКА ---
         max_pages = self.config.mi_max_pages
-
         if self.mi_probe_page > max_pages:
             self.mi_probe_page = 1
         
-        start_index = (self.mi_probe_page - 1) * num_probes
-        end_index = start_index + num_probes
-        probe_indices_for_page = sorted_indices[start_index:end_index].tolist()
-        
-        # Делегируем вычисление сервису
-        links = self.analysis_service.run_mi_analysis_for_probes(
+        # Делегируем вычисление и выбор зондов сервису
+        links = self.analysis_service.run_mi_analysis_for_page(
             stability_map=self.stability_map,
-            probe_indices=probe_indices_for_page
+            page_num=self.mi_probe_page,
+            probes_per_page=self.config.mi_num_probes,
+            max_pages=self.config.mi_max_pages
         )
         
-        # Сохраняем результат для отрисовки
         self.current_mi_page_links = links
-        # TODO: change it to logger
         print(f"Orchestrator: MI Analysis complete for page {self.mi_probe_page}.")
         
         self.mi_probe_page += 1
-    
-    def _calculate_structural_links(self, probe_indices, web_topology):
-        """Строит карту физических связей для заданных зондов."""
-        links = {}
-        
-        for probe_idx in probe_indices:
-            neighbors = web_topology[probe_idx]
-            links[probe_idx] = [{'target_idx': neighbor} for neighbor in neighbors]
-            
-        return links
      
     def request_structural_links(self):
         self.set_view_mode('structural')
@@ -224,7 +184,10 @@ class SimulationOrchestrator:
             self.current_structural_links = self.structural_links_cache[cache_key]
             return
 
-        # Используем helper-функцию, в будущем ее можно перенести в сервис
-        links = self._calculate_structural_links(probe_indices, self.web_topology)
+        # --- ЗАМЕНИТЬ ВЫЗОВ НА ДЕЛЕГИРОВАНИЕ ---
+        links = self.analysis_service.get_structural_links_for_probes(
+            probe_indices=probe_indices,
+            web_topology=self.web_topology
+        )
         self.structural_links_cache[cache_key] = links
         self.current_structural_links = links

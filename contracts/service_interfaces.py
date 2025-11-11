@@ -1,19 +1,29 @@
 from abc import ABC, abstractmethod
 import numpy as np
 
-from .data_models import Universe, StepResult, SimulationConfig, RenderPayload
+from .data_models import Universe, SimulationConfig, RenderPayload
 
 class ISimulationService(ABC):
     """Интерфейс для сервиса, отвечающего за 'физику' мира."""
 
     @abstractmethod
-    def generate_universe(self, key: str, size: int, **kwargs) -> Universe:
-        """Генерирует новый мир по заданным параметрам."""
+    def setup_simulation(self, config: SimulationConfig) -> Universe:
+        """Инициализирует симуляцию по конфигурации и возвращает топологию (universe)."""
         pass
 
     @abstractmethod
-    def run_step(self, out_buffer_1d: np.ndarray, current_state_1d: np.ndarray, rules: dict) -> None:
-        """Выполняет один шаг симуляции."""
+    def run_step(self, rules: dict) -> tuple[np.ndarray, np.ndarray]:
+        """Выполняет один шаг симуляции и возвращает (prev_state_1d, current_state_1d)."""
+        pass
+
+    @abstractmethod
+    def get_current_state_1d(self) -> np.ndarray:
+        """Возвращает текущее состояние в 1D формате."""
+        pass
+
+    @abstractmethod
+    def get_current_state_view(self) -> np.ndarray:
+        """Возвращает 2D представление текущего состояния."""
         pass
 
 class IAnalysisService(ABC):
@@ -48,6 +58,18 @@ class IAnalysisService(ABC):
     @abstractmethod
     def run_mi_analysis_for_probes(self, stability_map: np.ndarray, probe_indices: list[int]) -> dict:
         """Выполняет MI-анализ для заданного списка зондов."""
+        pass
+    
+    @abstractmethod
+    def run_mi_analysis_for_page(self, stability_map: np.ndarray, page_num: int, probes_per_page: int, max_pages: int) -> dict:
+        """
+        Выбирает наиболее активные зонды для указанной страницы и выполняет для них MI-анализ.
+        """
+        pass
+    
+    @abstractmethod
+    def get_structural_links_for_probes(self, probe_indices: list[int], web_topology: list) -> dict:
+        """Строит карту физических (структурных) связей для заданных зондов."""
         pass
 
 # Можно сразу добавить и третий интерфейс для полноты картины

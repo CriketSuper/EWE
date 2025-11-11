@@ -81,3 +81,40 @@ class LocalPythonAnalysisService(IAnalysisService):
             if neighbors:
                 links[i] = [{'target_idx': neighbor} for neighbor in neighbors]
         return links
+    
+    def run_mi_analysis_for_page(self, stability_map: np.ndarray, page_num: int, probes_per_page: int, max_pages: int) -> dict:
+        """
+        Реализация выбора зондов и запуска анализа.
+        """
+        if not self.is_mi_ready:
+            print("AnalysisService: MI analysis requested, but service is not ready.")
+            return {}
+
+        # --- ЭТА ЛОГИКА ПЕРЕЕХАЛА ИЗ ОРКЕСТРАТОРА ---
+        flat_stability_map = stability_map.flatten()
+        sorted_indices = np.argsort(flat_stability_map)[::-1]
+        
+        # Мы больше не используем глобальный пейджинг, а работаем с переданным номером страницы
+        start_index = (page_num - 1) * probes_per_page
+        end_index = start_index + probes_per_page
+        probe_indices_for_page = sorted_indices[start_index:end_index].tolist()
+        
+        # Вызываем наш уже существующий "низкоуровневый" метод
+        return self.run_mi_analysis_for_probes(
+            stability_map=stability_map, # stability_map здесь не используется, но оставим для совместимости
+            probe_indices=probe_indices_for_page
+        )
+        
+    def get_structural_links_for_probes(self, probe_indices: list[int], web_topology: list) -> dict:
+        """Строит карту физических связей для заданных зондов."""
+        links = {}
+        if not web_topology:
+            return links
+            
+        for probe_idx in probe_indices:
+            # Проверяем, что индекс в пределах допустимого
+            if probe_idx < len(web_topology):
+                neighbors = web_topology[probe_idx]
+                links[probe_idx] = [{'target_idx': neighbor} for neighbor in neighbors]
+            
+        return links

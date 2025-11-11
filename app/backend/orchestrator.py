@@ -2,15 +2,15 @@ import numpy as np
 from typing import Optional
 
 # --- Эти импорты будут заменены на настоящие интерфейсы и модели ---
-# from contracts.service_interfaces import ISimulationService, IAnalysisService
-# from contracts.data_models import SimulationConfig, RenderPayload
+from contracts.service_interfaces import ISimulationService, IAnalysisService
+from contracts.data_models import SimulationConfig, RenderPayload
 
 class SimulationOrchestrator:
     """
     Управляет жизненным циклом ОДНОЙ сессии симуляции.
     """
     
-    def __init__(self, sim_service: 'ISimulationService', analysis_service: 'IAnalysisService'):
+    def __init__(self, sim_service: ISimulationService, analysis_service: IAnalysisService):
         """
         Инициализируется сервисами-исполнителями.
         """
@@ -19,7 +19,7 @@ class SimulationOrchestrator:
         self.analysis_service = analysis_service
 
         # --- Состояние текущего запущенного мира ---
-        self.config: Optional['SimulationConfig'] = None
+        self.config: SimulationConfig = None
         self.current_state: Optional[np.ndarray] = None
         self.prev_state_1d: Optional[np.ndarray] = None
         self.web_topology: Optional[list] = None
@@ -31,7 +31,7 @@ class SimulationOrchestrator:
         self.current_view_mode = 'stability' # 'stability', 'mi', 'structural'
         self.show_web_overlay = False
         
-    def setup_simulation(self, config: 'SimulationConfig'):
+    def setup_simulation(self, config: SimulationConfig):
         """
         Настраивает и инициализирует новый мир для симуляции.
         """
@@ -65,7 +65,7 @@ class SimulationOrchestrator:
         # TODO: change it to logger
         print(f"Orchestrator: Simulation '{config.key}' is set up and ready.")
         
-    def run_single_step(self) -> Optional['RenderPayload']:
+    def run_single_step(self) -> RenderPayload:
         """
         Выполняет один шаг симуляции и анализа.
         Возвращает пакет данных, необходимый для отрисовки, или None, если на паузе.

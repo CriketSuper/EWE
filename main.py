@@ -1,4 +1,5 @@
 import matplotlib.pyplot as plt
+import numpy as np
 
 # Импортируем наши новые компоненты
 from app.backend.orchestrator import SimulationOrchestrator
@@ -21,7 +22,7 @@ def on_key_press(event):
 if __name__ == "__main__":
     
     # 1. Создаем конфигурацию
-    config = SimulationConfig() # Используем значения по умолчанию
+    config = SimulationConfig(grid_size=64) # Используем значения по умолчанию
 
     # 2. Создаем и "внедряем" зависимости (сервисы)
     sim_service = LocalPythonSimulationService()
@@ -45,7 +46,6 @@ if __name__ == "__main__":
             payload = orchestrator.run_single_step()
             
             if payload:
-                # --- Здесь код отрисовки из вашего старого цикла ---
                 ax_state.clear()
                 ax_stability.clear()
 
@@ -58,9 +58,41 @@ if __name__ == "__main__":
                 ax_state.set_title(title)
                 ax_state.imshow(payload['state'], cmap='gray_r', vmin=0, vmax=1, interpolation='none')
                 
-                # Упрощенная отрисовка stability_map для примера
-                ax_stability.set_title("Stability Map")
-                ax_stability.imshow(payload['stability_map'], cmap='hot', interpolation='none')
+                current_state = payload['state']
+                
+                stability_map = payload['stability_map']
+                
+                # Важно! Получаем порог из конфига, который хранится в оркестраторе
+                stability_threshold = orchestrator.config.stability_threshold 
+                
+                # 2. Создаем "холст" для цветного отображения
+                color_map_display = np.zeros((config.grid_size, config.grid_size, 3), dtype=np.float32)
+                
+                # 3. Находим маски для разных типов клеток, как в старом коде
+                alive_mask = (current_state == 1)
+                
+                # Синие клетки = живые И со стабильностью <= порога
+                static_alive_mask = alive_mask & (stability_map <= stability_threshold)
+                
+                # "Горячие" клетки = живые И со стабильностью > порога
+                active_alive_mask = alive_mask & (stability_map > stability_threshold)
+
+                # 4. Раскрашиваем холст
+                color_map_display[static_alive_mask] = [0, 0, 1]  # Синий цвет
+
+                # Раскрашиваем "горячие" клетки (код из старого файла)
+                if np.any(active_alive_mask):
+                    hot_cmap = plt.get_cmap('hot')
+                    active_temps = stability_map[active_alive_mask]
+                    max_temp = np.max(active_temps) if active_temps.size > 0 else 1.0
+                    if max_temp == 0: max_temp = 1.0
+                    normalized_temp = active_temps / max_temp
+                    colors = hot_cmap(normalized_temp)[:, :3]
+                    color_map_display[active_alive_mask] = colors
+                
+                # 5. Отображаем результат
+                ax_stability.imshow(color_map_display, interpolation='none')
+                # --- КОНЕЦ ИСПРАВЛЕННОЙ ЛОГИКИ ---
 
                 fig.canvas.draw_idle()
             

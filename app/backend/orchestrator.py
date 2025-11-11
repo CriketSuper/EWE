@@ -21,8 +21,8 @@ class SimulationOrchestrator:
         # --- Состояние текущего запущенного мира ---
         self.config: SimulationConfig = None
         self.current_state: Optional[np.ndarray] = None
-        self.prev_state_1d: Optional[np.ndarray] = None
         self.web_topology: Optional[list] = None
+        self.non_local_web: Optional[list] = None
         self.stability_map: Optional[np.ndarray] = None
         self.iteration: int = 0
         self.is_paused: bool = True
@@ -47,9 +47,15 @@ class SimulationOrchestrator:
             reciprocity_f = config.reciprocity_f,            
         )
         
-        self.current_state = universe.initial_state
+        self.buffer_a = universe.initial_state.flatten()
+        self.buffer_b = np.zeros_like(self.buffer_a)
+        self.current_state_view = self.buffer_a.reshape((config.grid_size, config.grid_size))
+        
+        self.stability_map = np.zeros_like(self.current_state_view, dtype=np.float32)
+        
         self.web_topology = universe.web_topology
-        self.stability_map = np.zeros_like(self.current_state, dtype=np.float32)
+        self.non_local_web = universe.non_local_web
+
         self.iteration = 0
         self.is_paused = True # Всегда начинаем на паузе
         
@@ -71,42 +77,47 @@ class SimulationOrchestrator:
         Возвращает пакет данных, необходимый для отрисовки, или None, если на паузе.
         """
         
-        if self.is_paused or self.current_state is None:
+        if self.is_paused or self.buffer_a is None:
             return None
 
-        self.prev_state_1d = self.current_state.flatten()
-
-        # 1. Делегируем шаг симуляции
-        step_result = self.sim_service.run_step(
-            current_state_1d = self.prev_state_1d,
-            web_topology = self.web_topology,
-            rules = self.config.rules
-        )
+        # 1. Определяем, какой буфер для чтения, какой для записи
+        if self.iteration % 2 == 0:
+            read_buffer = self.buffer_a
+            write_buffer = self.buffer_b
+        else:
+            read_buffer = self.buffer_b
+            write_buffer = self.buffer_a
         
-        self.current_state = step_result.next_state.reshape((self.config.grid_size, self.config.grid_size))
+        # 2. Делегируем шаг симуляции, передавая ОБА буфера
+        self.sim_service.run_step(
+            out_buffer_1d=write_buffer,
+            current_state_1d=read_buffer,
+            rules=self.config.rules
+        )
 
-        # 2. Делегируем расчет метрик
+        # 3. Обновляем 2D "представление" для GUI
+        self.current_state_view = write_buffer.reshape((self.config.grid_size, self.config.grid_size))
+
+        # 4. Аналитика теперь работает с read_buffer (старое состояние) и write_buffer (новое)
         metrics = self.analysis_service.calculate_metrics(
-            current_state_1d = step_result.next_state,
-            prev_state_1d = self.prev_state_1d,
-            iteration = self.iteration
+            current_state_1d=write_buffer,
+            prev_state_1d=read_buffer,
+            iteration=self.iteration
         )
         
-        # 3. Делегируем обновление истории для MI
-        self.analysis_service.update_history(step_result.next_state)
+        self.analysis_service.update_history(write_buffer)
         
-        # 4. Делегируем обновление карты стабильности
         self.stability_map = self.analysis_service.update_stability_map(
-            current_map = self.stability_map,
-            current_state = self.current_state,
-            prev_state = self.prev_state_1d.reshape((self.config.grid_size, self.config.grid_size))
+            current_map=self.stability_map,
+            current_state=write_buffer.reshape((self.config.grid_size, self.config.grid_size)),
+            prev_state=read_buffer.reshape((self.config.grid_size, self.config.grid_size))
         )
         
         self.iteration += 1
-
+        
         # 5. Собираем все данные для отрисовки в один объект
         payload = {
-            "state": self.current_state,
+            "state": self.current_state_view,
             "metrics": metrics,
             "stability_map": self.stability_map,
             "iteration": self.iteration,
@@ -121,11 +132,8 @@ class SimulationOrchestrator:
         print(f"Orchestrator: Simulation {'PAUSED' if self.is_paused else 'RUNNING'}")
 
     def flip_cell(self, x: int, y: int):
-        if self.current_state is not None:
-            self.current_state[y, x] = 1 - self.current_state[y, x]
-            # В будущем здесь можно будет отправить сигнал GUI о необходимости перерисовки
-            
-            # TODO: change it to logger
+        if self.current_state_view is not None:
+            self.current_state_view[y, x] = 1 - self.current_state_view[y, x]
             print(f"Orchestrator: Flipped cell at ({x}, {y})")
 
     def set_view_mode(self, mode: str):

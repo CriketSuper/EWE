@@ -69,3 +69,30 @@ def simulation_step(
         )
         
     return next_state_1d
+
+@jit(nopython=True)
+def simulation_step_in_place(
+    out_state_1d: np.ndarray, 
+    current_state_1d: np.ndarray, 
+    web: List,
+    SURVIVE_RULES: tuple, 
+    BIRTH_NUMS: tuple
+) -> np.ndarray:
+    """
+    Выполняет один шаг симуляции.
+    """
+    num_cells = len(current_state_1d)
+    
+    for i in range(num_cells):
+        neighbor_indices = web[i]
+        neighbor_sum = 0
+        
+        for neighbor_idx in neighbor_indices:
+            neighbor_sum += current_state_1d[neighbor_idx]
+        
+        out_state_1d[i] = apply_rules_F(
+            current_state_1d[i], 
+            neighbor_sum, 
+            SURVIVE_RULES, 
+            BIRTH_NUMS
+        )

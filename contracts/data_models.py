@@ -24,6 +24,7 @@ class Universe:
     """Результат работы generate_universe."""
     initial_state: np.ndarray
     web_topology: list[list[int]]
+    non_local_web: list[list[int]]
     
 @dataclass
 class StepResult:

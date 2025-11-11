@@ -1,7 +1,7 @@
 import numpy as np
 from numba.typed import List
 
-from core_engine.src.simulation_step import simulation_step
+from core_engine.src.simulation_step import simulation_step, simulation_step_in_place
 from core_engine.src.universe_gen import generate_universe
 from contracts.data_models import Universe, StepResult
 
@@ -12,26 +12,30 @@ class LocalPythonSimulationService(ISimulationService):
     Временная Python-реализация сервиса симуляции.
     Использует существующие функции напрямую.
     """
+    
+    def __init__(self):
+        self.web_typed = None
+    
     def generate_universe(self, key, size, local_k, nonlocal_k, nonlocal_prob, reciprocity_f, **kwargs) -> Universe:
-        # Просто вызываем старую функцию
-        state_2d, web, _ = generate_universe(
+        # Вызываем старую функцию
+        state_2d, web, non_local_web  = generate_universe(
             master_key=key, size=size, local_k=local_k,
             nonlocal_k=nonlocal_k, nonlocal_prob=nonlocal_prob,
             reciprocity_f=reciprocity_f, is_clear=False
         )
-        return Universe(initial_state=state_2d, web_topology=web)
+        
+        self.web_typed = List()
+        for sublist in web:
+            self.web_typed.append(List(sublist))
 
-    def run_step(self, current_state_1d: np.ndarray, web_topology: list, rules: dict) -> StepResult:
-        # Конвертируем web_topology для Numba
-        web_typed = List()
-        for sublist in web_topology:
-            web_typed.append(List(sublist))
-            
-        # Просто вызываем старую функцию
-        next_state_1d = simulation_step(
-            current_state_1d,
-            web_typed,
+        return Universe(initial_state=state_2d, web_topology=web, non_local_web=non_local_web)
+
+    def run_step(self, out_buffer_1d: np.ndarray, current_state_1d: np.ndarray, rules: dict) -> None:
+        # Вызываем старую функцию
+        simulation_step_in_place(
+            out_state_1d=out_buffer_1d, 
+            current_state_1d=current_state_1d,
+            web=self.web_typed,
             SURVIVE_RULES=rules['survive'],
             BIRTH_NUMS=rules['birth']
         )
-        return StepResult(next_state=next_state_1d)

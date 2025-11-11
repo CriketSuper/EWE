@@ -12,7 +12,7 @@ class ISimulationService(ABC):
         pass
 
     @abstractmethod
-    def run_step(self, current_state_1d: np.ndarray, web_topology: list, rules: dict) -> StepResult:
+    def run_step(self, out_buffer_1d: np.ndarray, current_state_1d: np.ndarray, rules: dict) -> None:
         """Выполняет один шаг симуляции."""
         pass
 

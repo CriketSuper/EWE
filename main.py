@@ -7,22 +7,50 @@ from app.services.simulation_service import LocalPythonSimulationService
 from app.services.analysis_service import LocalPythonAnalysisService
 from contracts.data_models import SimulationConfig
 
-# Глобальная переменная для доступа из обработчика событий
-orchestrator = None
+# --- ШАГ 1: ВОЗВРАЩАЕМ ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ИЗ СТАРОГО КОДА ---
+
+def draw_links(ax, links_data, grid_size, probe_color, link_color, link_label, probe_label="Probe", linewidth=1.0, alpha=0.5):
+    """Универсальная функция для отрисовки карт связей."""
+    is_first_probe = True
+    for probe_idx, targets in links_data.items():
+        py, px = divmod(probe_idx, grid_size)
+        plot_py = grid_size - 1 - py
+        ax.plot(px, plot_py, 'o', markersize=5, color=probe_color, label=probe_label if is_first_probe else "")
+        is_first_probe = False
+        
+        for i, target_info in enumerate(targets):
+            ty, tx = divmod(target_info['target_idx'], grid_size)
+            plot_ty = grid_size - 1 - ty
+            label = link_label if i == 0 and is_first_probe else ""
+            ax.plot([px, tx], [plot_py, plot_ty], '-', linewidth=linewidth, color=link_color, alpha=alpha, label=label)
+
+# --- ШАГ 2: РАСШИРЯЕМ ОБРАБОТЧИК СОБЫТИЙ ---
 
 def on_key_press(event):
     """Новый, чистый обработчик событий, который просто вызывает методы Оркестратора."""
-    if not orchestrator:
-        return
+    if not orchestrator: return
         
     if event.key == ' ':
         orchestrator.toggle_pause()
+    elif event.key == 'm':
+        orchestrator.request_mi_analysis()
+    elif event.key == 'u': # 's' занята matplotlib, используем 'u' для stability
+        orchestrator.set_view_mode('stability')
+    elif event.key == 'g':
+        orchestrator.request_structural_links()
+    elif event.key == 'w':
+        orchestrator.toggle_web_overlay()
+    # elif event.key == 't':
+    #     orchestrator.clear_analysis_caches()
+
+# Глобальная переменная для доступа из обработчика событий
+orchestrator = None
 
 # --- ОСНОВНОЙ КОД ---
 if __name__ == "__main__":
     
     # 1. Создаем конфигурацию
-    config = SimulationConfig(grid_size=64) # Используем значения по умолчанию
+    config = SimulationConfig(grid_size=64, mi_history_depth=128) # Увеличим размер для наглядности
 
     # 2. Создаем и "внедряем" зависимости (сервисы)
     sim_service = LocalPythonSimulationService()
@@ -31,72 +59,92 @@ if __name__ == "__main__":
 
     # 3. Запускаем симуляцию
     orchestrator.setup_simulation(config)
-    orchestrator.toggle_pause() # Сразу снимаем с паузы для старта
+    orchestrator.toggle_pause(False) # Сразу снимаем с паузы для старта
 
-    # 4. Настраиваем визуализацию (код из старого файла)
+    # 4. Настраиваем визуализацию
     fig, (ax_state, ax_stability) = plt.subplots(1, 2, figsize=(20, 10))
     fig.canvas.mpl_connect('key_press_event', on_key_press)
     plt.ion()
     plt.show()
 
-    # 5. Главный цикл, управляемый Оркестратором
+    # --- ШАГ 3: ПОЛНОСТЬЮ ПЕРЕРАБАТЫВАЕМ ГЛАВНЫЙ ЦИКЛ ---
+    last_payload = None
     while True:
         try:
-            # Получаем от оркестратора все данные, нужные для отрисовки
-            payload = orchestrator.run_single_step()
-            
+            if not orchestrator.is_paused:
+                payload = orchestrator.run_single_step()
             if payload:
+                last_payload = payload
+            
+            if last_payload:
+                # Очищаем оси в любом случае, чтобы подготовиться к новой отрисовке
                 ax_state.clear()
                 ax_stability.clear()
 
-                title = f"Iter: {payload['iteration']}"
-                if payload['metrics']:
-                    title += f" | Density: {payload['metrics'].get('density', 0):.2%}"
-                if payload['is_paused']:
+                # --- Весь ваш код отрисовки теперь здесь, и он использует last_payload ---
+                title = f"Iter: {last_payload['iteration']}"
+                if last_payload['metrics']:
+                    title += f" | Density: {last_payload['metrics'].get('density', 0):.2%}"
+                # Важно: используем состояние паузы из оркестратора, а не из payload,
+                # так как payload мог быть сгенерирован на предыдущем шаге
+                if orchestrator.is_paused:
                     title += " [PAUSED]"
 
                 ax_state.set_title(title)
-                ax_state.imshow(payload['state'], cmap='gray_r', vmin=0, vmax=1, interpolation='none')
+                ax_state.imshow(last_payload['state'], cmap='gray_r', vmin=0, vmax=1, interpolation='none')
                 
-                current_state = payload['state']
+                # Отрисовка правой панели...
+                view_mode = last_payload['view_mode']
                 
-                stability_map = payload['stability_map']
-                
-                # Важно! Получаем порог из конфига, который хранится в оркестраторе
-                stability_threshold = orchestrator.config.stability_threshold 
-                
-                # 2. Создаем "холст" для цветного отображения
-                color_map_display = np.zeros((config.grid_size, config.grid_size, 3), dtype=np.float32)
-                
-                # 3. Находим маски для разных типов клеток, как в старом коде
-                alive_mask = (current_state == 1)
-                
-                # Синие клетки = живые И со стабильностью <= порога
-                static_alive_mask = alive_mask & (stability_map <= stability_threshold)
-                
-                # "Горячие" клетки = живые И со стабильностью > порога
-                active_alive_mask = alive_mask & (stability_map > stability_threshold)
+                if view_mode == 'stability':
+                    ax_stability.set_title("Stability Map (Blue=Static, Red/Yellow=Active)")
+                    color_map_display = np.zeros((config.grid_size, config.grid_size, 3), dtype=np.float32)
+                    alive_mask = (last_payload['state'] == 1)
+                    stability_map = last_payload['stability_map']
+                    stability_threshold = orchestrator.config.stability_threshold
+                    static_alive_mask = alive_mask & (stability_map <= stability_threshold)
+                    active_alive_mask = alive_mask & (stability_map > stability_threshold)
+                    color_map_display[static_alive_mask] = [0, 0, 1]
+                    
+                    if np.any(active_alive_mask):
+                        hot_cmap = plt.get_cmap('hot')
+                        active_temps = stability_map[active_alive_mask]
+                        max_temp = np.max(active_temps) if active_temps.size > 0 else 1.0
+                        if max_temp == 0: max_temp = 1.0
+                        normalized_temp = active_temps / max_temp
+                        colors = hot_cmap(normalized_temp)[:, :3]
+                        color_map_display[active_alive_mask] = colors
+                    ax_stability.imshow(color_map_display, interpolation='none')
 
-                # 4. Раскрашиваем холст
-                color_map_display[static_alive_mask] = [0, 0, 1]  # Синий цвет
+                elif view_mode == 'mi':
+                    page_num = orchestrator.mi_probe_page - 1 if orchestrator.mi_probe_page > 1 else orchestrator.config.mi_max_pages
+                    ax_stability.set_title(f"Mutual Information Links (Page {page_num})")
+                    if last_payload['mi_links']:
+                        probe_color = plt.cm.spring(page_num / orchestrator.config.mi_max_pages)
+                        link_color = plt.cm.cool(page_num / orchestrator.config.mi_max_pages)
+                        draw_links(ax_stability, last_payload['mi_links'], config.grid_size, probe_color, link_color, f'MI Page {page_num}')
 
-                # Раскрашиваем "горячие" клетки (код из старого файла)
-                if np.any(active_alive_mask):
-                    hot_cmap = plt.get_cmap('hot')
-                    active_temps = stability_map[active_alive_mask]
-                    max_temp = np.max(active_temps) if active_temps.size > 0 else 1.0
-                    if max_temp == 0: max_temp = 1.0
-                    normalized_temp = active_temps / max_temp
-                    colors = hot_cmap(normalized_temp)[:, :3]
-                    color_map_display[active_alive_mask] = colors
-                
-                # 5. Отображаем результат
-                ax_stability.imshow(color_map_display, interpolation='none')
-                # --- КОНЕЦ ИСПРАВЛЕННОЙ ЛОГИКИ ---
+                elif view_mode == 'structural':
+                    page_num = orchestrator.mi_probe_page -1 if orchestrator.mi_probe_page > 1 else orchestrator.config.mi_max_pages
+                    ax_stability.set_title(f"Structural Links (for MI Page {page_num})")
+                    if payload['structural_links']:
+                         probe_color = plt.cm.spring(page_num / orchestrator.config.mi_max_pages)
+                         draw_links(ax_stability, payload['structural_links'], config.grid_size, probe_color, 'lime', f'Struct. Page {page_num}')
+
+                # --- Отрисовка оверлея (поверх обеих панелей) ---
+                if last_payload.get('show_web_overlay') and last_payload.get('non_local_web_links'):
+                    draw_links(ax_state, last_payload['non_local_web_links'], config.grid_size, 'orange', 'orange', '', probe_label="", linewidth=0.5, alpha=0.4)
+                    draw_links(ax_stability, last_payload['non_local_web_links'], config.grid_size, 'orange', 'orange', '', probe_label="", linewidth=0.5, alpha=0.4)
+
+                # Установка одинаковых пределов для осей
+                ax_state.set_xlim(-0.5, config.grid_size - 0.5)
+                ax_state.set_ylim(-0.5, config.grid_size - 0.5)
+                ax_stability.set_xlim(-0.5, config.grid_size - 0.5)
+                ax_stability.set_ylim(-0.5, config.grid_size - 0.5)
 
                 fig.canvas.draw_idle()
             
-            plt.pause(0.001) # Пауза для отзывчивости GUI
+            plt.pause(0.001)
 
         except (KeyboardInterrupt, SystemExit):
             print("\nSimulation stopped.")

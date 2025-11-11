@@ -23,6 +23,9 @@ class AnalyticsEngine:
     # --- Приватные методы для вычисления каждой метрики ---
     
     def _calculate_density(self, state_1d: np.ndarray) -> float:
+        if self._total_cells == 0:
+            return 0.0
+        
         return np.sum(state_1d) / self._total_cells
 
     def _calculate_delta(self, state_1d: np.ndarray, prev_state_1d: np.ndarray) -> float:

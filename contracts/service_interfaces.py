@@ -28,15 +28,26 @@ class IAnalysisService(ABC):
     def calculate_metrics(self, current_state_1d: np.ndarray, prev_state_1d: np.ndarray, iteration: int) -> dict:
         """Рассчитывает метрики для текущего шага."""
         pass
+
+    @abstractmethod
+    def update_stability_map(self, current_map: np.ndarray, current_state: np.ndarray, prev_state: np.ndarray) -> np.ndarray:
+        """Обновляет карту стабильности."""
+        pass
     
     @abstractmethod
     def update_history(self, state_1d: np.ndarray):
         """Добавляет состояние в буфер истории для MI-анализа."""
         pass
 
+    @property
     @abstractmethod
-    def update_stability_map(self, current_map: np.ndarray, current_state: np.ndarray, prev_state: np.ndarray) -> np.ndarray:
-        """Обновляет карту стабильности."""
+    def is_mi_ready(self) -> bool:
+        """Проверяет, готов ли сервис к MI-анализу (например, заполнен ли буфер истории)."""
+        pass
+
+    @abstractmethod
+    def run_mi_analysis_for_probes(self, stability_map: np.ndarray, probe_indices: list[int]) -> dict:
+        """Выполняет MI-анализ для заданного списка зондов."""
         pass
 
 # Можно сразу добавить и третий интерфейс для полноты картины

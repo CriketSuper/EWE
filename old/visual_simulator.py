@@ -1,12 +1,12 @@
 import numpy as np
 import matplotlib.pyplot as plt
 from numba.typed import List
-import zlib
 import time
 
-from universe_gen import generate_universe
-from simulator_core import simulation_step, AnalyticsEngine 
-from deep_analysis import MutualInformationAnalyzer
+from core_engine.src.universe_gen import generate_universe
+from app.services.analysis_service import AnalyticsEngine
+from core_engine.src.simulation_step import simulation_step
+from app.services.analysis_service import MutualInformationAnalyzer
 
 def calculate_structural_links(probe_indices, web_topology):
     """Строит карту физических связей для заданных зондов."""

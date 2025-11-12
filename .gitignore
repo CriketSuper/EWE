@@ -209,4 +209,4 @@ __marimo__/
 # Project files
 metrics_logs/
 universe_cache/
-results/
+results/*

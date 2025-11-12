@@ -1,15 +1,14 @@
 import numpy as np
+import collections
 from numba import jit
 from tqdm import tqdm
-import collections
 
+# TODO: insert this to MI class
 # jit-скомпилированная функция для ускорения "сырых" вычислений
 @jit(nopython=True)
 def calculate_mi_for_pair(series_a, series_b):
     """
     Быстро вычисляет mutual_info_score для двух временных рядов.
-    Numba не умеет работать со scikit-learn напрямую, поэтому мы выносим
-    математику в эту вспомогательную функцию.
     """
     
     # 1. Считаем совместную гистограмму (сколько раз встречались пары 00, 01, 10, 11)

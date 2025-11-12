@@ -10,8 +10,9 @@ from tqdm import tqdm
 import itertools
 import os
 
-from universe_gen import generate_universe
-from simulator_core import simulation_step, AnalyticsEngine
+from core_engine.src.universe_gen import generate_universe
+from app.services.analysis_service import AnalyticsEngine
+from core_engine.src.simulation_step import simulation_step
 
 def prepare_universes(experiments: list, cache_dir: str) -> list:
     """

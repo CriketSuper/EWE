@@ -7,9 +7,9 @@ import matplotlib.pyplot as plt
 from numba.typed import List
 
 # Импортируем все модули
-from universe_gen import generate_universe
-from simulator_core import simulation_step
-from deep_analysis import MutualInformationAnalyzer
+from core_engine.src.universe_gen import generate_universe
+from core_engine.src.simulation_step import simulation_step
+from app.services.analysis_service import MutualInformationAnalyzer
 
 def calculate_average_mi(links: dict) -> float:
     """Вспомогательная функция для вычисления среднего MI по результатам анализа."""

@@ -9,3 +9,6 @@ tqdm
 scipy
 maturin
 black
+loguru
+pytest
+pydantic

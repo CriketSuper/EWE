@@ -7,7 +7,6 @@ from app.analysis_tools.engine import AnalyticsEngine
 class LocalPythonAnalysisService(IAnalysisService):
     """
     Python-реализация сервиса аналитики.
-    Инкапсулирует существующие классы анализаторов.
     """
     def __init__(self):
         self.analytics_engine = None

@@ -8,7 +8,7 @@ openpyxl
 tqdm
 scipy
 maturin
-black
+ruff
 loguru
 pytest
 pydantic

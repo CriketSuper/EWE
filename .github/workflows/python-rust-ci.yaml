@@ -49,8 +49,11 @@ jobs:
       run: cargo fmt -- --check
 
     # 6. Build rust-library and install it to python
-    - name: Build and install Rust extension
-      run: maturin develop
+    - name: Build Rust extension into a wheel
+      run: maturin build --release 
+
+    - name: Install the built wheel
+      run: pip install target/wheels/*.whl
 
     # 7. Testing
     - name: Run tests with pytest

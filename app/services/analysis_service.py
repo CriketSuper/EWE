@@ -10,13 +10,13 @@ class LocalPythonAnalysisService(IAnalysisService):
     Python-реализация сервиса аналитики.
     """
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.analytics_engine = None
         self.mi_analyzer = None
         self.stability_params = {}
         self.information_links_cache = {}
 
-    def reset_for_new_run(self, history_depth, grid_size, stability_params):
+    def reset_for_new_run(self, history_depth: int, grid_size: int, stability_params: dict) -> None:
         # Этот метод вызывается Оркестратором перед каждым запуском
         self.analytics_engine = AnalyticsEngine(metrics_to_calculate=["density", "delta"])  # Упростим для примера
         self.mi_analyzer = MutualInformationAnalyzer(grid_size=grid_size, history_depth=history_depth)
@@ -24,13 +24,13 @@ class LocalPythonAnalysisService(IAnalysisService):
         self.information_links_cache.clear()
         print("AnalysisService: Reset and ready for a new run.")
 
-    def calculate_metrics(self, current_state_1d, prev_state_1d, iteration):
+    def calculate_metrics(self, current_state_1d: np.ndarray, prev_state_1d: np.ndarray, iteration: int) -> dict:
         return self.analytics_engine.step(current_state_1d, prev_state_1d, iteration)
 
-    def update_history(self, state_1d):
+    def update_history(self, state_1d: np.ndarray) -> None:
         self.mi_analyzer.update_history(state_1d)
 
-    def update_stability_map(self, current_map, current_state, prev_state):
+    def update_stability_map(self, current_map: np.ndarray, current_state: np.ndarray, prev_state: np.ndarray) -> np.ndarray:
         if prev_state is None:
             return current_map
 
@@ -66,7 +66,7 @@ class LocalPythonAnalysisService(IAnalysisService):
         self.information_links_cache[cache_key] = page_links
         return page_links
 
-    def clear_caches(self):
+    def clear_caches(self) -> None:
         self.information_links_cache.clear()
         if self.mi_analyzer:
             self.mi_analyzer.history.clear()

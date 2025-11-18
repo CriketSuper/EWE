@@ -8,7 +8,7 @@ from tqdm import tqdm
 # TODO: insert this to MI class
 # jit-скомпилированная функция для ускорения "сырых" вычислений
 @jit(nopython=True)
-def calculate_mi_for_pair(series_a, series_b):
+def calculate_mi_for_pair(series_a: np.ndarray, series_b: np.ndarray) -> float:
     """
     Быстро вычисляет mutual_info_score для двух временных рядов.
     """
@@ -41,7 +41,7 @@ class MutualInformationAnalyzer:
     Анализирует временные ряды состояний для поиска нелокальных информационных связей.
     """
 
-    def __init__(self, grid_size: int, history_depth: int = 1024):
+    def __init__(self, grid_size: int, history_depth: int = 1024) -> None:
         """
         :param grid_size: Размер сетки.
         :param history_depth: Сколько последних итераций хранить в памяти.
@@ -54,7 +54,7 @@ class MutualInformationAnalyzer:
         self.history = collections.deque(maxlen=history_depth)
         self.is_buffer_full = False
 
-    def update_history(self, state_1d: np.ndarray):
+    def update_history(self, state_1d: np.ndarray) -> None:
         """Вызывается на каждой итерации для добавления нового состояния в историю."""
 
         self.history.append(state_1d.copy())

@@ -84,7 +84,7 @@ settings = AppSettings()
 # Функции setup_logging и т.д. остаются без изменений — они используют settings как есть.
 
 
-def setup_logging():
+def setup_logging() -> None:
     """Call this function at the start of the app. Configures Loguru."""
     settings.paths.LOG_DIR.mkdir(exist_ok=True)
 
@@ -106,7 +106,7 @@ def setup_logging():
     logger.info(f"Logging configured for {settings.info.APP_NAME} v{settings.info.APP_VERSION}")
 
 
-def setup_logging_for_gui(gui_sink):
+def setup_logging_for_gui(gui_sink: any) -> None: # gui_sink: QPlainTextEditSink
     """GUI handler for logger"""
     logger.add(gui_sink, level="INFO", format="<level>{level: <8}</level> | <level>{message}</level>", colorize=False)
 

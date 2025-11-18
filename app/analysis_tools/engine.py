@@ -10,7 +10,7 @@ class AnalyticsEngine:
     Класс для сбора, хранения и анализа метрик симуляции.
     """
 
-    def __init__(self, metrics_to_calculate: list[str]):
+    def __init__(self, metrics_to_calculate: list[str]) -> None:
         """
         Инициализирует движок с заданным списком метрик для отслеживания.
         Пример: ['density', 'delta', 'compression', 'shannon_entropy']
@@ -20,7 +20,7 @@ class AnalyticsEngine:
         self._total_cells = -1  # Будет инициализирован при первом вызове
         self._grid_shape = None
 
-        print(f"AnalyticsEngine initialized with metrics: {sorted(list(self.active_metrics))}")
+        print(f"AnalyticsEngine initialized with metrics: {sorted(self.active_metrics)}")
 
     # --- Приватные методы для вычисления каждой метрики ---
 
@@ -81,7 +81,7 @@ class AnalyticsEngine:
 
     # --- Публичные методы для управления процессом ---
 
-    def step(self, state_1d: np.ndarray, prev_state_1d: np.ndarray, iteration: int):
+    def step(self, state_1d: np.ndarray, prev_state_1d: np.ndarray, iteration: int) -> dict[str, int]:
         """
         Вычисляет и записывает в лог все активные метрики для текущего шага.
         """
@@ -134,7 +134,7 @@ class AnalyticsEngine:
         averages = df.drop(columns=["iteration"]).mean().to_dict()
         return averages
 
-    def save_log_to_csv(self, filepath: str):
+    def save_log_to_csv(self, filepath: str) -> None:
         """
         Сохраняет полный лог метрик в CSV файл.
         """

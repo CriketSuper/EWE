@@ -13,7 +13,7 @@ class SimulationOrchestrator:
     Управляет жизненным циклом ОДНОЙ сессии симуляции.
     """
 
-    def __init__(self, sim_service: ISimulationService, analysis_service: IAnalysisService):
+    def __init__(self, sim_service: ISimulationService, analysis_service: IAnalysisService) -> None:
         """
         Инициализируется сервисами-исполнителями.
         """
@@ -39,7 +39,7 @@ class SimulationOrchestrator:
         self.structural_links_cache = {}  # <--- НОВОЕ СОСТОЯНИЕ
         self.current_structural_links = None  # <--- НОВОЕ СОСТОЯНИЕ
 
-    def setup_simulation(self, config: SimulationConfig):
+    def setup_simulation(self, config: SimulationConfig) -> None:
         """
         Настраивает и инициализирует новый мир для симуляции.
         """
@@ -121,7 +121,7 @@ class SimulationOrchestrator:
 
         return payload
 
-    def toggle_pause(self, state: Optional[bool] = None):
+    def toggle_pause(self, state: Optional[bool] = None) -> None:
         """Теперь может принимать состояние (True=пауза, False=плей)."""
         if state is not None:
             self.is_paused = state
@@ -129,24 +129,23 @@ class SimulationOrchestrator:
             self.is_paused = not self.is_paused
         print(f"Orchestrator: Simulation {'PAUSED' if self.is_paused else 'RUNNING'}")
 
-    def flip_cell(self, x: int, y: int):
-        # Теперь используем getter и мутируем через сервис (для простоты оставил view, но в будущем перенеси в сервис)
+    def flip_cell(self, x: int, y: int) -> None:
         current_view = self.sim_service.get_current_state_view()
         if current_view is not None:
             current_view[y, x] = 1 - current_view[y, x]
             print(f"Orchestrator: Flipped cell at ({x}, {y})")
 
-    def set_view_mode(self, mode: str):
+    def set_view_mode(self, mode: str) -> None:
         self.current_view_mode = mode
         # TODO: change it to logger
         print(f"Orchestrator: View mode set to '{mode}'")
 
-    def toggle_web_overlay(self):
+    def toggle_web_overlay(self) -> None:
         self.show_web_overlay = not self.show_web_overlay
         # TODO: change it to logger
         print(f"Orchestrator: Web overlay {'ON' if self.show_web_overlay else 'OFF'}")
 
-    def request_mi_analysis(self):
+    def request_mi_analysis(self) -> None:
         """
         Метод-команда для запуска MI-анализа.
         Теперь он просто делегирует вычисление сервису.
@@ -176,7 +175,7 @@ class SimulationOrchestrator:
 
         self.mi_probe_page += 1
 
-    def request_structural_links(self):
+    def request_structural_links(self) -> None:
         self.set_view_mode("structural")
         if not self.current_mi_page_links:
             print("Orchestrator: Run MI analysis ('m') first to select probes.")

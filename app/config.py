@@ -106,7 +106,7 @@ def setup_logging() -> None:
     logger.info(f"Logging configured for {settings.info.APP_NAME} v{settings.info.APP_VERSION}")
 
 
-def setup_logging_for_gui(gui_sink: any) -> None: # gui_sink: QPlainTextEditSink
+def setup_logging_for_gui(gui_sink: any) -> None:  # gui_sink: QPlainTextEditSink
     """GUI handler for logger"""
     logger.add(gui_sink, level="INFO", format="<level>{level: <8}</level> | <level>{message}</level>", colorize=False)
 

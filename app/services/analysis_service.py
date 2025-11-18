@@ -30,7 +30,9 @@ class LocalPythonAnalysisService(IAnalysisService):
     def update_history(self, state_1d: np.ndarray) -> None:
         self.mi_analyzer.update_history(state_1d)
 
-    def update_stability_map(self, current_map: np.ndarray, current_state: np.ndarray, prev_state: np.ndarray) -> np.ndarray:
+    def update_stability_map(
+        self, current_map: np.ndarray, current_state: np.ndarray, prev_state: np.ndarray
+    ) -> np.ndarray:
         if prev_state is None:
             return current_map
 

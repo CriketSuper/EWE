@@ -1,0 +1,76 @@
+[build-system]
+requires = ["maturin>=0.14,<1.0"] 
+build-backend = "maturin"
+
+[project]
+name = "emergent_worlds_engine"
+version = "0.1.0-alpha"
+description = "A research platform for studying emergent phenomena and spontaneous computation in non-local cellular automata."
+authors = [
+    { name = "Criket", email = "email@email.com" },
+    # Other People
+]
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.13.5"
+
+[project.urls]
+Homepage = "https://github.com/your-username/emergent-worlds-engine" # TODO: Заменить
+Repository = "https://github.com/your-username/emergent-worlds-engine" # TODO: Заменить
+
+[tool.maturin]
+features = ["pyo3/extension-module"]
+module-name = "core_engine" 
+manifest-path = "core_engine/Cargo.toml"
+
+
+[tool.ruff]
+line-length = 119
+
+exclude = [
+    ".bzr",
+    ".direnv",
+    ".eggs",
+    ".git",
+    ".hg",
+    ".mypy_cache",
+    ".nox",
+    ".pants.d",
+    ".ruff_cache",
+    ".svn",
+    ".tox",
+    ".venv",
+    "__pypackages__",
+    "_build",
+    "buck-out",
+    "build",
+    "dist",
+    "node_modules",
+    "venv",
+    # old files
+    "old",
+    "main.py",
+    "batch_simulator.py",
+    "long_run_analyzer.py"
+]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "C4", "SIM", "ANN"]
+
+ignore = ["F401", "E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "contracts", "core_engine"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+docstring-code-format = true
+
+[tool.pytest.ini_options]
+minversion = "9.0"
+testpaths = [
+    "tests",
+]
+
+addopts = "-ra -q"

@@ -50,10 +50,10 @@ jobs:
 
     # 6. Build rust-library and install it to python
     - name: Build Rust extension into a wheel
-      run: maturin build --release 
+      run: maturin build --release -o dist
 
     - name: Install the built wheel
-      run: pip install target/wheels/*.whl
+      run: pip install dist/*.whl
 
     # 7. Testing
     - name: Run tests with pytest

@@ -1,0 +1,20 @@
+QTreeWidget {
+    background-color: #252526;
+    border: none;
+    font-size: 13px;
+}
+
+QTreeWidget::item {
+    padding: 5px;
+    color: #cccccc;
+}
+
+QTreeWidget::item:hover {
+    background-color: #2a2d2e;
+}
+
+QTreeWidget::item:selected {
+    background-color: #37373d;
+    color: white;
+    border-left: 2px solid #007acc;
+}

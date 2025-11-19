@@ -1,64 +1,24 @@
 import sys
+from pathlib import Path
 from PyQt6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, 
                              QHBoxLayout, QPushButton, QLabel, QTreeWidget, 
                              QTreeWidgetItem, QTextEdit, QSplitter, QFrame, 
                              QComboBox, QHeaderView)
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFont, QColor, QPalette
+from src.local_config import Config # <-- Тут заменить на общий конфиг (если таков имеется)
+
+cfg = Config()
 
 class ModernDarkWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("SGM IDE - Dark Mode")
+        self.theme_path = f'app/frontend/src/styles/{cfg.BASE_THEME}'
+        self.setWindowTitle("EW Engine")
         self.resize(1400, 850)
 
         # --- ГЛОБАЛЬНЫЕ СТИЛИ (QSS) ---
-        # Стиль в духе VS Code / Modern Dark IDE
-        self.setStyleSheet("""
-            QMainWindow {
-                background-color: #1e1e1e;
-                color: #cccccc;
-                font-family: "Segoe UI", "Arial", sans-serif;
-                font-size: 13px;
-            }
-            QWidget {
-                background-color: #1e1e1e;
-                color: #cccccc;
-                border: none;
-            }
-            QSplitter::handle {
-                background-color: #3e3e42;
-                width: 1px; 
-            }
-            QSplitter::handle:hover {
-                background-color: #007acc; 
-                width: 2px;
-            }
-            /* Scrollbar styling */
-            QScrollBar:vertical {
-                border: none;
-                background: #1e1e1e;
-                width: 10px;
-                margin: 0px;
-            }
-            QScrollBar::handle:vertical {
-                background: #424242;
-                min-height: 20px;
-                border-radius: 5px;
-            }
-            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
-                height: 0px;
-            }
-            
-            /* Menubar */
-            QMenuBar {
-                background-color: #333333;
-                color: #cccccc;
-            }
-            QMenuBar::item:selected {
-                background-color: #505050;
-            }
-        """)
+        self.setStyleSheet(open(Path(f'{self.theme_path}/global_styles.qss')).read())
 
         # Центральный виджет
         central_widget = QWidget()
@@ -80,7 +40,7 @@ class ModernDarkWindow(QMainWindow):
         # Контейнер для левой части (Стрип с кнопками + Дерево)
         left_container = QWidget()
         # Красим фон левой панели чуть светлее основного фона
-        left_container.setStyleSheet("background-color: #252526;") 
+        left_container.setStyleSheet(open(Path(f'{self.theme_path}/left_container.qss')).read()) 
         left_layout = QHBoxLayout(left_container)
         left_layout.setContentsMargins(0, 0, 0, 0)
         left_layout.setSpacing(0)
@@ -101,7 +61,7 @@ class ModernDarkWindow(QMainWindow):
         # Главное окно визуализации
         view_area = QLabel("Main View / Visual Editor")
         view_area.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        view_area.setStyleSheet("font-size: 20px; color: #555;")
+        view_area.setStyleSheet(open(Path(f'{self.theme_path}/view_area.qss')).read())
         # Добавим рамку для визуального отделения
         view_container = QWidget()
         view_layout = QVBoxLayout(view_container)
@@ -119,7 +79,7 @@ class ModernDarkWindow(QMainWindow):
         # --- ПРАВАЯ ПАНЕЛЬ (Свойства) ---
         right_panel = QLabel("Inspector / Properties")
         right_panel.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        right_panel.setStyleSheet("background-color: #252526; border-left: 1px solid #3e3e42;")
+        right_panel.setStyleSheet(open(Path(f'{self.theme_path}/right_panel.qss')).read())
         h_splitter.addWidget(right_panel)
 
         # Пропорции всего окна
@@ -130,12 +90,12 @@ class ModernDarkWindow(QMainWindow):
         # --- СТАТУС БАР (Внизу) ---
         # Реализуем через стандартный StatusBar PyQt
         self.statusBar().showMessage("Ready")
-        self.statusBar().setStyleSheet("background-color: #007acc; color: white;")
+        self.statusBar().setStyleSheet(open(Path(f'{self.theme_path}/status_bar.qss')).read())
 
 
     def create_menu_bar(self):
         menu = self.menuBar()
-        file_menu = menu.addMenu("SGM")
+        file_menu = menu.addMenu("EWE")
         menu.addMenu("File")
         menu.addMenu("Edit")
         menu.addMenu("View")
@@ -144,7 +104,7 @@ class ModernDarkWindow(QMainWindow):
     def create_top_toolbar(self, parent_layout):
         toolbar_frame = QFrame()
         toolbar_frame.setFixedHeight(45)
-        toolbar_frame.setStyleSheet("background-color: #2d2d2d; border-bottom: 1px solid #3e3e42;")
+        toolbar_frame.setStyleSheet(open(Path(f'{self.theme_path}/toolbar_frame.qss')).read())
         
         toolbar_layout = QHBoxLayout(toolbar_frame)
         toolbar_layout.setContentsMargins(10, 0, 10, 0)
@@ -193,29 +153,14 @@ class ModernDarkWindow(QMainWindow):
         # Правая часть тулбара
         mode_combo = QComboBox()
         mode_combo.addItems(["Mode: Debug", "Mode: Release"])
-        mode_combo.setStyleSheet("""
-            QComboBox {
-                background-color: #3c3f41;
-                border: 1px solid #555;
-                padding: 4px;
-                min-width: 100px;
-            }
-            QComboBox::drop-down { border: none; }
-        """)
+        mode_combo.setStyleSheet(open(Path(f'{self.theme_path}/mode_combo.qss')).read())
         toolbar_layout.addWidget(mode_combo)
 
         # Мелкие кнопки S / M
         for txt in ["S", "M"]:
             btn = QPushButton(txt)
             btn.setFixedSize(30, 30)
-            btn.setStyleSheet("""
-                QPushButton {
-                    background-color: #3c3f41;
-                    border: 1px solid #555;
-                    border-radius: 4px;
-                }
-                QPushButton:hover { background-color: #505050; }
-            """)
+            btn.setStyleSheet(open(Path(f'{self.theme_path}/little_btns.qss')).read())
             toolbar_layout.addWidget(btn)
 
         parent_layout.addWidget(toolbar_frame)
@@ -224,7 +169,7 @@ class ModernDarkWindow(QMainWindow):
         """Узкая левая панель (L, S, G...)"""
         strip = QFrame()
         strip.setFixedWidth(50)
-        strip.setStyleSheet("background-color: #333333; border-right: 1px solid #252526;")
+        strip.setStyleSheet(open(Path(f'{self.theme_path}/strip.qss')).read())
         
         layout = QVBoxLayout(strip)
         layout.setContentsMargins(5, 10, 5, 10)
@@ -235,23 +180,7 @@ class ModernDarkWindow(QMainWindow):
         for txt in top_buttons:
             btn = QPushButton(txt)
             btn.setFixedSize(40, 40)
-            # Стиль кнопок, похожий на иконки в VS Code
-            btn.setStyleSheet("""
-                QPushButton {
-                    background-color: transparent;
-                    color: #858585;
-                    font-size: 14px;
-                    font-weight: bold;
-                    border-left: 2px solid transparent;
-                }
-                QPushButton:hover {
-                    color: white;
-                }
-                QPushButton:checked {
-                    color: white;
-                    border-left: 2px solid #007acc; /* Акцент слева */
-                }
-            """)
+            btn.setStyleSheet(open(Path(f'{self.theme_path}/top_btns.qss')).read())
             btn.setCheckable(True)
             if txt == "L": btn.setChecked(True)
             layout.addWidget(btn)
@@ -262,7 +191,7 @@ class ModernDarkWindow(QMainWindow):
         # Сделаем их просто текстом или кнопками внизу
         bottom_label = QLabel("PRJ")
         bottom_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        bottom_label.setStyleSheet("color: #555; font-size: 10px;")
+        bottom_label.setStyleSheet(open(Path(f'{self.theme_path}/bottom_label.qss')).read())
         layout.addWidget(bottom_label)
 
         return strip
@@ -272,25 +201,7 @@ class ModernDarkWindow(QMainWindow):
         tree.setHeaderHidden(True) # Скрываем заголовок колонок
         
         # Стиль дерева
-        tree.setStyleSheet("""
-            QTreeWidget {
-                background-color: #252526;
-                border: none;
-                font-size: 13px;
-            }
-            QTreeWidget::item {
-                padding: 5px;
-                color: #cccccc;
-            }
-            QTreeWidget::item:hover {
-                background-color: #2a2d2e;
-            }
-            QTreeWidget::item:selected {
-                background-color: #37373d;
-                color: white;
-                border-left: 2px solid #007acc;
-            }
-        """)
+        tree.setStyleSheet(open(Path(f'{self.theme_path}/tree.qss')).read())
 
         # Данные
         root = QTreeWidgetItem(tree, ["CURRENT PROJECT"])
@@ -336,28 +247,13 @@ class ModernDarkWindow(QMainWindow):
         # Заголовок терминала
         header = QLabel("  TERMINAL / DEBUG CONSOLE")
         header.setFixedHeight(25)
-        header.setStyleSheet("""
-            background-color: #252526; 
-            color: #cccccc; 
-            font-size: 11px; 
-            font-weight: bold;
-            border-top: 1px solid #3e3e42;
-        """)
+        header.setStyleSheet(open(Path(f'{self.theme_path}/header.qss')).read())
         
         # Само поле терминала
         console = QTextEdit()
         console.setPlaceholderText("Waiting for commands...")
-        console.setStyleSheet("""
-            QTextEdit {
-                background-color: #1e1e1e;
-                color: #dcdcdc;
-                font-family: "Consolas", "Courier New", monospace;
-                font-size: 12px;
-                border: none;
-                border-top: 1px solid #3e3e42;
-            }
-        """)
-        console.setText(">>> System initialized.\n>>> Loading plugins...\n>>> Ready.")
+        console.setStyleSheet(open(Path(f'{self.theme_path}/console.qss')).read())
+        console.setText(">>> Ready.")
         
         layout.addWidget(header)
         layout.addWidget(console)

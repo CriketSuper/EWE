@@ -2,7 +2,7 @@ from abc import ABC, abstractmethod
 
 import numpy as np
 
-from .data_models import RenderPayload, SimulationConfig, Universe
+from .data_models import AnalysisConfig, RenderPayload, SimulationConfig, StepResult, Universe
 
 
 class ISimulationService(ABC):
@@ -14,7 +14,7 @@ class ISimulationService(ABC):
         pass
 
     @abstractmethod
-    def run_step(self, rules: dict) -> tuple[np.ndarray, np.ndarray]:
+    def run_step(self, rules: dict) -> StepResult:
         """Выполняет один шаг симуляции и возвращает (prev_state_1d, current_state_1d)."""
         pass
 
@@ -33,8 +33,11 @@ class IAnalysisService(ABC):
     """Интерфейс для сервиса, отвечающего за извлечение смысла из данных."""
 
     @abstractmethod
-    def reset_for_new_run(self, history_depth: int, grid_size: int, stability_params: dict) -> None:
-        """Сбрасывает состояние анализатора для нового запуска."""
+    def reset_for_new_run(self, config: AnalysisConfig, grid_size: int) -> None:
+        """
+        Сбрасывает состояние анализатора для нового запуска.
+        Принимает полный конфиг анализа и размер сетки.
+        """
         pass
 
     @abstractmethod
@@ -61,14 +64,7 @@ class IAnalysisService(ABC):
         pass
 
     @abstractmethod
-    def run_mi_analysis_for_probes(self, stability_map: np.ndarray, probe_indices: list[int]) -> dict:
-        """Выполняет MI-анализ для заданного списка зондов."""
-        pass
-
-    @abstractmethod
-    def run_mi_analysis_for_page(
-        self, stability_map: np.ndarray, page_num: int, probes_per_page: int, max_pages: int
-    ) -> dict:
+    def run_mi_analysis_for_page(self, stability_map: np.ndarray, page_num: int) -> dict:
         """
         Выбирает наиболее активные зонды для указанной страницы и выполняет для них MI-анализ.
         """

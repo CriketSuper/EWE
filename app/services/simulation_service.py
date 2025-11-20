@@ -1,7 +1,7 @@
 import numpy as np
 from numba.typed import List
 
-from contracts.data_models import SimulationConfig, Universe
+from contracts.data_models import SimulationConfig, StepResult, Universe
 from contracts.service_interfaces import ISimulationService
 from core_engine.src.simulation_step import simulation_step
 from core_engine.src.universe_gen import generate_universe
@@ -82,7 +82,7 @@ class LocalPythonSimulationService(ISimulationService):
         self.current_buffer = write_buffer
         self.iteration += 1
 
-        return self.prev_buffer, self.current_buffer
+        return StepResult(next_state=write_buffer, prev_state=read_buffer, iteration=self.iteration)
 
     def get_current_state_1d(self) -> np.ndarray:
         """Getter для текущего состояния в 1D."""

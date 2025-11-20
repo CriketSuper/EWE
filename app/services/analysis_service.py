@@ -2,6 +2,7 @@ import numpy as np
 
 from app.analysis_tools.engine import AnalyticsEngine
 from app.analysis_tools.mi_analyzer import MutualInformationAnalyzer
+from contracts.data_models import AnalysisConfig
 from contracts.service_interfaces import IAnalysisService
 
 
@@ -13,14 +14,19 @@ class LocalPythonAnalysisService(IAnalysisService):
     def __init__(self) -> None:
         self.analytics_engine = None
         self.mi_analyzer = None
+        self.config = None
         self.stability_params = {}
         self.information_links_cache = {}
 
-    def reset_for_new_run(self, history_depth: int, grid_size: int, stability_params: dict) -> None:
-        # Этот метод вызывается Оркестратором перед каждым запуском
+    def reset_for_new_run(self, config: AnalysisConfig, grid_size: int) -> None:
+        self.config = config
         self.analytics_engine = AnalyticsEngine(metrics_to_calculate=["density", "delta"])  # Упростим для примера
-        self.mi_analyzer = MutualInformationAnalyzer(grid_size=grid_size, history_depth=history_depth)
-        self.stability_params = stability_params
+        self.mi_analyzer = MutualInformationAnalyzer(grid_size=grid_size, history_depth=config.mi.history_depth)
+        self.stability_params = {
+            "increment": config.stability.increment,
+            "decay": config.stability.decay,
+            "threshold": config.stability.threshold,
+        }
         self.information_links_cache.clear()
         print("AnalysisService: Reset and ready for a new run.")
 
@@ -82,9 +88,7 @@ class LocalPythonAnalysisService(IAnalysisService):
                 links[i] = [{"target_idx": neighbor} for neighbor in neighbors]
         return links
 
-    def run_mi_analysis_for_page(
-        self, stability_map: np.ndarray, page_num: int, probes_per_page: int, max_pages: int
-    ) -> dict:
+    def run_mi_analysis_for_page(self, stability_map: np.ndarray, page_num: int) -> dict:
         """
         Реализация выбора зондов и запуска анализа.
         """
@@ -97,8 +101,8 @@ class LocalPythonAnalysisService(IAnalysisService):
         sorted_indices = np.argsort(flat_stability_map)[::-1]
 
         # Мы больше не используем глобальный пейджинг, а работаем с переданным номером страницы
-        start_index = (page_num - 1) * probes_per_page
-        end_index = start_index + probes_per_page
+        start_index = (page_num - 1) * self.config.mi.num_probes
+        end_index = start_index + self.config.mi.num_probes
         probe_indices_for_page = sorted_indices[start_index:end_index].tolist()
 
         # Вызываем наш уже существующий "низкоуровневый" метод

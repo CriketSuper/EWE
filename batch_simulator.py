@@ -12,7 +12,7 @@ from numba.typed import List
 from tqdm import tqdm
 
 from app.services.analysis_service import AnalyticsEngine
-from core_engine.src.simulation_step import simulation_step
+from core_engine import py_simulation_step as simulation_step
 from core_engine.src.universe_gen import generate_universe
 
 

@@ -1,4 +1,5 @@
 // Предоставляет Python биндинги для Rust функций через PyO3
+#![allow(deprecated)]
 
 use numpy::{PyArray1, PyReadonlyArray1};
 use pyo3::prelude::*; // Основные типы PyO3
@@ -35,9 +36,9 @@ fn crypto_randint(seed: &str, salt: &str, start_num: i64, end_num: i64) -> PyRes
     let mut rng = CryptoRNG::new(seed, salt);
 
     // Генерируем число
-    let result = rng.randint(start_num, end_num);
+    let result = rng.randint(start_num as u64, end_num as u64);
 
-    Ok(result)
+    Ok(result as i64)
 }
 
 /// Python обертка для simulation_step
@@ -69,7 +70,7 @@ fn py_simulation_step<'py>(
 
     for item in web.iter() {
         // Каждый элемент web - это список индексов соседей
-        let neighbor_list: Bound<'py, PyList> = item.downcast_into()?;
+        let neighbor_list = item.downcast::<PyList>()?;
 
         // Конвертируем в Vec<usize>
         let mut neighbors: Vec<usize> = Vec::new();
@@ -117,6 +118,8 @@ fn py_simulation_step<'py>(
 /// 2. Список списков - полная топология
 /// 3. Список списков - нелокальная топология
 #[pyfunction]
+#[allow(clippy::too_many_arguments)]
+#[allow(clippy::type_complexity)]
 fn py_generate_universe<'py>(
     py: Python<'py>,
     master_key: &str,

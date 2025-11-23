@@ -142,7 +142,7 @@ pub fn generate_universe(
                 // Проверяем вероятность с точностью до 0.1%
                 // Генерируем число от 1 до 1000 и сравниваем с порогом
                 let rand_prob = chaos_rng.randint(1, 1000);
-                let threshold = (nonlocal_prob * 1000.0) as i64;
+                let threshold = (nonlocal_prob * 1000.0) as u64;
 
                 if rand_prob <= threshold {
                     // Вероятность сработала, ищем подходящего соседа
@@ -150,7 +150,7 @@ pub fn generate_universe(
                     // Rejection sampling: ищем клетку, которая не является прямым соседом
                     loop {
                         // Генерируем случайный индекс клетки
-                        let new_neighbor = chaos_rng.randint(0, (total_cells - 1) as i64) as usize;
+                        let new_neighbor = chaos_rng.randint(0, (total_cells - 1) as u64) as usize;
 
                         // Вычисляем координаты нового соседа
                         let y_new = new_neighbor / size;
@@ -211,7 +211,7 @@ pub fn generate_universe(
                 if !web[neighbor_idx].contains(&i) {
                     // Обратной связи нет, "подбрасываем монетку"
                     let rand_prob = reciprocity_rng.randint(1, 1000);
-                    let threshold = (reciprocity_f * 1000.0) as i64;
+                    let threshold = (reciprocity_f * 1000.0) as u64;
 
                     if rand_prob <= threshold {
                         // Создаем обратную связь

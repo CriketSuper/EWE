@@ -1,9 +1,9 @@
+import core_engine_rs as core_engine
 import numpy as np
 from numba.typed import List
 
 from contracts.data_models import SimulationConfig, StepResult, Universe
 from contracts.service_interfaces import ISimulationService
-import core_engine_rs as core_engine
 
 
 class LocalPythonSimulationService(ISimulationService):
@@ -39,10 +39,10 @@ class LocalPythonSimulationService(ISimulationService):
         )
 
         self.grid_size = config.grid_size
-        
+
         # Rust возвращает 1D массив, конвертируем в 2D для Universe
         state_2d = state_1d.reshape((config.grid_size, config.grid_size))
-        
+
         self.buffer_a = state_1d
         self.buffer_b = np.zeros_like(self.buffer_a)
         self.current_buffer = self.buffer_a
@@ -52,7 +52,7 @@ class LocalPythonSimulationService(ISimulationService):
         # 2. Инициализируем движок RustSimulationEngine
         # Он внутри себя преобразует web в эффективный формат
         self.engine = core_engine.RustSimulationEngine(web)
-        
+
         return Universe(initial_state=state_2d, web_topology=web, non_local_web=non_local_web)
 
     def run_step(self, rules: dict) -> tuple[np.ndarray, np.ndarray]:
@@ -62,23 +62,21 @@ class LocalPythonSimulationService(ISimulationService):
         if self.engine is None:
             raise ValueError("Simulation not set up. Call setup_simulation first.")
 
-        # Определяем read/write (хотя Rust engine возвращает новый массив, 
-        # мы можем использовать это для обновления ссылок, но RustSimulationEngine.step 
+        # Определяем read/write (хотя Rust engine возвращает новый массив,
+        # мы можем использовать это для обновления ссылок, но RustSimulationEngine.step
         # возвращает новый numpy массив каждый раз)
-        
+
         # В текущей реализации RustSimulationEngine.step возвращает НОВЫЙ массив.
-        # Чтобы избежать аллокаций, в будущем можно оптимизировать Rust метод, 
+        # Чтобы избежать аллокаций, в будущем можно оптимизировать Rust метод,
         # чтобы он принимал out_buffer. Но пока используем как есть.
-        
+
         read_buffer = self.current_buffer
-        
+
         # Выполняем шаг через Rust
         # step(self, py, read_buffer, survive_rules, birth_nums) -> PyResult<Bound<'py, PyArray1<u8>>>
         # ВАЖНО: Rust ожидает numpy arrays, поэтому конвертируем tuple -> np.array
         new_state = self.engine.step(
-            read_buffer,
-            np.array(rules["survive"], dtype=np.uint8),
-            np.array(rules["birth"], dtype=np.uint8)
+            read_buffer, np.array(rules["survive"], dtype=np.uint8), np.array(rules["birth"], dtype=np.uint8)
         )
 
         # Обновляем

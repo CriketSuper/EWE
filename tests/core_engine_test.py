@@ -1,7 +1,6 @@
+import core_engine_rs as core_engine
 import numpy as np
 import pytest
-
-import core_engine_rs as core_engine
 
 
 def test_simulation_step_blinker() -> None:
@@ -32,7 +31,7 @@ def test_simulation_step_blinker() -> None:
 
     # Инициализируем движок
     engine = core_engine.RustSimulationEngine(web)
-    
+
     # Выполняем шаг
     result = engine.step(state, survive_rules, birth_nums)
 

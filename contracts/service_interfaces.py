@@ -28,6 +28,11 @@ class ISimulationService(ABC):
         """Возвращает 2D представление текущего состояния."""
         pass
 
+    @abstractmethod
+    def flip_cell(self, x: int, y: int) -> None:
+        """Переключает состояние клетки по координатам (x, y)."""
+        pass
+
 
 class IAnalysisService(ABC):
     """Интерфейс для сервиса, отвечающего за извлечение смысла из данных."""
@@ -73,6 +78,14 @@ class IAnalysisService(ABC):
     @abstractmethod
     def get_structural_links_for_probes(self, probe_indices: list[int], web_topology: list) -> dict:
         """Строит карту физических (структурных) связей для заданных зондов."""
+        pass
+
+    @abstractmethod
+    def get_structural_links_with_cache(self, probe_indices: list[int], web_topology: list) -> dict:
+        """
+        Возвращает структурные связи с использованием кэширования.
+        Ключ кэша - отсортированный кортеж индексов зондов.
+        """
         pass
 
 

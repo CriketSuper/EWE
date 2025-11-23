@@ -138,16 +138,18 @@ impl RustSimulationEngine {
         let read_slice = read_buffer.as_slice()?;
         let survive_slice = survive_rules.as_slice()?;
         let birth_slice = birth_nums.as_slice()?;
-        
+
         // Проверка размера буфера
         if read_slice.len() != self.web.len() {
-             return Err(pyo3::exceptions::PyValueError::new_err(
-                format!("Buffer size ({}) does not match topology size ({})", read_slice.len(), self.web.len())
-            ));
+            return Err(pyo3::exceptions::PyValueError::new_err(format!(
+                "Buffer size ({}) does not match topology size ({})",
+                read_slice.len(),
+                self.web.len()
+            )));
         }
 
         let mut out_buffer = vec![0u8; read_slice.len()];
-        
+
         simulation_step(
             &mut out_buffer,
             read_slice,
@@ -155,7 +157,7 @@ impl RustSimulationEngine {
             survive_slice,
             birth_slice,
         );
-        
+
         let result = PyArray1::from_vec(py, out_buffer);
         Ok(result)
     }

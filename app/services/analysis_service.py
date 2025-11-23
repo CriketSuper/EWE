@@ -9,6 +9,8 @@ from contracts.service_interfaces import IAnalysisService
 class LocalPythonAnalysisService(IAnalysisService):
     """
     Python-реализация сервиса аналитики.
+    Полностью реализует интерфейс IAnalysisService, управляет инструментами анализа,
+    кэшированием и логированием.
     """
 
     def __init__(self) -> None:
@@ -20,25 +22,43 @@ class LocalPythonAnalysisService(IAnalysisService):
 
     def reset_for_new_run(self, config: AnalysisConfig, grid_size: int) -> None:
         self.config = config
-        self.analytics_engine = AnalyticsEngine(metrics_to_calculate=["density", "delta"])  # Упростим для примера
+
+        # Инициализация движков
+        # TODO: Список метрик можно вынести в конфиг
+        self.analytics_engine = AnalyticsEngine(metrics_to_calculate=["density", "delta"])
         self.mi_analyzer = MutualInformationAnalyzer(grid_size=grid_size, history_depth=config.mi.history_depth)
+
         self.stability_params = {
             "increment": config.stability.increment,
             "decay": config.stability.decay,
             "threshold": config.stability.threshold,
         }
-        self.information_links_cache.clear()
-        print("AnalysisService: Reset and ready for a new run.")
+
+        # Очистка кэшей
+        self.clear_caches()
 
     def calculate_metrics(self, current_state_1d: np.ndarray, prev_state_1d: np.ndarray, iteration: int) -> dict:
+        """
+        Рассчитывает метрики для текущего шага.
+        """
+        if self.analytics_engine is None:
+            return {}
+
         return self.analytics_engine.step(current_state_1d, prev_state_1d, iteration)
 
     def update_history(self, state_1d: np.ndarray) -> None:
-        self.mi_analyzer.update_history(state_1d)
+        """
+        Добавляет состояние в буфер истории для MI-анализа.
+        """
+        if self.mi_analyzer:
+            self.mi_analyzer.update_history(state_1d)
 
     def update_stability_map(
         self, current_map: np.ndarray, current_state: np.ndarray, prev_state: np.ndarray
     ) -> np.ndarray:
+        """
+        Обновляет карту стабильности.
+        """
         if prev_state is None:
             return current_map
 
@@ -49,15 +69,23 @@ class LocalPythonAnalysisService(IAnalysisService):
 
     @property
     def is_mi_ready(self) -> bool:
-        """Реализуем проверку готовности."""
-        return self.mi_analyzer is not None and self.mi_analyzer.is_buffer_full
+        """Проверяет, готов ли сервис к MI-анализу."""
+        ready = self.mi_analyzer is not None and self.mi_analyzer.is_buffer_full
+        if not ready and self.mi_analyzer is not None:
+            # Можно добавить debug лог, если нужно отслеживать прогресс
+            pass
+        return ready
 
     def run_mi_analysis_for_probes(self, stability_map: np.ndarray, probe_indices: list[int]) -> dict:
         """
         Выполняет анализ, используя внутренний кэш.
         Ключом для кэша будет кортеж из отсортированных индексов.
         """
+        if not probe_indices:
+            return {}
+
         cache_key = tuple(sorted(probe_indices))
+
         if cache_key in self.information_links_cache:
             print(f"AnalysisService: MI links for probes {cache_key} found in cache.")
             return self.information_links_cache[cache_key]
@@ -66,23 +94,23 @@ class LocalPythonAnalysisService(IAnalysisService):
             print("[MI Analysis] Cannot run: history buffer is not full.")
             return {}
 
-        print(f"AnalysisService: MI links for probes {cache_key} not in cache. Calculating...")
-        # Здесь мы могли бы передавать параметры MI (max_lag, top_n) из конфига
-        page_links = self.mi_analyzer.run_analysis(stability_map=stability_map, probe_indices=np.array(probe_indices))
+        # Запуск анализа
+        page_links = self.mi_analyzer.run_analysis(
+            stability_map=stability_map,
+            probe_indices=np.array(probe_indices),
+            num_probes=len(probe_indices),  # Явно передаем количество, хотя оно и вычисляется внутри
+        )
 
         # Сохраняем результат в кэш
         self.information_links_cache[cache_key] = page_links
         return page_links
 
-    def clear_caches(self) -> None:
-        self.information_links_cache.clear()
-        if self.mi_analyzer:
-            self.mi_analyzer.history.clear()
-            self.mi_analyzer.is_buffer_full = False
-
     def get_web_links(self, web_data: list[list]) -> dict[int, list[dict[str, int]]]:
         """Простая утилита для конвертации web-топологии в формат для draw_links."""
         links = {}
+        if not web_data:
+            return links
+
         for i, neighbors in enumerate(web_data):
             if neighbors:
                 links[i] = [{"target_idx": neighbor} for neighbor in neighbors]
@@ -90,24 +118,32 @@ class LocalPythonAnalysisService(IAnalysisService):
 
     def run_mi_analysis_for_page(self, stability_map: np.ndarray, page_num: int) -> dict:
         """
-        Реализация выбора зондов и запуска анализа.
+        Выбирает наиболее активные зонды для указанной страницы и выполняет для них MI-анализ.
         """
         if not self.is_mi_ready:
             print("AnalysisService: MI analysis requested, but service is not ready.")
             return {}
 
-        # --- ЭТА ЛОГИКА ПЕРЕЕХАЛА ИЗ ОРКЕСТРАТОРА ---
+        if self.config is None:
+            print("Configuration is missing. Call reset_for_new_run first.")
+            return {}
+
+        # Выбор зондов на основе карты стабильности
         flat_stability_map = stability_map.flatten()
         sorted_indices = np.argsort(flat_stability_map)[::-1]
 
-        # Мы больше не используем глобальный пейджинг, а работаем с переданным номером страницы
         start_index = (page_num - 1) * self.config.mi.num_probes
         end_index = start_index + self.config.mi.num_probes
+
+        # Проверка границ
+        if start_index >= len(sorted_indices):
+            return {}
+
         probe_indices_for_page = sorted_indices[start_index:end_index].tolist()
 
-        # Вызываем наш уже существующий "низкоуровневый" метод
+        # Делегируем выполнение методу с кэшированием
         return self.run_mi_analysis_for_probes(
-            stability_map=stability_map,  # stability_map здесь не используется, но оставим для совместимости
+            stability_map=stability_map,
             probe_indices=probe_indices_for_page,
         )
 
@@ -118,9 +154,37 @@ class LocalPythonAnalysisService(IAnalysisService):
             return links
 
         for probe_idx in probe_indices:
-            # Проверяем, что индекс в пределах допустимого
-            if probe_idx < len(web_topology):
+            if 0 <= probe_idx < len(web_topology):
                 neighbors = web_topology[probe_idx]
                 links[probe_idx] = [{"target_idx": neighbor} for neighbor in neighbors]
+            else:
+                print(if"Probe index {probe_idx} is out of bounds for web topology.")
 
         return links
+
+    def get_structural_links_with_cache(self, probe_indices: list[int], web_topology: list) -> dict:
+        """
+        Возвращает структурные связи с использованием кэширования.
+        Ключ кэша - отсортированный кортеж индексов зондов.
+        """
+
+        if not hasattr(self, "structural_links_cache"):
+            self.structural_links_cache = {}
+
+        cache_key = tuple(sorted(probe_indices))
+        if cache_key in self.structural_links_cache:
+            return self.structural_links_cache[cache_key]
+
+        links = self.get_structural_links_for_probes(probe_indices, web_topology)
+        self.structural_links_cache[cache_key] = links
+        return links
+
+    def clear_caches(self) -> None:
+        """Очищает все внутренние кэши."""
+        self.information_links_cache.clear()
+        if hasattr(self, "structural_links_cache"):
+            self.structural_links_cache.clear()
+
+        if self.mi_analyzer:
+            self.mi_analyzer.history.clear()
+            self.mi_analyzer.is_buffer_full = False

@@ -36,8 +36,7 @@ class SimulationOrchestrator:
         # --- Состояние для MI-пейджинга ---
         self.mi_probe_page: int = 1
         self.current_mi_page_links: Optional[dict] = None
-        self.structural_links_cache = {}  # <--- НОВОЕ СОСТОЯНИЕ
-        self.current_structural_links = None  # <--- НОВОЕ СОСТОЯНИЕ
+        self.current_structural_links = None
 
     def setup_simulation(self, config: SimulationConfig) -> None:
         """
@@ -54,7 +53,6 @@ class SimulationOrchestrator:
         # Инициализируем stability_map на основе grid_size (без current_state_view)
         self.stability_map = np.zeros((config.grid_size, config.grid_size), dtype=np.float32)
 
-        self.structural_links_cache.clear()
         self.iteration = 0
         self.is_paused = True  # Всегда начинаем на паузе
 
@@ -176,17 +174,11 @@ class SimulationOrchestrator:
             return
 
         probe_indices = list(self.current_mi_page_links.keys())
-        cache_key = tuple(sorted(probe_indices))
 
-        if cache_key in self.structural_links_cache:
-            self.current_structural_links = self.structural_links_cache[cache_key]
-            return
-
-        # --- ЗАМЕНИТЬ ВЫЗОВ НА ДЕЛЕГИРОВАНИЕ ---
-        links = self.analysis_service.get_structural_links_for_probes(
+        # Делегируем получение связей сервису (он сам разберется с кэшем)
+        links = self.analysis_service.get_structural_links_with_cache(
             probe_indices=probe_indices, web_topology=self.web_topology
         )
-        self.structural_links_cache[cache_key] = links
         self.current_structural_links = links
 
     def get_current_payload(self) -> RenderPayload:
@@ -194,11 +186,8 @@ class SimulationOrchestrator:
         Возвращает текущее состояние без выполнения шага симуляции.
         Нужен для перерисовки интерфейса на паузе.
         """
-        # ВАЖНО: Получаем актуальный view, даже если шаг не делали
         current_state_view = self.sim_service.get_current_state_view()
 
-        # Метрики берем последние известные (или пересчитываем, если они не тяжелые)
-        # Лучше хранить последние метрики в self.last_metrics
         metrics = self.last_metrics if hasattr(self, "last_metrics") else {}
 
         return RenderPayload(

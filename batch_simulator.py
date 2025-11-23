@@ -8,12 +8,10 @@ import time
 import numpy as np
 import pandas as pd
 import yaml
-from numba.typed import List
 from tqdm import tqdm
 
 from app.services.analysis_service import AnalyticsEngine
-from core_engine import py_simulation_step as simulation_step
-from core_engine import py_generate_universe as generate_universe
+import core_engine_rs as core_engine
 
 
 def prepare_universes(experiments: list, cache_dir: str) -> list:
@@ -30,7 +28,8 @@ def prepare_universes(experiments: list, cache_dir: str) -> list:
         universe_file = os.path.join(cache_dir, f"{exp_id}.npz")
 
         if not os.path.exists(universe_file):
-            initial_state, web, _ = generate_universe(
+            # Используем Rust генератор
+            initial_state, web, _ = core_engine.py_generate_universe(
                 master_key=config["key"],
                 size=config["grid_size"],
                 local_k=config.get("local_k", 8),
@@ -40,6 +39,7 @@ def prepare_universes(experiments: list, cache_dir: str) -> list:
                 is_clear=False,
             )
 
+            # Сохраняем web как object array для совместимости с np.savez
             web_as_object_array = np.array(web, dtype=object)
 
             np.savez_compressed(universe_file, initial_state=initial_state, web_topology=web_as_object_array)
@@ -96,11 +96,11 @@ def run_simulation(job_config: dict):
     except Exception as e:
         return {"id": exp_id, "error": f"Failed to load universe file: {e}"}
 
-    # Конвертация `web_topology` в формат, понятный для Numba
-    web_typed = List()
-
-    for sublist in web_topology:
-        web_typed.append(List(sublist))
+    # Инициализация Rust движка
+    # web_topology загружается как numpy array of objects (lists)
+    # RustSimulationEngine ожидает Python список списков.
+    # .tolist() конвертирует numpy array обратно в список списков.
+    engine = core_engine.RustSimulationEngine(web_topology.tolist())
 
     # Инициализация переменных для цикла
     history = collections.OrderedDict()
@@ -143,7 +143,10 @@ def run_simulation(job_config: dict):
 
         # Шаг симуляции
         prev_state_1d = state_1d
-        next_state_1d = simulation_step(state_1d, web_typed, survive_rules, birth_nums)
+        
+        # Вызов Rust движка
+        next_state_1d = engine.step(state_1d, survive_rules, birth_nums)
+        
         current_state = next_state_1d.reshape((grid_size, grid_size))
 
     # --- Шаг 6: Финальный анализ и формирование результата ---

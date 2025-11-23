@@ -1,30 +1,12 @@
 // Модуль для выполнения шага симуляции клеточного автомата
 // Реализует правила в нотации B/S (Birth/Survive)
 
+use numpy::{PyArray1, PyReadonlyArray1};
+use pyo3::prelude::*;
+use pyo3::types::PyList;
+
 /// Приватная функция применения правил к одной клетке
 /// Аналог Python функции apply_rules_F
-///
-/// # Аргументы
-/// * `current_cell_state` - текущее состояние клетки (0 или 1)
-/// * `neighbor_sum` - сумма состояний всех соседей клетки
-/// * `survive_rules` - правила выживания (для живых клеток)
-/// * `birth_nums` - числа рождения (для мертвых клеток)
-///
-/// # Возвращает
-/// Новое состояние клетки (0 или 1)
-///
-/// # Логика
-/// Если клетка жива (state = 1):
-///   - Проверяем survive_rules
-///   - Если len = 2 и это диапазон [min, max], проверяем вхождение в диапазон
-///   - Иначе проверяем точное совпадение с элементами списка
-///   - Если правило сработало, клетка выживает (возвращаем 1)
-///   - Иначе клетка умирает (возвращаем 0)
-///
-/// Если клетка мертва (state = 0):
-///   - Проверяем birth_nums
-///   - Если neighbor_sum совпадает с каким-то числом из birth_nums, клетка рождается (возвращаем 1)
-///   - Иначе остается мертвой (возвращаем 0)
 #[inline]
 fn apply_rules_f(
     current_cell_state: u8,
@@ -75,23 +57,6 @@ fn apply_rules_f(
 
 /// Публичная функция для выполнения одного шага симуляции
 /// Аналог Python функции simulation_step
-///
-/// # Аргументы
-/// * `out_buffer` - выходной буфер для записи нового состояния (изменяется на месте)
-/// * `read_buffer` - входной буфер с текущим состоянием (только чтение)
-/// * `web` - топология связей: для каждой клетки список индексов ее соседей
-/// * `survive_rules` - правила выживания (S в нотации B/S)
-/// * `birth_nums` - числа рождения (B в нотации B/S)
-///
-/// # Логика
-/// 1. Проходим по каждой клетке в read_buffer
-/// 2. Для каждой клетки находим ее соседей в web
-/// 3. Суммируем состояния всех соседей
-/// 4. Применяем правила через apply_rules_f
-/// 5. Записываем результат в out_buffer на ту же позицию
-///
-/// # Примечание
-/// Функция изменяет out_buffer на месте для производительности
 pub fn simulation_step(
     out_buffer: &mut [u8],
     read_buffer: &[u8],
@@ -134,5 +99,64 @@ pub fn simulation_step(
 
         // Записываем новое состояние в выходной буфер
         out_buffer[i] = new_state;
+    }
+}
+
+/// Stateful класс движка симуляции
+/// Хранит топологию (web) внутри, чтобы избежать дорогой конвертации на каждом шаге
+#[pyclass]
+pub struct RustSimulationEngine {
+    web: Vec<Vec<usize>>,
+}
+
+#[pymethods]
+impl RustSimulationEngine {
+    /// Конструктор: принимает топологию один раз
+    #[new]
+    fn new(web: &Bound<'_, PyList>) -> PyResult<Self> {
+        let mut rust_web: Vec<Vec<usize>> = Vec::new();
+        for item in web.iter() {
+            let neighbor_list = item.downcast::<PyList>()?;
+            let mut neighbors: Vec<usize> = Vec::new();
+            for neighbor in neighbor_list.iter() {
+                let idx: usize = neighbor.extract()?;
+                neighbors.push(idx);
+            }
+            rust_web.push(neighbors);
+        }
+        Ok(RustSimulationEngine { web: rust_web })
+    }
+
+    /// Выполняет шаг симуляции
+    fn step<'py>(
+        &self,
+        py: Python<'py>,
+        read_buffer: PyReadonlyArray1<u8>,
+        survive_rules: PyReadonlyArray1<u8>,
+        birth_nums: PyReadonlyArray1<u8>,
+    ) -> PyResult<Bound<'py, PyArray1<u8>>> {
+        let read_slice = read_buffer.as_slice()?;
+        let survive_slice = survive_rules.as_slice()?;
+        let birth_slice = birth_nums.as_slice()?;
+        
+        // Проверка размера буфера
+        if read_slice.len() != self.web.len() {
+             return Err(pyo3::exceptions::PyValueError::new_err(
+                format!("Buffer size ({}) does not match topology size ({})", read_slice.len(), self.web.len())
+            ));
+        }
+
+        let mut out_buffer = vec![0u8; read_slice.len()];
+        
+        simulation_step(
+            &mut out_buffer,
+            read_slice,
+            &self.web,
+            survive_slice,
+            birth_slice,
+        );
+        
+        let result = PyArray1::from_vec(py, out_buffer);
+        Ok(result)
     }
 }

@@ -3,32 +3,32 @@ from numba.typed import List
 
 from contracts.data_models import SimulationConfig, StepResult, Universe
 from contracts.service_interfaces import ISimulationService
-from core_engine.src.simulation_step import simulation_step
-from core_engine.src.universe_gen import generate_universe
+import core_engine_rs as core_engine
 
 
 class LocalPythonSimulationService(ISimulationService):
     """
-    Временная Python-реализация сервиса симуляции.
-    Использует существующие функции напрямую.
-    Теперь сервис stateful: держит буферы и iteration внутри.
+    Реализация сервиса симуляции на базе Rust extension.
+    Использует core_engine_rs для максимальной производительности.
     """
 
     def __init__(self) -> None:
-        self.web_typed = None
+        self.engine = None
         self.buffer_a = None
         self.buffer_b = None
         self.current_buffer = None
-        self.prev_buffer = None  # Для возврата prev в run_step
+        self.prev_buffer = None
         self.grid_size = None
         self.iteration = 0
 
     def setup_simulation(self, config: SimulationConfig) -> Universe:
         """
-        Новый метод: Инициализирует внутреннее состояние по конфигу.
-        Возвращает Universe для оркестратора (web_topology и т.д.).
+        Инициализирует Rust-движок и буферы.
         """
-        state_2d, web, non_local_web = generate_universe(
+        # 1. Генерируем вселенную через Rust
+        # Возвращает (initial_state_1d, web_list_of_lists, nl_web_list_of_lists)
+        # ВАЖНО: Rust возвращает состояние как 1D массив!
+        state_1d, web, non_local_web = core_engine.py_generate_universe(
             master_key=config.key,
             size=config.grid_size,
             local_k=config.local_k,
@@ -39,50 +39,54 @@ class LocalPythonSimulationService(ISimulationService):
         )
 
         self.grid_size = config.grid_size
-        self.buffer_a = state_2d.flatten()
+        
+        # Rust возвращает 1D массив, конвертируем в 2D для Universe
+        state_2d = state_1d.reshape((config.grid_size, config.grid_size))
+        
+        self.buffer_a = state_1d
         self.buffer_b = np.zeros_like(self.buffer_a)
         self.current_buffer = self.buffer_a
-        self.prev_buffer = None  # На старте нет prev
+        self.prev_buffer = None
         self.iteration = 0
 
-        self.web_typed = List()
-        for sublist in web:
-            self.web_typed.append(List(sublist))
-
+        # 2. Инициализируем движок RustSimulationEngine
+        # Он внутри себя преобразует web в эффективный формат
+        self.engine = core_engine.RustSimulationEngine(web)
+        
         return Universe(initial_state=state_2d, web_topology=web, non_local_web=non_local_web)
 
     def run_step(self, rules: dict) -> tuple[np.ndarray, np.ndarray]:
         """
-        Выполняет шаг симуляции in-place.
-        Возвращает (prev_state_1d, current_state_1d) для анализа.
-        Если первый шаг, prev_state_1d = None.
+        Выполняет шаг симуляции используя RustSimulationEngine.
         """
-        if self.current_buffer is None:
+        if self.engine is None:
             raise ValueError("Simulation not set up. Call setup_simulation first.")
 
-        # Определяем read/write
-        if self.iteration % 2 == 0:
-            read_buffer = self.buffer_a
-            write_buffer = self.buffer_b
-        else:
-            read_buffer = self.buffer_b
-            write_buffer = self.buffer_a
-
-        # Выполняем шаг
-        simulation_step(
-            out_state_1d=write_buffer,
-            current_state_1d=read_buffer,
-            web=self.web_typed,
-            SURVIVE_RULES=rules["survive"],
-            BIRTH_NUMS=rules["birth"],
+        # Определяем read/write (хотя Rust engine возвращает новый массив, 
+        # мы можем использовать это для обновления ссылок, но RustSimulationEngine.step 
+        # возвращает новый numpy массив каждый раз)
+        
+        # В текущей реализации RustSimulationEngine.step возвращает НОВЫЙ массив.
+        # Чтобы избежать аллокаций, в будущем можно оптимизировать Rust метод, 
+        # чтобы он принимал out_buffer. Но пока используем как есть.
+        
+        read_buffer = self.current_buffer
+        
+        # Выполняем шаг через Rust
+        # step(self, py, read_buffer, survive_rules, birth_nums) -> PyResult<Bound<'py, PyArray1<u8>>>
+        # ВАЖНО: Rust ожидает numpy arrays, поэтому конвертируем tuple -> np.array
+        new_state = self.engine.step(
+            read_buffer,
+            np.array(rules["survive"], dtype=np.uint8),
+            np.array(rules["birth"], dtype=np.uint8)
         )
 
         # Обновляем
         self.prev_buffer = read_buffer
-        self.current_buffer = write_buffer
+        self.current_buffer = new_state
         self.iteration += 1
 
-        return StepResult(next_state=write_buffer, prev_state=read_buffer, iteration=self.iteration)
+        return StepResult(next_state=new_state, prev_state=read_buffer, iteration=self.iteration)
 
     def get_current_state_1d(self) -> np.ndarray:
         """Getter для текущего состояния в 1D."""

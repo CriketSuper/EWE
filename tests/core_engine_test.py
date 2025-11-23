@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-import core_engine
+import core_engine_rs as core_engine
 
 
 def test_simulation_step_blinker() -> None:
@@ -30,7 +30,11 @@ def test_simulation_step_blinker() -> None:
     survive_rules = np.array([2, 3], dtype=np.uint8)
     birth_nums = np.array([3], dtype=np.uint8)
 
-    result = core_engine.py_simulation_step(state, web, survive_rules, birth_nums)
+    # Инициализируем движок
+    engine = core_engine.RustSimulationEngine(web)
+    
+    # Выполняем шаг
+    result = engine.step(state, survive_rules, birth_nums)
 
     # Expected: Horizontal line
     expected = np.array([0, 0, 0, 1, 1, 1, 0, 0, 0], dtype=np.uint8)

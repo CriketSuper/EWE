@@ -1,12 +1,12 @@
 [package]
-name = "core_engine"
+name = "core_engine_rs"
 version = "0.1.0"
 edition = "2021"
 description = "Rust core for simulation engine with Python bindings"
 license = "Apache License"
 
 [lib]
-name = "core_engine"
+name = "core_engine_rs"
 crate-type = ["cdylib"]
 
 [dependencies]

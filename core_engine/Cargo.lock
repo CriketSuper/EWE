@@ -45,7 +45,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "core_engine"
+name = "core_engine_rs"
 version = "0.1.0"
 dependencies = [
  "chacha20",

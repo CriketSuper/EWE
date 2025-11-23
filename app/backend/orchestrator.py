@@ -126,10 +126,10 @@ class SimulationOrchestrator:
         print(f"Orchestrator: Simulation {'PAUSED' if self.is_paused else 'RUNNING'}")
 
     def flip_cell(self, x: int, y: int) -> None:
-        current_view = self.sim_service.get_current_state_view()
-        if current_view is not None:
-            current_view[y, x] = 1 - current_view[y, x]
-            print(f"Orchestrator: Flipped cell at ({x}, {y})")
+        try:
+            self.sim_service.flip_cell(x, y)
+        except Exception as e:
+            pass
 
     def set_view_mode(self, mode: str) -> None:
         self.current_view_mode = mode

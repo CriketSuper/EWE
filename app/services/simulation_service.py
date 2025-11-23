@@ -95,3 +95,18 @@ class LocalPythonSimulationService(ISimulationService):
         if self.grid_size is None:
             raise ValueError("Grid size not set.")
         return self.current_buffer.reshape((self.grid_size, self.grid_size))
+
+    def flip_cell(self, x: int, y: int) -> None:
+        """
+        Переключает состояние клетки по координатам (x, y).
+        Безопасно модифицирует текущий буфер.
+        """
+        if self.grid_size is None or self.current_buffer is None:
+            raise ValueError("Simulation not initialized.")
+
+        # Индекс в 1D массиве: y * width + x
+        idx = y * self.grid_size + x
+        if 0 <= idx < self.current_buffer.size:
+            self.current_buffer[idx] = 1 - self.current_buffer[idx]
+        else:
+            raise IndexError(f"Cell coordinates ({x}, {y}) out of bounds.")

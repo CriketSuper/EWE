@@ -16,9 +16,25 @@ class SimulatorApp:
         self.orchestrator = orchestrator
         self.fig, (self.ax_state, self.ax_stability) = plt.subplots(1, 2, figsize=(20, 10))
         self.fig.canvas.mpl_connect("key_press_event", self.on_key_press)
+        self.fig.canvas.mpl_connect("button_press_event", self.on_click)
         self.force_update_next_frame  = False
         plt.ion()
         plt.show()
+
+    def on_click(self, event):
+        if not self.orchestrator:
+            return
+            
+        # Обрабатываем клик только на левой панели (состояние)
+        if event.inaxes == self.ax_state:
+            if event.xdata is not None and event.ydata is not None:
+                x = int(round(event.xdata))
+                y = int(round(event.ydata))
+                
+                grid_size = self.orchestrator.config.grid_size
+                if 0 <= x < grid_size and 0 <= y < grid_size:
+                    self.orchestrator.flip_cell(x, y)
+                    self.force_update_next_frame = True
 
     def on_key_press(self, event):
         if not self.orchestrator:

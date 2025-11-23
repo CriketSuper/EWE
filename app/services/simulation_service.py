@@ -51,7 +51,7 @@ class LocalPythonSimulationService(ISimulationService):
 
         return Universe(initial_state=state_2d, web_topology=web, non_local_web=non_local_web)
 
-    def run_step(self, rules: dict) -> tuple[np.ndarray, np.ndarray]:
+    def run_step(self, rules: dict) -> StepResult:
         """
         Выполняет шаг симуляции in-place.
         Возвращает (prev_state_1d, current_state_1d) для анализа.

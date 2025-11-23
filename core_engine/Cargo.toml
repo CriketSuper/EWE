@@ -1,25 +1,27 @@
 [package]
-name = "core_engine"
+name = "core_engine_rs"
 version = "0.1.0"
 edition = "2021"
 description = "Rust core for simulation engine with Python bindings"
-# authors = ["Name <email@email.com>"]
-license = "Apache License"  # Или твой LICENSE
+license = "Apache License"
 
 [lib]
-name = "core_engine"  # Имя модуля для Python импорта
-crate-type = ["cdylib"]  # Для динамической библиотеки (Python-binding)
+name = "core_engine_rs"
+crate-type = ["cdylib"]
 
 [dependencies]
-pyo3 = { version = "0.27.1", features = ["extension-module"] } # Для binding с Python
-numpy = "0.27"  # Если нужно работать с np.ndarray (PyO3 поддерживает)
-rand = "0.9"  # Для RNG, если нужно
-num = "0.4"  # Для числовых типов, если симуляция требует
+# PyO3 for Python bindings
+pyo3 = { version = "0.27.1", features = ["extension-module"] }
+# NumPy integration
+numpy = "0.27"
+
+# Cryptography for RNG (required by rng.rs)
+sha2 = "0.10"
+chacha20 = "0.9"
 
 [build-dependencies]
-pyo3-build-config = "0.27.1"  # Для PyO3 build
+pyo3-build-config = "0.27.1"
 
-# Если нужно release-оптимизации
 [profile.release]
 opt-level = 3
 lto = true

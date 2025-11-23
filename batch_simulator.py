@@ -13,7 +13,7 @@ from tqdm import tqdm
 
 from app.services.analysis_service import AnalyticsEngine
 from core_engine import py_simulation_step as simulation_step
-from core_engine.src.universe_gen import generate_universe
+from core_engine import py_generate_universe as generate_universe
 
 
 def prepare_universes(experiments: list, cache_dir: str) -> list:

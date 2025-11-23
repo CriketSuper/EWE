@@ -52,8 +52,8 @@ pub fn generate_universe(
         let mut state_rng = CryptoRNG::new(master_key, "initial_state");
 
         // Для каждой клетки генерируем случайное значение 0 или 1
-        for i in 0..total_cells {
-            initial_state_1d[i] = state_rng.randint(0, 1) as u8;
+        for cell in initial_state_1d.iter_mut() {
+            *cell = state_rng.randint(0, 1) as u8;
         }
     }
     // Если is_clear = true, все клетки остаются нулями
@@ -102,7 +102,7 @@ pub fn generate_universe(
         let k_to_connect = local_k.min(offsets.len());
 
         // Проходим по каждой клетке
-        for i in 0..total_cells {
+        for (i, cell_neighbors) in local_web.iter_mut().enumerate() {
             // Вычисляем координаты клетки (y, x)
             let y = i / size;
             let x = i % size;
@@ -117,7 +117,7 @@ pub fn generate_universe(
                 let neighbor_idx = ny * size + nx;
 
                 // Добавляем связь в local_web
-                local_web[i].insert(neighbor_idx);
+                cell_neighbors.insert(neighbor_idx);
             }
         }
     }
@@ -128,7 +128,7 @@ pub fn generate_universe(
 
     if nonlocal_k > 0 && nonlocal_prob > 0.0 {
         // Для каждой клетки создаем отдельный RNG для нелокальных связей
-        for i in 0..total_cells {
+        for (i, cell_non_local_neighbors) in non_local_web.iter_mut().enumerate() {
             // Создаем RNG с уникальной солью для клетки i
             let salt = format!("chaos_connections_{}", i);
             let mut chaos_rng = CryptoRNG::new(master_key, &salt);
@@ -170,7 +170,7 @@ pub fn generate_universe(
                         // Проверяем: не является ли прямым соседом (dist > 1) и не сама клетка
                         if max_dist > 1 && new_neighbor != i {
                             // Подходящая клетка найдена, добавляем связь
-                            non_local_web[i].insert(new_neighbor);
+                            cell_non_local_neighbors.insert(new_neighbor);
                             break; // Выходим из цикла rejection sampling
                         }
                         // Иначе повторяем генерацию

@@ -1,6 +1,7 @@
 from typing import Optional
 
 import numpy as np
+from loguru import logger
 
 from contracts.data_models import RenderPayload, SimulationConfig
 
@@ -60,8 +61,7 @@ class SimulationOrchestrator:
             config=self.config.analysis,
             grid_size=config.grid_size,
         )
-        # TODO: change it to logger
-        print(f"Orchestrator: Simulation '{config.key}' is set up and ready.")
+        logger.info(f"Orchestrator: Simulation '{config.key}' is set up and ready.")
 
     def run_single_step(self) -> RenderPayload:
         """
@@ -121,23 +121,22 @@ class SimulationOrchestrator:
             self.is_paused = state
         else:
             self.is_paused = not self.is_paused
-        print(f"Orchestrator: Simulation {'PAUSED' if self.is_paused else 'RUNNING'}")
+        logger.info(f"Orchestrator: Simulation {'PAUSED' if self.is_paused else 'RUNNING'}")
 
     def flip_cell(self, x: int, y: int) -> None:
         try:
             self.sim_service.flip_cell(x, y)
+            logger.info(f"Orchestrator: Flipped cell at ({x}, {y})")
         except Exception as e:
-            pass
+            logger.error(f"Orchestrator: Failed to flip cell at ({x}, {y}): {e}")
 
     def set_view_mode(self, mode: str) -> None:
         self.current_view_mode = mode
-        # TODO: change it to logger
-        print(f"Orchestrator: View mode set to '{mode}'")
+        logger.info(f"Orchestrator: View mode set to '{mode}'")
 
     def toggle_web_overlay(self) -> None:
         self.show_web_overlay = not self.show_web_overlay
-        # TODO: change it to logger
-        print(f"Orchestrator: Web overlay {'ON' if self.show_web_overlay else 'OFF'}")
+        logger.info(f"Orchestrator: Web overlay {'ON' if self.show_web_overlay else 'OFF'}")
 
     def request_mi_analysis(self) -> None:
         """
@@ -145,7 +144,7 @@ class SimulationOrchestrator:
         Теперь он просто делегирует вычисление сервису.
         """
         if not self.analysis_service.is_mi_ready:
-            print("Orchestrator: MI analysis requested, but service is not ready.")
+            logger.warning("Orchestrator: MI analysis requested, but service is not ready.")
             return
 
         self.set_view_mode("mi")
@@ -163,14 +162,14 @@ class SimulationOrchestrator:
         )
 
         self.current_mi_page_links = links
-        print(f"Orchestrator: MI Analysis complete for page {self.mi_probe_page}.")
+        logger.info(f"Orchestrator: MI Analysis complete for page {self.mi_probe_page}.")
 
         self.mi_probe_page += 1
 
     def request_structural_links(self) -> None:
         self.set_view_mode("structural")
         if not self.current_mi_page_links:
-            print("Orchestrator: Run MI analysis ('m') first to select probes.")
+            logger.warning("Orchestrator: Run MI analysis ('m') first to select probes.")
             return
 
         probe_indices = list(self.current_mi_page_links.keys())

@@ -213,6 +213,10 @@ def draw_links(
 
 # --- ОСНОВНОЙ КОД ---
 if __name__ == "__main__":
+    # 0. Настраиваем логирование
+    from app.config import setup_logging
+    setup_logging()
+
     # 1. Создаем конфигурацию
     config = SimulationConfig(
         grid_size=64, mi_history_depth=128, nonlocal_k=2, nonlocal_prob=0.05

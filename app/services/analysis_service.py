@@ -1,4 +1,5 @@
 import numpy as np
+from loguru import logger
 
 from app.analysis_tools.engine import AnalyticsEngine
 from app.analysis_tools.mi_analyzer import MutualInformationAnalyzer
@@ -19,8 +20,14 @@ class LocalPythonAnalysisService(IAnalysisService):
         self.config = None
         self.stability_params = {}
         self.information_links_cache = {}
+        logger.info("LocalPythonAnalysisService initialized.")
 
+    @logger.catch(reraise=False, message="Error resetting AnalysisService")
     def reset_for_new_run(self, config: AnalysisConfig, grid_size: int) -> None:
+        """
+        Сбрасывает состояние анализатора для нового запуска.
+        """
+        logger.info("Resetting AnalysisService for a new run...")
         self.config = config
 
         # Инициализация движков
@@ -37,11 +44,17 @@ class LocalPythonAnalysisService(IAnalysisService):
         # Очистка кэшей
         self.clear_caches()
 
+        logger.success(
+            f"AnalysisService reset complete. Grid size: {grid_size}, MI History Depth: {config.mi.history_depth}"
+        )
+
+    @logger.catch(default={}, reraise=False, message="Error calculating metrics")
     def calculate_metrics(self, current_state_1d: np.ndarray, prev_state_1d: np.ndarray, iteration: int) -> dict:
         """
         Рассчитывает метрики для текущего шага.
         """
         if self.analytics_engine is None:
+            logger.error("AnalyticsEngine is not initialized. Call reset_for_new_run first.")
             return {}
 
         return self.analytics_engine.step(current_state_1d, prev_state_1d, iteration)
@@ -76,23 +89,27 @@ class LocalPythonAnalysisService(IAnalysisService):
             pass
         return ready
 
+    @logger.catch(default={}, reraise=False, message="Error during MI analysis for probes")
     def run_mi_analysis_for_probes(self, stability_map: np.ndarray, probe_indices: list[int]) -> dict:
         """
         Выполняет анализ, используя внутренний кэш.
         Ключом для кэша будет кортеж из отсортированных индексов.
         """
         if not probe_indices:
+            logger.warning("No probe indices provided for MI analysis.")
             return {}
 
         cache_key = tuple(sorted(probe_indices))
 
         if cache_key in self.information_links_cache:
-            print(f"AnalysisService: MI links for probes {cache_key} found in cache.")
+            logger.info(f"MI links for probes {cache_key} found in cache.")
             return self.information_links_cache[cache_key]
 
         if not self.is_mi_ready:
-            print("[MI Analysis] Cannot run: history buffer is not full.")
+            logger.warning("Cannot run MI analysis: history buffer is not full.")
             return {}
+
+        logger.info(f"Calculating MI links for {len(probe_indices)} probes...")
 
         # Запуск анализа
         page_links = self.mi_analyzer.run_analysis(
@@ -103,6 +120,7 @@ class LocalPythonAnalysisService(IAnalysisService):
 
         # Сохраняем результат в кэш
         self.information_links_cache[cache_key] = page_links
+        logger.success("MI analysis complete and cached.")
         return page_links
 
     def get_web_links(self, web_data: list[list]) -> dict[int, list[dict[str, int]]]:
@@ -116,16 +134,17 @@ class LocalPythonAnalysisService(IAnalysisService):
                 links[i] = [{"target_idx": neighbor} for neighbor in neighbors]
         return links
 
+    @logger.catch(default={}, reraise=False, message="Error during MI analysis for page")
     def run_mi_analysis_for_page(self, stability_map: np.ndarray, page_num: int) -> dict:
         """
         Выбирает наиболее активные зонды для указанной страницы и выполняет для них MI-анализ.
         """
         if not self.is_mi_ready:
-            print("AnalysisService: MI analysis requested, but service is not ready.")
+            logger.warning("MI analysis requested, but service is not ready.")
             return {}
 
         if self.config is None:
-            print("Configuration is missing. Call reset_for_new_run first.")
+            logger.error("Configuration is missing. Call reset_for_new_run first.")
             return {}
 
         # Выбор зондов на основе карты стабильности
@@ -137,9 +156,12 @@ class LocalPythonAnalysisService(IAnalysisService):
 
         # Проверка границ
         if start_index >= len(sorted_indices):
+            logger.warning(f"Page {page_num} is out of bounds for probes.")
             return {}
 
         probe_indices_for_page = sorted_indices[start_index:end_index].tolist()
+
+        logger.info(f"Selected probes for page {page_num}: {probe_indices_for_page}")
 
         # Делегируем выполнение методу с кэшированием
         return self.run_mi_analysis_for_probes(
@@ -158,7 +180,7 @@ class LocalPythonAnalysisService(IAnalysisService):
                 neighbors = web_topology[probe_idx]
                 links[probe_idx] = [{"target_idx": neighbor} for neighbor in neighbors]
             else:
-                print(if"Probe index {probe_idx} is out of bounds for web topology.")
+                logger.warning(f"Probe index {probe_idx} is out of bounds for web topology.")
 
         return links
 
@@ -188,3 +210,4 @@ class LocalPythonAnalysisService(IAnalysisService):
         if self.mi_analyzer:
             self.mi_analyzer.history.clear()
             self.mi_analyzer.is_buffer_full = False
+        logger.info("AnalysisService caches cleared.")

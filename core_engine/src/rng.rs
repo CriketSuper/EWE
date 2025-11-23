@@ -82,18 +82,20 @@ impl CryptoRNG {
         if start_num > end_num {
             panic!("Нижняя граница не может быть больше верхней");
         }
-        
+
         let range_size = end_num - start_num + 1;
         // Вычисляем сколько байт нужно для покрытия диапазона
         // next_power_of_two() для range_size-1 дает степень двойки, покрывающую диапазон
         let num_bytes = ((range_size - 1).next_power_of_two().trailing_zeros() as usize) / 8 + 1;
         let max_val = 1u128 << (num_bytes * 8);
         let limit = max_val - (max_val % range_size as u128);
-        
+
         loop {
             let random_bytes = self._get_bytes(num_bytes);
-            let random_int = random_bytes.iter().fold(0u128, |acc, &b| (acc << 8) | b as u128);
-            
+            let random_int = random_bytes
+                .iter()
+                .fold(0u128, |acc, &b| (acc << 8) | b as u128);
+
             if random_int < limit {
                 return start_num + (random_int % range_size as u128) as u64;
             }

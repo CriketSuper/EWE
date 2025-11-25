@@ -169,8 +169,19 @@ class LocalPythonAnalysisService(IAnalysisService):
             probe_indices=probe_indices_for_page,
         )
 
-    def get_structural_links_for_probes(self, probe_indices: list[int], web_topology: list) -> dict:
-        """Строит карту физических связей для заданных зондов."""
+    def get_structural_links(self, probe_indices: list[int], web_topology: list) -> dict:
+        """
+        Возвращает структурные связи с использованием кэширования.
+        Ключ кэша - отсортированный кортеж индексов зондов.
+        """
+        if not hasattr(self, "structural_links_cache"):
+            self.structural_links_cache = {}
+
+        cache_key = tuple(sorted(probe_indices))
+        if cache_key in self.structural_links_cache:
+            return self.structural_links_cache[cache_key]
+
+        # Логика построения связей (бывшая get_structural_links_for_probes)
         links = {}
         if not web_topology:
             return links
@@ -182,22 +193,6 @@ class LocalPythonAnalysisService(IAnalysisService):
             else:
                 logger.warning(f"Probe index {probe_idx} is out of bounds for web topology.")
 
-        return links
-
-    def get_structural_links_with_cache(self, probe_indices: list[int], web_topology: list) -> dict:
-        """
-        Возвращает структурные связи с использованием кэширования.
-        Ключ кэша - отсортированный кортеж индексов зондов.
-        """
-
-        if not hasattr(self, "structural_links_cache"):
-            self.structural_links_cache = {}
-
-        cache_key = tuple(sorted(probe_indices))
-        if cache_key in self.structural_links_cache:
-            return self.structural_links_cache[cache_key]
-
-        links = self.get_structural_links_for_probes(probe_indices, web_topology)
         self.structural_links_cache[cache_key] = links
         return links
 

@@ -76,15 +76,9 @@ class IAnalysisService(ABC):
         pass
 
     @abstractmethod
-    def get_structural_links_for_probes(self, probe_indices: list[int], web_topology: list) -> dict:
-        """Строит карту физических (структурных) связей для заданных зондов."""
-        pass
-
-    @abstractmethod
-    def get_structural_links_with_cache(self, probe_indices: list[int], web_topology: list) -> dict:
+    def get_structural_links(self, probe_indices: list[int], web_topology: list) -> dict:
         """
-        Возвращает структурные связи с использованием кэширования.
-        Ключ кэша - отсортированный кортеж индексов зондов.
+        Возвращает структурные связи для заданных зондов (с кэшированием).
         """
         pass
 

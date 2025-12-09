@@ -175,9 +175,7 @@ class SimulationOrchestrator:
         probe_indices = list(self.current_mi_page_links.keys())
 
         # Делегируем получение связей сервису (он сам разберется с кэшем)
-        links = self.analysis_service.get_structural_links(
-            probe_indices=probe_indices, web_topology=self.web_topology
-        )
+        links = self.analysis_service.get_structural_links(probe_indices=probe_indices, web_topology=self.web_topology)
         self.current_structural_links = links
 
     def get_current_payload(self) -> RenderPayload:

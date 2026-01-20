@@ -2,11 +2,12 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import pandas as pd
+import numpy as np
 import yaml
 from loguru import logger
 
 from app.config import PathsConfig, settings
-from contracts.data_models import SimulationConfig
+from contracts.data_models import SimulationConfig, Universe
 from contracts.service_interfaces import IProjectService
 
 
@@ -18,6 +19,39 @@ class LocalProjectService(IProjectService):
 
     def __init__(self, paths: PathsConfig = settings.paths) -> None:
         self._paths = paths
+
+    @staticmethod
+    def load_universe_from_file(universe_file: str, grid_size: int) -> Universe:
+        """
+        Загружает вселенную из .npz и приводит данные к контракту `Universe`.
+
+        Совместимость:
+        - `initial_state` может быть сохранён как 1D (старые кеши) или 2D.
+        - `web_topology`/`non_local_web` могут быть сохранены как numpy object-array.
+        - `non_local_web` может отсутствовать в файле (старые кеши).
+        """
+        data = np.load(universe_file, allow_pickle=True)
+
+        initial_state = data["initial_state"]
+        if initial_state.ndim == 1:
+            initial_state = initial_state.reshape((grid_size, grid_size))
+
+        web_topology_raw = data["web_topology"]
+        web_topology = web_topology_raw.tolist() if isinstance(web_topology_raw, np.ndarray) else web_topology_raw
+
+        if "non_local_web" in data:
+            non_local_web_raw = data["non_local_web"]
+            non_local_web = (
+                non_local_web_raw.tolist() if isinstance(non_local_web_raw, np.ndarray) else non_local_web_raw
+            )
+        else:
+            non_local_web = []
+
+        return Universe(
+            initial_state=initial_state,
+            web_topology=web_topology,
+            non_local_web=non_local_web,
+        )
 
     @logger.catch(
         default=None, reraise=False, message="An error occurred while loading config in function '{record[function]}'"

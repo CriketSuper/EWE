@@ -1,6 +1,5 @@
 import core_engine_rs as core_engine
 import numpy as np
-from numba.typed import List
 
 from contracts.data_models import SimulationConfig, StepResult, Universe
 from contracts.service_interfaces import ISimulationService
@@ -54,6 +53,21 @@ class LocalPythonSimulationService(ISimulationService):
         self.engine = core_engine.RustSimulationEngine(web)
 
         return Universe(initial_state=state_2d, web_topology=web, non_local_web=non_local_web)
+
+    def setup_from_universe(self, universe: Universe) -> None:
+        """
+        Инициализирует Rust-движок и буферы из уже загруженного `Universe`.
+        """
+        self.grid_size = int(universe.initial_state.shape[0])
+
+        state_1d = universe.initial_state.flatten()
+        self.buffer_a = state_1d
+        self.buffer_b = np.zeros_like(self.buffer_a)
+        self.current_buffer = self.buffer_a
+        self.prev_buffer = None
+        self.iteration = 0
+
+        self.engine = core_engine.RustSimulationEngine(universe.web_topology)
 
     def run_step(self, rules: dict) -> StepResult:
         """

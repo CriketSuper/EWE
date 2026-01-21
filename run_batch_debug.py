@@ -11,7 +11,7 @@ import yaml
 from loguru import logger
 from tqdm import tqdm
 
-from app.config import setup_logging
+from app.config import settings, setup_logging
 from app.services.batch_manager import BatchManager
 from app.services.project_service import LocalProjectService
 from contracts.data_models import SimulationConfig
@@ -85,7 +85,7 @@ def main() -> None:
 
     # Конфиг
     CONFIG_FILE = "experiments/experiments2.yaml"
-    CACHE_DIR = "universe_cache"
+    CACHE_DIR = settings.paths.CACHE_DIR
     MAX_WORKERS = min(multiprocessing.cpu_count(), 8)  # поменять тут, если надо (огран)
 
     logger.info("=" * 60)

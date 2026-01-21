@@ -2,16 +2,18 @@ import collections
 import hashlib
 import multiprocessing
 import os
+from pathlib import Path
 from typing import Dict, Generator, List, Tuple
 
 import numpy as np
 from loguru import logger
 
 from app.analysis_tools.engine import AnalyticsEngine
+from app.config import settings
 from app.services.project_service import LocalProjectService
 from app.services.simulation_service import LocalPythonSimulationService
 from contracts.data_models import SimulationConfig
-from contracts.service_interfaces import IProjectService
+from contracts.service_interfaces import IBatchManager, IProjectService
 
 
 def _worker_run_simulation(job_data: Tuple[SimulationConfig, str]) -> Dict:
@@ -128,13 +130,13 @@ def _worker_run_simulation(job_data: Tuple[SimulationConfig, str]) -> Dict:
     return result_dict
 
 
-class BatchManager:
+class BatchManager(IBatchManager):
     """
     Менеджер для массового запуска экспериментов с поддержкой многопроцессорности.
     Использует headless архитектуру - воркеры полностью изолированы.
     """
 
-    def __init__(self, project_service: IProjectService, cache_dir: str = "universe_cache") -> None:
+    def __init__(self, project_service: IProjectService, cache_dir: str | Path | None = None) -> None:
         """
         Инициализация BatchManager.
 
@@ -143,8 +145,8 @@ class BatchManager:
             cache_dir: Директория для кэширования вселенных
         """
         self.project_service = project_service
-        self.cache_dir = cache_dir
-        logger.info(f"BatchManager initialized with cache_dir: {cache_dir}")
+        self.cache_dir: Path = Path(cache_dir) if cache_dir is not None else settings.paths.CACHE_DIR
+        logger.info(f"BatchManager initialized with cache_dir: {self.cache_dir}")
 
     def _prepare_universe(self, config: SimulationConfig) -> str:
         """
@@ -156,11 +158,11 @@ class BatchManager:
         Returns:
             Путь к файлу с вселенной
         """
-        os.makedirs(self.cache_dir, exist_ok=True)
+        self.cache_dir.mkdir(parents=True, exist_ok=True)
 
-        universe_file = os.path.join(self.cache_dir, f"{config.key}.npz")
+        universe_file = self.cache_dir / f"{config.key}.npz"
 
-        if not os.path.exists(universe_file):
+        if not universe_file.exists():
             logger.info(f"Generating universe for key: {config.key}")
 
             # Генерация через сервис симуляции
@@ -181,7 +183,7 @@ class BatchManager:
         else:
             logger.debug(f"Universe found in cache: {universe_file}")
 
-        return universe_file
+        return str(universe_file)
 
     def run_batch(
         self, configs: List[SimulationConfig], max_workers: int = 4

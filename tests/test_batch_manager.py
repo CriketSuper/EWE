@@ -203,7 +203,7 @@ def test_run_batch_metrics_included(batch_manager: BatchManager, simple_configs:
     configs = [simple_configs[0]]
 
     results = []
-    for completed, total, result in batch_manager.run_batch(configs, max_workers=1):
+    for _completed, _total, result in batch_manager.run_batch(configs, max_workers=1):
         results.append(result)
 
     assert len(results) == 1

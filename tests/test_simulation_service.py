@@ -2,6 +2,8 @@
 Тесты для SimulationService.
 Включает как unit-тесты, так и интеграционные тесты, проверяющие работу сервиса в реальных сценариях.
 """
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -105,7 +107,7 @@ def test_simulation_full_cycle(sim_service: LocalPythonSimulationService, basic_
     assert not np.array_equal(states_history[0], states_history[-1])
 
 
-def test_simulation_with_universe_loading(sim_service: LocalPythonSimulationService, basic_config: SimulationConfig, tmp_path) -> None:
+def test_simulation_with_universe_loading(sim_service: LocalPythonSimulationService, basic_config: SimulationConfig, tmp_path: Path) -> None:
     """Тест: Симуляция с загрузкой вселенной из файла (как в batch_manager)."""
     # 1. Создаем вселенную и сохраняем
     universe = sim_service.setup_simulation(basic_config)
@@ -250,7 +252,7 @@ def test_simulation_with_analysis_integration(sim_service: LocalPythonSimulation
 
     # Выполняем несколько шагов с анализом
     prev_state_1d = None
-    for i in range(10):
+    for _i in range(10):
         # Шаг симуляции
         result = sim_service.run_step(basic_config.rules)
         current_state_1d = result.next_state

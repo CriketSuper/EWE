@@ -239,7 +239,7 @@ def test_run_batch_universe_loading_error_handling(batch_manager: BatchManager, 
 
     # Попытка запустить батч должна обработать ошибку
     results = []
-    for completed, total, result in batch_manager.run_batch([config], max_workers=1):
+    for _completed, _total, result in batch_manager.run_batch([config], max_workers=1):
         results.append(result)
 
     # Проверяем, что ошибка обработана

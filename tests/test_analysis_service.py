@@ -166,7 +166,7 @@ def test_update_history_integration(analysis_service: LocalPythonAnalysisService
 
     # Добавляем состояния в историю
     history_depth = analysis_config.mi.history_depth
-    for i in range(history_depth):
+    for _i in range(history_depth):
         state = np.random.randint(0, 2, grid_size * grid_size, dtype=np.uint8)
         analysis_service.update_history(state)
 
@@ -198,7 +198,7 @@ def test_mi_analysis_for_probes_integration(analysis_service: LocalPythonAnalysi
 
     # Заполняем историю
     history_depth = analysis_config.mi.history_depth
-    for i in range(history_depth):
+    for _i in range(history_depth):
         state = np.random.randint(0, 2, grid_size * grid_size, dtype=np.uint8)
         analysis_service.update_history(state)
 
@@ -224,7 +224,7 @@ def test_mi_analysis_for_page_integration(analysis_service: LocalPythonAnalysisS
 
     # Заполняем историю
     history_depth = analysis_config.mi.history_depth
-    for i in range(history_depth):
+    for _i in range(history_depth):
         state = np.random.randint(0, 2, grid_size * grid_size, dtype=np.uint8)
         analysis_service.update_history(state)
 
@@ -276,7 +276,7 @@ def test_clear_caches_integration(analysis_service: LocalPythonAnalysisService, 
 
     # Заполняем историю и создаем кэши
     history_depth = analysis_config.mi.history_depth
-    for i in range(history_depth):
+    for _i in range(history_depth):
         state = np.random.randint(0, 2, grid_size * grid_size, dtype=np.uint8)
         analysis_service.update_history(state)
 

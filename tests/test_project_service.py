@@ -187,8 +187,6 @@ def test_list_project_files_nested(project_dirs: dict, valid_config_file: Path) 
 
 def test_load_and_save_universe_integration(project_dirs: dict) -> None:
     """Тест: Загрузка и сохранение вселенной в реальном сценарии."""
-    service = LocalProjectService()
-
     # Создаем тестовую вселенную
     grid_size = 16
     initial_state = np.random.randint(0, 2, (grid_size, grid_size), dtype=np.uint8)

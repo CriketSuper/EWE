@@ -8,27 +8,17 @@ from PyQt6.QtWidgets import (
 	QHBoxLayout,
 	QPushButton,
 	QLabel,
-	QTreeWidget,
-	QTreeWidgetItem,
-	QTextEdit,
 	QSplitter,
 	QFrame,
 	QComboBox,
-	QHeaderView,
 	QStackedWidget,
 	QTreeView,
 	QFileDialog,
-	QTreeWidget,
-	QTreeWidgetItem,
-	QPlainTextEdit
+	QPlainTextEdit,
 )
 
-from PyQt6.QtCore import Qt, QThread, pyqtSlot, QDateTime
-from PyQt6.QtGui import QFont, QColor, QPalette, QFileSystemModel
-from PyQt6.QtCore import Qt, pyqtSlot
-from PyQt6.QtWidgets import QWidget, QVBoxLayout, QLabel, QTextEdit
-from PyQt6.QtGui import QTextCursor, QKeyEvent
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import Qt, QThread, pyqtSlot
+from PyQt6.QtGui import QFileSystemModel
 import pyqtgraph as pg
 import traceback
 import numpy as np
@@ -44,19 +34,17 @@ from app.backend.orchestrator import SimulationOrchestrator
 from app.services.simulation_service import LocalPythonSimulationService
 from app.services.analysis_service import LocalPythonAnalysisService
 from app.services.project_service import LocalProjectService
-from app.frontend.panels import SettingsPanel, MonitoringPanel, MainWindowTerminal
+from app.frontend.panels import SettingsPanel, MonitoringPanel
+from app.frontend import layout as frontend_layout
 
 
-class ModernDarkWindow(QMainWindow):
+class MainWindow(QMainWindow):
 	def __init__(self) -> None:
 		super().__init__()
 		self.theme_path = settings.paths.BASE_DIR / "app/frontend/src/styles" / settings.gui.BASE_THEME
 		self.setWindowTitle(settings.info.APP_NAME)
 		self.resize(*settings.gui.DEFAULT_WINDOW_SIZE)
-		sim_service = LocalPythonSimulationService()
-		analysis_service = LocalPythonAnalysisService()
-		self.sim = SimulationOrchestrator(sim_service, analysis_service) # Инит класса сим оркестра
-		self.lps = LocalProjectService() # Класс LocalProjectService
+		self.lps = LocalProjectService()
 
 		# --- SERVICES & ORCHESTRATOR ---
 		self.project_service = LocalProjectService()
@@ -72,60 +60,57 @@ class ModernDarkWindow(QMainWindow):
 		self.worker_thread.started.connect(self.worker.run)
 		self.worker_thread.start()
 
-		# --- ГЛОБАЛЬНЫЕ СТИЛИ (QSS) ---
+		# --- GLOBAL STYLES (QSS) ---
 		self.setStyleSheet(self.load_style("global_styles.qss"))
 
-		# Центральный виджет
+		# Central Widget
 		central_widget = QWidget()
 		self.setCentralWidget(central_widget)
 		main_layout = QVBoxLayout(central_widget)
 		main_layout.setContentsMargins(0, 0, 0, 0)
 		main_layout.setSpacing(0)
 
-		# 1. ВЕРХНЕЕ МЕНЮ
-		self.create_menu_bar()
+		# 1. Menu Bar (Top menu)
+		frontend_layout.create_menu_bar(self)
 
-		# 3. ОСНОВНАЯ ОБЛАСТЬ (Сплиттеры)
+		# 3. Main area (Splitters)
 		self.h_splitter = QSplitter(Qt.Orientation.Horizontal)
 
-		# Список вкладок
+		# List with tabs buttons
 		self.tabs_btns = list()
 
-		# Список кнопок управления YAML-конфигом
+		# List with YAML-control buttons
 		self.yaml_control = list()
 
-		# --- ЛЕВАЯ ЧАСТЬ ---
-		# Контейнер для левой части (Стрип с кнопками + Дерево)
+		# --- LEFT PART ---
 		left_container = QWidget()
-		# Красим фон левой панели чуть светлее основного фона
 		left_container.setStyleSheet(self.load_style("left_container.qss"))
 		left_layout = QHBoxLayout(left_container)
 		left_layout.setContentsMargins(0, 0, 0, 0)
 		left_layout.setSpacing(0)
 
-		# Узкая полоса инструментов (Activity Bar)
-		sidebar_strip = self.create_activity_bar()
+		# Activity Bar
+		sidebar_strip = frontend_layout.create_activity_bar(self)
 		left_layout.addWidget(sidebar_strip)
 
-		# Дерево файлов (Explorer)
-		file_tree = self.create_file_tree()
+		# Explorer
+		file_tree = frontend_layout.create_file_tree(self)
 		left_layout.addWidget(file_tree)
 
 		self.h_splitter.addWidget(left_container)
 
-		# --- ЦЕНТРАЛЬНАЯ ЧАСТЬ ---
-		# Контейнер для центральной части (Тулбар + Сплиттер)
+		# --- CENTRAL PART ---
 		center_container = QWidget()
 		center_layout = QVBoxLayout(center_container)
 		center_layout.setContentsMargins(0, 0, 0, 0)
 		center_layout.setSpacing(0)
 
-		# ТУЛБАР (Вкладки)
-		self.create_top_toolbar(center_layout)
+		# Toolbar (Tabs)
+		frontend_layout.create_top_toolbar(self, center_layout)
 
 		center_splitter = QSplitter(Qt.Orientation.Vertical)
 
-		# Главное окно визуализации (QStackedWidget)
+		# Main window visual (QStackedWidget)
 		self.central_stack = QStackedWidget()
 
 		# Page 1: Visual Simulator
@@ -137,16 +122,16 @@ class ModernDarkWindow(QMainWindow):
 		self.view_area = layout # Добавляем в central_stack этот виджет
 		self.central_stack.addWidget(self.view_area)
 
-		# --- ТЕСТОВОЕ ПОЛЕ --- 
-		# Размер поля
+		# --- Example Visual area --- 
+		# Grid size
 		grid_size = (100, 100) # x, y
 
-		# Вариант Б: Заполнение случайным образом (начальный хаос)
+		# Random fill (Chaos)
 		data = np.random.choice([0, 1], size=grid_size, p=[0.8, 0.2]).astype(np.int8)
 
-		# Для обновления данных используйте:
+		# For update area
 		self.img_item.setImage(data)
-		# ---  ---   ----- ----- ----- --
+		# -----------------------
 
 		# Page 2: Batch Simulator
 		batch_label = QLabel("Batch Simulator Area")
@@ -162,30 +147,30 @@ class ModernDarkWindow(QMainWindow):
 		self.yaml_editor = QPlainTextEdit()
 		self.yaml_editor.setPlaceholderText("Open a YAML file to edit...")
 		self.yaml_editor.setReadOnly(True)
-		self.yaml_editor.setStyleSheet(self.load_style("console.qss"))  # Reuse console style for now
+		self.yaml_editor.setStyleSheet(self.load_style("console.qss"))
 		self.current_yaml_opened = None
 		self.central_stack.addWidget(self.yaml_editor)
 
-		# Добавим рамку для визуального отделения
+		# Border for visual split
 		view_container = QWidget()
 		view_layout = QVBoxLayout(view_container)
 		view_layout.setContentsMargins(10, 10, 10, 10)
 		view_layout.addWidget(self.central_stack)
 		center_splitter.addWidget(view_container)
 
-		# Терминал
-		self.terminal = self.create_terminal()
+		# Terminal emulator
+		self.terminal = frontend_layout.create_terminal(self)
 		center_splitter.addWidget(self.terminal)
-		center_splitter.setSizes([600, 200])  # Пропорции
+		center_splitter.setSizes([600, 200])
 
 		center_layout.addWidget(center_splitter)
 		self.h_splitter.addWidget(center_container)
 
-		# --- ПРАВАЯ ПАНЕЛЬ (Свойства / Мониторинг) ---
+		# --- RIGHT PANEL (Settings / Monitoring) ---
 		self.right_splitter = QSplitter(Qt.Orientation.Vertical)
 		
 		# Page 1: Settings Panel ('S')
-		self.settings_panel = SettingsPanel()
+		self.settings_panel = SettingsPanel(main_window=self) # Init class with address to main window
 		self.right_splitter.addWidget(self.settings_panel)
 
 		# Page 2: Monitoring Panel ('M')
@@ -197,14 +182,12 @@ class ModernDarkWindow(QMainWindow):
 		self.right_splitter.setSizes([460, 140]) 
 		self.h_splitter.addWidget(self.right_splitter)
 
-		# Пропорции всего окна
 		self.h_splitter.setSizes([300, 1200, 0])
 		self.settings_toggled = False
 
 		main_layout.addWidget(self.h_splitter)
 
-		# --- СТАТУС БАР (Внизу) ---
-		# Реализуем через стандартный StatusBar PyQt
+		# --- Status Bar (Bottom) ---
 		self.statusBar().showMessage("Ready | Coded by Null | @oqnull")
 		self.statusBar().setStyleSheet(self.load_style("status_bar.qss"))
 
@@ -238,86 +221,20 @@ class ModernDarkWindow(QMainWindow):
 			return ""
 
 	def create_menu_bar(self):
-		menu = self.menuBar()
-		ewe_menu = menu.addMenu("EWE")
-		
-		file_menu = menu.addMenu("File")
-		open_project_action = file_menu.addAction("Open Folder...")
-		open_project_action.triggered.connect(self.open_project_dialog)
-		
-		menu.addMenu("Edit")
-		menu.addMenu("View")
-		menu.addMenu("Community")
+		# Backwards-compatible wrapper delegating to layout helpers
+		frontend_layout.create_menu_bar(self)
 
 	def create_top_toolbar(self, parent_layout):
-		toolbar_frame = QFrame()
-		toolbar_frame.setFixedHeight(45)
-		toolbar_frame.setStyleSheet(self.load_style("toolbar_frame.qss"))
+		# Backwards-compatible wrapper delegating to layout helpers
+		frontend_layout.create_top_toolbar(self, parent_layout)
 
-		toolbar_layout = QHBoxLayout(toolbar_frame)
-		toolbar_layout.setContentsMargins(10, 0, 10, 0)
-		toolbar_layout.setSpacing(10)
+	def _on_show_mode_changed(self, mode:str = 'Default'):
+		'''
+		При смене режима отображения в SettingsPanel(QComboBox)
+		вызывает orchestrator.set_view_mode(...)
+		'''
 
-		tabs_config = [
-			("Visual Simulator", "#4287f5"), #F4D03F
-			("Batch-simulator", "#4287f5"), #E74C3C
-			("Deep-analysis", "#4287f5"), #AF7AC5
-			("Yaml-editor", "#4287f5"), #58D68D
-		]
-
-		for text, color in tabs_config:
-			btn_1 = QPushButton(text)
-			btn_1.setCheckable(True)
-			btn_1.setCursor(Qt.CursorShape.PointingHandCursor)
-			btn_1.setStyleSheet(self.load_style("tab_btn.qss", color=color))
-			if text == "Visual Simulator":
-				btn_1.setChecked(True)
-
-			index = tabs_config.index((text, color))
-			btn_1.clicked.connect(lambda checked, idx=index: self.switch_tab(idx))
-			toolbar_layout.addWidget(btn_1)
-			self.tabs_btns.append(btn_1)
-
-
-		toolbar_layout.addStretch()
-		# Правая часть тулбара
-		for txt in ["Close", "Load", "Save"]:
-			btn = QPushButton(txt)
-			btn.setFixedSize(40, 30)
-			btn.setStyleSheet(self.load_style("little_btns.qss"))
-			btn.setVisible(False)
-			toolbar_layout.addWidget(btn)
-			self.yaml_control.append(btn)
-
-			if txt == 'Load':
-				btn.clicked.connect(self.load_yaml_config)
-
-			elif txt == 'Close':
-				btn.clicked.connect(self.close_current_yaml)
-
-			else:
-				btn.clicked.connect(self.save_yaml_config)
-
-		
-		parent_layout.addWidget(toolbar_frame)
-
-		mode_combo = QComboBox()
-		mode_combo.addItems(["Mode: Debug", "Mode: Release"])
-		mode_combo.setStyleSheet(self.load_style("mode_combo.qss"))
-		toolbar_layout.addWidget(mode_combo)
-
-		# Мелкие кнопки S / M
-		for txt in ["S/M"]:
-			btn = QPushButton(txt)
-			btn.setFixedSize(30, 30)
-			btn.setStyleSheet(self.load_style("little_btns.qss"))
-			toolbar_layout.addWidget(btn)
-
-			if txt == 'S/M':
-				btn.clicked.connect(self.toggle_settings_panel)
-
-
-		parent_layout.addWidget(toolbar_frame)
+		self.orchestrator.set_view_mode(mode)
 
 	def close_current_yaml(self, args):
 		if self.current_yaml_opened is not None:
@@ -338,15 +255,15 @@ class ModernDarkWindow(QMainWindow):
 				f.write(content)
 				f.close()
 
-			console.log_to_terminal('[INFO] Конфиг YAML сохранён!')
+			self.console.log_to_terminal('[INFO] YAML config saved!')
 
 		else:
-			console.log_to_terminal('[ERROR] Файл конфиг не выбран')
+			self.console.log_to_terminal('[ERROR] No YAML file selected')
 
 	def load_yaml_config(self):
 		file_path = self.current_yaml_opened
 		if file_path is None:
-			console.log_to_terminal('[ERROR] Конфиг не выбран!')
+			self.console.log_to_terminal('[ERROR] No YAML config selected!')
 			return
 		
 		if file_path.endswith(".yaml") or file_path.endswith(".yml"):
@@ -354,14 +271,14 @@ class ModernDarkWindow(QMainWindow):
 			try:
 				config = self.lps.load_config(file_path) # Преобразуем в нужный формат
 				self.sim.setup_simulation(config) # Загружаем в setup simulation
-				console.log_to_terminal('[INFO] Конфиг YAML загружен!')
+				self.console.log_to_terminal('[INFO] YAML config loaded!')
 
 			except Exception as ex:
-				print(f'[ERROR] Ошибка при загрузке конфига YAML: {ex}')
+				print(f'[ERROR] Error loading YAML config: {ex}')
 				traceback.print_exc()
 
 		else:
-			print(f"Не то говно")
+			print("Selected file is not a YAML file")
 
 	def toggle_settings_panel(self):
 		if self.settings_toggled:
@@ -393,10 +310,10 @@ class ModernDarkWindow(QMainWindow):
 			0: "Visual Simulator",
 			1: "Batch-simulator",
 			2: "Deep-analysis",
-			3: "Yaml-editor"
+			3: "Yaml-editor",
 		}
 
-		current_tab_name = index_map[index]
+		current_tab_name = index_map.get(index, "Visual Simulator")
 
 		if index == 3: 
 			for el in self.yaml_control:
@@ -405,90 +322,12 @@ class ModernDarkWindow(QMainWindow):
 		self.settings_panel.update_context(current_tab_name)
 
 	def create_activity_bar(self) -> QFrame:
-		"""Узкая левая панель (L, S, G...)"""
-		strip = QFrame()
-		strip.setFixedWidth(50)
-		strip.setStyleSheet(self.load_style("strip.qss"))
-
-		layout = QVBoxLayout(strip)
-		layout.setContentsMargins(5, 10, 5, 10)
-		layout.setSpacing(10)
-
-		# Верхние кнопки
-		top_buttons = ["L", "S", "G", "E", "N", "ML"]
-		for txt in top_buttons:
-			btn = QPushButton(txt)
-			btn.setFixedSize(40, 40)
-			btn.setStyleSheet(self.load_style("top_btns.qss"))
-			btn.setCheckable(True)
-			if txt == "L":
-				btn.setChecked(True)
-			layout.addWidget(btn)
-
-		layout.addStretch()
-
-		# Нижние кнопки (Project / H / S из макета)
-		# Сделаем их просто текстом или кнопками внизу
-		bottom_label = QLabel("PRJ")
-		bottom_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-		bottom_label.setStyleSheet(self.load_style("bottom_label.qss"))
-		layout.addWidget(bottom_label)
-
-		return strip
+		# Backwards-compatible wrapper delegating to layout helpers
+		return frontend_layout.create_activity_bar(self)
 
 	def create_file_tree(self):
-		"""
-		Древо проекта, без открытого древа весит кнопка "Открыть папку"
-		"""
-		container = QWidget()
-		layout = QVBoxLayout(container)
-		layout.setContentsMargins(0, 0, 0, 0)
-		layout.setSpacing(0)
-
-		# Stack for views
-		self.project_stack = QStackedWidget()
-		
-		self.empty_view = QWidget()
-		empty_layout = QVBoxLayout(self.empty_view)
-		
-		self.open_project_btn = QPushButton("Open Folder")
-		# Можно добавить стиль или фиксированный размер, если нужно
-		self.open_project_btn.setStyleSheet(self.load_style('open_folder.qss'))
-
-		self.open_project_btn.setCursor(Qt.CursorShape.PointingHandCursor) 
-		self.open_project_btn.clicked.connect(self.open_project_dialog)
-		
-		#empty_layout.addStretch()  # Прижимаем кнопку к центру
-		empty_layout.addWidget(self.open_project_btn, alignment=Qt.AlignmentFlag.AlignTop)
-		empty_layout.addStretch()
-		
-		self.project_stack.addWidget(self.empty_view)
-		
-		# --- View 1: Real File System ---
-		self.real_tree = QTreeView()
-		self.file_model = QFileSystemModel()
-		
-		self.real_tree.setModel(self.file_model)
-		self.real_tree.hideColumn(1)
-		self.real_tree.hideColumn(2)
-		self.real_tree.hideColumn(3)
-		self.real_tree.setHeaderHidden(True)
-		
-		# Загрузка стиля (убедитесь, что метод load_style определен в классе)
-		if hasattr(self, 'load_style'):
-			self.real_tree.setStyleSheet(self.load_style("tree.qss"))
-			
-		self.real_tree.doubleClicked.connect(self.on_file_double_clicked)
-		self.real_tree.clicked.connect(self.on_file_single_clicked)
-		
-		self.project_stack.addWidget(self.real_tree)
-		
-		# Устанавливаем начальный индекс на заглушку с кнопкой
-		self.project_stack.setCurrentIndex(0)
-		
-		layout.addWidget(self.project_stack)
-		
-		return container
+		# Backwards-compatible wrapper delegating to layout helpers
+		return frontend_layout.create_file_tree(self)
 
 	def open_project_dialog(self):
 		folder = QFileDialog.getExistingDirectory(self, "Select Project Directory")
@@ -561,7 +400,7 @@ class ModernDarkWindow(QMainWindow):
 			try:
 				config = self.lps.load_config(file_path) # Преобразуем в нужный формат
 				self.sim.setup_simulation(config) # Загружаем в setup simulation
-				console.log_to_terminal('[INFO] Конфиг YAML загружен!')
+				self.console.log_to_terminal('[INFO] YAML config loaded!')
 
 			except Exception as ex:
 				print(f'[ERROR] Ошибка при загрузке конфига YAML: {ex}')
@@ -571,29 +410,14 @@ class ModernDarkWindow(QMainWindow):
 			print(f"Selected file: {file_path}")
 
 	def create_terminal(self):
-		widget = QWidget()
-		layout = QVBoxLayout(widget)
-		layout.setContentsMargins(0, 0, 0, 0)
-		layout.setSpacing(0)
-
-		# Заголовок терминала
-		header = QLabel("TERMINAL")
-		header.setFixedHeight(25)
-		header.setStyleSheet(self.load_style("header.qss"))
-
-		# Передаем ссылку на главное окно
-		global console
-		console = MainWindowTerminal(main_window=self) 
-
-		layout.addWidget(header)
-		layout.addWidget(console)
-		return widget
+		# Backwards-compatible wrapper delegating to layout helpers
+		return frontend_layout.create_terminal(self)
 
 
 if __name__ == "__main__":
 	app = QApplication(sys.argv)
 	app.setStyle("Fusion")
 
-	window = ModernDarkWindow()
-	window.show()
+	window = MainWindow()
+	window.showMaximized()
 	sys.exit(app.exec())

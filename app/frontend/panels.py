@@ -1,3 +1,5 @@
+from typing import Optional
+
 from PyQt6.QtWidgets import (
 	QWidget,
 	QVBoxLayout,
@@ -5,11 +7,13 @@ from PyQt6.QtWidgets import (
 	QFormLayout,
 	QGroupBox,
 	QScrollArea,
+	QTextEdit,
+	QComboBox,
 )
 from PyQt6.QtCore import Qt, pyqtSlot
-from PyQt6.QtWidgets import QWidget, QVBoxLayout, QLabel, QTextEdit, QComboBox
 from PyQt6.QtGui import QTextCursor, QKeyEvent
-from PyQt6.QtCore import Qt
+
+from app.frontend.controls import handle_terminal_command
 
 
 class MainWindowTerminal(QWidget):
@@ -25,8 +29,12 @@ class MainWindowTerminal(QWidget):
 		self.terminal = TerminalWidget(main_window=self.main_window)
 		self.layout.addWidget(self.terminal)
 
-	# Ваша запрашиваемая функция для вывода
-	def log_to_terminal(self, message):
+	def log_to_terminal(self, message: str) -> None:
+		"""Append `message` into the embedded terminal widget.
+
+		Kept as a thin wrapper so callers don't need to access the
+		terminal widget directly.
+		"""
 		self.terminal.append_output(message)
 
 class TerminalWidget(QTextEdit):
@@ -38,16 +46,16 @@ class TerminalWidget(QTextEdit):
 		self.insertPlainText(self.prompt)
 		self.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu)
 
-	def get_current_command(self):
-		"""Извлекает текст после последнего приглашения (prompt)"""
+	def get_current_command(self) -> str:
+		"""Return the text entered after the last prompt."""
 		curr_text = self.toPlainText()
 		last_prompt_idx = curr_text.rfind(self.prompt)
 		if last_prompt_idx != -1:
 			return curr_text[last_prompt_idx + len(self.prompt):].strip()
 		return ""
 
-	def append_output(self, text):
-		"""Метод для внешнего вывода текста в терминал"""
+	def append_output(self, text: str) -> None:
+		"""Append `text` into the terminal output area and re-print prompt."""
 		self.moveCursor(QTextCursor.MoveOperation.End)
 		if not self.toPlainText().endswith('\n'):
 			self.insertPlainText('\n')
@@ -87,48 +95,20 @@ class TerminalWidget(QTextEdit):
 
 		super().keyPressEvent(event)
 
-	def execute_command(self, cmd):
-		"""Здесь логика обработки команд"""
+	def execute_command(self, cmd: str) -> None:
+		"""Execute `cmd` entered by the user.
+
+		Command parsing and dispatch is delegated to `handle_terminal_command`.
+		"""
 		if cmd.lower() == "clear":
 			self.clear()
 			self.insertPlainText(self.prompt)
+			return
 
-		elif cmd:
-			# Обработчик команд
-			cmds_dict = {
-				'cfg open': self.main_window.terminal_cfg_open,
-				'cfg close': self.main_window.close_current_yaml
-			}
-
-			for el in cmds_dict:
-				if el in cmd:
-					args = cmd.replace(el, '')
-					break
-
-				else:
-					args = None
-			
-			
-			if args is not None:
-				args = args.strip().split(' ')
-
-				for el in args:
-					_cmd = cmd.replace(el, '')
-					_cmd = _cmd.strip()
-
-			else:
-				_cmd = cmd
-
-			if _cmd in cmds_dict:
-				response = cmds_dict[_cmd](args)
-				# Ответ терминала на команду, если вызываемая функция его даёт, иначе пустота
-				self.append_output(response if response is not None else "")
-
-			else:
-				self.append_output(f'Unknown command: {_cmd}')
-
-		else:
-			self.append_output("")
+		# Delegate parsing/dispatch to controls handler
+		response = handle_terminal_command(self.main_window, cmd)
+		# Show the response (could be empty)
+		self.append_output(response)
 
 class MonitoringPanel(QWidget):
 	"""
@@ -184,9 +164,10 @@ class SettingsPanel(QWidget):
 	Panel 'S': Context-sensitive settings.
 	"""
 
-	def __init__(self):
+	def __init__(self, main_window=None):
 		super().__init__()
-		
+		self.main_window = main_window # Передаём ссылку на класс главного окна
+
 		# Главный вертикальный компоновщик для всего виджета
 		self.layout = QVBoxLayout(self)
 		self.layout.setContentsMargins(10, 10, 10, 10) # Добавляем отступы как в MonitoringPanel
@@ -248,9 +229,10 @@ class SettingsPanel(QWidget):
 		}
 		
 		context_map[context_name]()
+		self.content_layout.addStretch()
 
 	def _add_visual_settings(self) -> None:
-		group = QGroupBox("Simulation Parameters")
+		group = QGroupBox()
 		form = QFormLayout()
 		# Применяем выравнивание по левому краю для меток формы
 		form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft) 
@@ -258,15 +240,18 @@ class SettingsPanel(QWidget):
 		
 		# Создаем выпадающий список
 		self.mode_selector = QComboBox()
-		self.mode_selector.addItems(["Обычный", "Карта Активности", "Web-Topology", "Редактирование"])
+		self.mode_selector.addItems(["Default", "Activity map", "Web-Topology", "Edit"])
+
+		# Подключаем обработчик
+		self.mode_selector.currentIndexChanged.connect(
+			lambda index: self.main_window._on_show_mode_changed(self.mode_selector.itemText(index))
+		)
 		
-		form.addRow("Режим отображения:", self.mode_selector)
+		form.addRow("View mode:", self.mode_selector)
 		
 		# Вставляем группу перед растяжителем
 		self.content_layout.insertWidget(self.content_layout.count() - 1, group)
 
-	# ... методы _add_batch_settings, _add_analysis_settings, _add_yaml_settings ...
-	# ... должны быть обновлены аналогично, вставляя свои группы через insertWidget ...
 	def _add_batch_settings(self) -> None:
 		group = QGroupBox("Batch Configuration")
 		form = QFormLayout()

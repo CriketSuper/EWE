@@ -29,10 +29,10 @@ def _worker_run_simulation(job_data: Tuple[SimulationConfig, str]) -> Dict:
     """
     config, universe_file = job_data
 
-    # Параметры симуляции
-    MAX_ITERATIONS = 100000
-    MAX_HISTORY_SIZE = 100000
-    METRICS_INTERVAL = 100
+    # Параметры симуляции из конфига
+    MAX_ITERATIONS = config.runtime.max_iterations
+    MAX_HISTORY_SIZE = config.runtime.max_history_size
+    METRICS_INTERVAL = config.runtime.metrics_interval
 
     # Создаем изолированные экземпляры сервисов
     simulation_service = LocalPythonSimulationService()

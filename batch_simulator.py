@@ -48,6 +48,10 @@ def load_configs_from_yaml(yaml_file: Path) -> list[SimulationConfig]:
                 "rules": {"birth": tuple(birth_nums), "survive": tuple(survive_nums)},
             }
 
+            # Добавляем runtime параметры, если они указаны в YAML
+            if "runtime" in exp:
+                config_dict["runtime"] = exp["runtime"]
+
             configs.append(SimulationConfig(**config_dict))
         except Exception as e:
             logger.error(f"Failed to parse experiment config: {e}")

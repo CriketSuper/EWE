@@ -1,0 +1,15 @@
+QPushButton {
+	background-color: #007acc;
+	color: white;
+	border: none;
+	border-radius: 3px;
+	font-size: 13px;
+	font-weight: 600;
+	padding: 5px 15px;
+}
+QPushButton:hover {
+	background-color: #0062a3;
+}
+QPushButton:pressed {
+	background-color: #005a96;
+}

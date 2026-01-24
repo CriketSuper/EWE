@@ -235,6 +235,10 @@ class BatchManager(IBatchManager):
 
         # Сохранение результатов через project_service
         if results:
-            results_file = os.path.join("results", "batch_results.csv")
+            # Используем путь из project_service, если доступен
+            if hasattr(self.project_service, "_paths") and hasattr(self.project_service._paths, "RESULTS_DIR"):
+                results_file = str(self.project_service._paths.RESULTS_DIR / "batch_results.csv")
+            else:
+                results_file = os.path.join("results", "batch_results.csv")
             self.project_service.save_results(results_file, results)
             logger.success(f"Results saved to {results_file}")

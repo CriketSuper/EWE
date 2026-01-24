@@ -196,8 +196,9 @@ def test_run_batch_different_workers(batch_manager: BatchManager, simple_configs
         assert len(results_2) == len(simple_configs)
 
         # Проверяем, что результаты одинаковые (по ключам)
-        keys_1 = sorted([r["key"] for r in results_1])
-        keys_2 = sorted([r["key"] for r in results_2])
+        # run_batch возвращает кортежи (completed, total, result)
+        keys_1 = sorted([r[2]["key"] for r in results_1])
+        keys_2 = sorted([r[2]["key"] for r in results_2])
         assert keys_1 == keys_2
 
 

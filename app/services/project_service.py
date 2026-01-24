@@ -45,7 +45,8 @@ class LocalProjectService(IProjectService):
                 non_local_web_raw.tolist() if isinstance(non_local_web_raw, np.ndarray) else non_local_web_raw
             )
         else:
-            non_local_web = []
+            # Создаем пустой non_local_web правильной длины для совместимости со старыми кэшами
+            non_local_web = [[] for _ in range(grid_size * grid_size)]
 
         return Universe(
             initial_state=initial_state,

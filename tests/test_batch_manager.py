@@ -2,6 +2,7 @@
 Интеграционные тесты для BatchManager.
 Тестируют взаимодействие BatchManager с ProjectService и SimulationService.
 """
+
 import multiprocessing
 from pathlib import Path
 from typing import List
@@ -157,7 +158,9 @@ def test_run_batch_multiple_configs(batch_manager: BatchManager, simple_configs:
         assert "end_iteration" in result
 
 
-def test_run_batch_results_saved(batch_manager: BatchManager, simple_configs: List[SimulationConfig], test_paths: PathsConfig) -> None:
+def test_run_batch_results_saved(
+    batch_manager: BatchManager, simple_configs: List[SimulationConfig], test_paths: PathsConfig
+) -> None:
     """Тест: Результаты батча сохраняются в файл."""
     configs = [simple_configs[0]]
 

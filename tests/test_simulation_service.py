@@ -2,6 +2,7 @@
 Тесты для SimulationService.
 Включает как unit-тесты, так и интеграционные тесты, проверяющие работу сервиса в реальных сценариях.
 """
+
 from pathlib import Path
 
 import numpy as np
@@ -107,7 +108,9 @@ def test_simulation_full_cycle(sim_service: LocalPythonSimulationService, basic_
     assert not np.array_equal(states_history[0], states_history[-1])
 
 
-def test_simulation_with_universe_loading(sim_service: LocalPythonSimulationService, basic_config: SimulationConfig, tmp_path: Path) -> None:
+def test_simulation_with_universe_loading(
+    sim_service: LocalPythonSimulationService, basic_config: SimulationConfig, tmp_path: Path
+) -> None:
     """Тест: Симуляция с загрузкой вселенной из файла (как в batch_manager)."""
     # 1. Создаем вселенную и сохраняем
     universe = sim_service.setup_simulation(basic_config)
@@ -136,7 +139,9 @@ def test_simulation_with_universe_loading(sim_service: LocalPythonSimulationServ
     assert result.next_state.shape == (basic_config.grid_size * basic_config.grid_size,)
 
 
-def test_simulation_state_consistency(sim_service: LocalPythonSimulationService, basic_config: SimulationConfig) -> None:
+def test_simulation_state_consistency(
+    sim_service: LocalPythonSimulationService, basic_config: SimulationConfig
+) -> None:
     """Тест: Согласованность состояний между 1D и 2D представлениями."""
     sim_service.setup_simulation(basic_config)
 
@@ -150,7 +155,9 @@ def test_simulation_state_consistency(sim_service: LocalPythonSimulationService,
     assert np.array_equal(state_1d, state_2d.flatten())
 
 
-def test_simulation_multiple_steps_consistency(sim_service: LocalPythonSimulationService, basic_config: SimulationConfig) -> None:
+def test_simulation_multiple_steps_consistency(
+    sim_service: LocalPythonSimulationService, basic_config: SimulationConfig
+) -> None:
     """Тест: Согласованность между шагами симуляции."""
     sim_service.setup_simulation(basic_config)
 
@@ -168,7 +175,9 @@ def test_simulation_multiple_steps_consistency(sim_service: LocalPythonSimulatio
         prev_result = result
 
 
-def test_simulation_with_different_rules(sim_service: LocalPythonSimulationService, basic_config: SimulationConfig) -> None:
+def test_simulation_with_different_rules(
+    sim_service: LocalPythonSimulationService, basic_config: SimulationConfig
+) -> None:
     """Тест: Симуляция с разными правилами."""
     sim_service.setup_simulation(basic_config)
 
@@ -190,7 +199,9 @@ def test_simulation_with_different_rules(sim_service: LocalPythonSimulationServi
             assert isinstance(result.next_state, np.ndarray)
 
 
-def test_simulation_flip_and_step_interaction(sim_service: LocalPythonSimulationService, basic_config: SimulationConfig) -> None:
+def test_simulation_flip_and_step_interaction(
+    sim_service: LocalPythonSimulationService, basic_config: SimulationConfig
+) -> None:
     """Тест: Взаимодействие между flip_cell и run_step."""
     sim_service.setup_simulation(basic_config)
 
@@ -237,7 +248,9 @@ def test_simulation_large_grid(sim_service: LocalPythonSimulationService) -> Non
         assert result.next_state.shape == (64 * 64,)
 
 
-def test_simulation_with_analysis_integration(sim_service: LocalPythonSimulationService, basic_config: SimulationConfig) -> None:
+def test_simulation_with_analysis_integration(
+    sim_service: LocalPythonSimulationService, basic_config: SimulationConfig
+) -> None:
     """Тест: Интеграция симуляции с анализом (имитация реального использования)."""
     from app.services.analysis_service import LocalPythonAnalysisService
     from contracts.data_models import AnalysisConfig

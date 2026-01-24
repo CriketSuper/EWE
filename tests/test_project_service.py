@@ -2,6 +2,7 @@
 Тесты для ProjectService.
 Включает как unit-тесты, так и интеграционные тесты, проверяющие работу сервиса в реальных сценариях.
 """
+
 from pathlib import Path
 
 import numpy as np

@@ -2,6 +2,7 @@
 Тесты для AnalysisService.
 Включает как unit-тесты для AnalyticsEngine, так и интеграционные тесты для LocalPythonAnalysisService.
 """
+
 import numpy as np
 import pytest
 
@@ -134,7 +135,9 @@ def grid_size() -> int:
     return 16
 
 
-def test_analysis_service_reset(analysis_service: LocalPythonAnalysisService, analysis_config: AnalysisConfig, grid_size: int) -> None:
+def test_analysis_service_reset(
+    analysis_service: LocalPythonAnalysisService, analysis_config: AnalysisConfig, grid_size: int
+) -> None:
     """Тест: Сброс состояния анализатора для нового запуска."""
     analysis_service.reset_for_new_run(analysis_config, grid_size)
 
@@ -145,7 +148,9 @@ def test_analysis_service_reset(analysis_service: LocalPythonAnalysisService, an
     assert analysis_service.stability_params["increment"] == analysis_config.stability.increment
 
 
-def test_calculate_metrics_integration(analysis_service: LocalPythonAnalysisService, analysis_config: AnalysisConfig, grid_size: int) -> None:
+def test_calculate_metrics_integration(
+    analysis_service: LocalPythonAnalysisService, analysis_config: AnalysisConfig, grid_size: int
+) -> None:
     """Тест: Расчет метрик в интеграции с симуляцией."""
     analysis_service.reset_for_new_run(analysis_config, grid_size)
 
@@ -160,7 +165,9 @@ def test_calculate_metrics_integration(analysis_service: LocalPythonAnalysisServ
         prev_state = current_state
 
 
-def test_update_history_integration(analysis_service: LocalPythonAnalysisService, analysis_config: AnalysisConfig, grid_size: int) -> None:
+def test_update_history_integration(
+    analysis_service: LocalPythonAnalysisService, analysis_config: AnalysisConfig, grid_size: int
+) -> None:
     """Тест: Обновление истории для MI-анализа."""
     analysis_service.reset_for_new_run(analysis_config, grid_size)
 
@@ -174,7 +181,9 @@ def test_update_history_integration(analysis_service: LocalPythonAnalysisService
     assert analysis_service.is_mi_ready
 
 
-def test_update_stability_map_integration(analysis_service: LocalPythonAnalysisService, analysis_config: AnalysisConfig, grid_size: int) -> None:
+def test_update_stability_map_integration(
+    analysis_service: LocalPythonAnalysisService, analysis_config: AnalysisConfig, grid_size: int
+) -> None:
     """Тест: Обновление карты стабильности."""
     analysis_service.reset_for_new_run(analysis_config, grid_size)
 
@@ -192,7 +201,9 @@ def test_update_stability_map_integration(analysis_service: LocalPythonAnalysisS
     assert updated_map[0, 0] == 0  # Декремент до 0
 
 
-def test_mi_analysis_for_probes_integration(analysis_service: LocalPythonAnalysisService, analysis_config: AnalysisConfig, grid_size: int) -> None:
+def test_mi_analysis_for_probes_integration(
+    analysis_service: LocalPythonAnalysisService, analysis_config: AnalysisConfig, grid_size: int
+) -> None:
     """Тест: MI-анализ для заданных зондов."""
     analysis_service.reset_for_new_run(analysis_config, grid_size)
 
@@ -218,7 +229,9 @@ def test_mi_analysis_for_probes_integration(analysis_service: LocalPythonAnalysi
     assert links == links_2
 
 
-def test_mi_analysis_for_page_integration(analysis_service: LocalPythonAnalysisService, analysis_config: AnalysisConfig, grid_size: int) -> None:
+def test_mi_analysis_for_page_integration(
+    analysis_service: LocalPythonAnalysisService, analysis_config: AnalysisConfig, grid_size: int
+) -> None:
     """Тест: MI-анализ для страницы зондов."""
     analysis_service.reset_for_new_run(analysis_config, grid_size)
 
@@ -270,7 +283,9 @@ def test_get_structural_links_integration(analysis_service: LocalPythonAnalysisS
     assert links == links_2
 
 
-def test_clear_caches_integration(analysis_service: LocalPythonAnalysisService, analysis_config: AnalysisConfig, grid_size: int) -> None:
+def test_clear_caches_integration(
+    analysis_service: LocalPythonAnalysisService, analysis_config: AnalysisConfig, grid_size: int
+) -> None:
     """Тест: Очистка кэшей."""
     analysis_service.reset_for_new_run(analysis_config, grid_size)
 
@@ -292,7 +307,9 @@ def test_clear_caches_integration(analysis_service: LocalPythonAnalysisService, 
     assert not analysis_service.is_mi_ready
 
 
-def test_analysis_service_full_workflow(analysis_service: LocalPythonAnalysisService, analysis_config: AnalysisConfig, grid_size: int) -> None:
+def test_analysis_service_full_workflow(
+    analysis_service: LocalPythonAnalysisService, analysis_config: AnalysisConfig, grid_size: int
+) -> None:
     """Тест: Полный рабочий процесс анализа."""
     # 1. Инициализация
     analysis_service.reset_for_new_run(analysis_config, grid_size)

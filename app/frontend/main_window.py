@@ -399,7 +399,8 @@ class MainWindow(QMainWindow):
 			print(f"Opening YAML file in editor: {file_path}")
 			try:
 				config = self.lps.load_config(file_path) # Преобразуем в нужный формат
-				self.sim.setup_simulation(config) # Загружаем в setup simulation
+				self.orchestrator.setup_simulation(config) # Загружаем в setup simulation
+				self.orchestrator.toggle_pause(False)
 				self.console.log_to_terminal('[INFO] YAML config loaded!')
 
 			except Exception as ex:

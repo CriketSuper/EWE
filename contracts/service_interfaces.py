@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from typing import Any, Dict, Generator, List, Optional, Tuple
 
 import numpy as np
 
@@ -11,6 +12,11 @@ class ISimulationService(ABC):
     @abstractmethod
     def setup_simulation(self, config: SimulationConfig) -> Universe:
         """Инициализирует симуляцию по конфигурации и возвращает топологию (universe)."""
+        pass
+
+    @abstractmethod
+    def setup_from_universe(self, universe: Universe) -> None:
+        """Инициализирует симуляцию из уже готовой вселенной (кэш/файл)."""
         pass
 
     @abstractmethod
@@ -76,15 +82,9 @@ class IAnalysisService(ABC):
         pass
 
     @abstractmethod
-    def get_structural_links_for_probes(self, probe_indices: list[int], web_topology: list) -> dict:
-        """Строит карту физических (структурных) связей для заданных зондов."""
-        pass
-
-    @abstractmethod
-    def get_structural_links_with_cache(self, probe_indices: list[int], web_topology: list) -> dict:
+    def get_structural_links(self, probe_indices: list[int], web_topology: list) -> dict:
         """
-        Возвращает структурные связи с использованием кэширования.
-        Ключ кэша - отсортированный кортеж индексов зондов.
+        Возвращает структурные связи для заданных зондов (с кэшированием).
         """
         pass
 
@@ -94,6 +94,36 @@ class IProjectService(ABC):
     """Интерфейс для сервиса, отвечающего за работу с файлами и конфигурациями."""
 
     @abstractmethod
-    def load_config(self, filepath: str) -> SimulationConfig:
-        """Загружает конфигурацию эксперимента из файла."""
+    def load_config(self, filepath: str) -> Optional[SimulationConfig]:
+        """Загружает конфигурацию эксперимента из файла (возвращает None при ошибке)."""
+        pass
+
+    @staticmethod
+    @abstractmethod
+    def load_universe_from_file(universe_file: str, grid_size: int) -> Universe:
+        """Загружает вселенную из кэша/файла."""
+        pass
+
+    @abstractmethod
+    def list_project_files(self) -> Dict[str, Any]:
+        """Возвращает древовидную структуру файлов проекта."""
+        pass
+
+    @abstractmethod
+    def save_results(self, filepath: str, metrics_log: List[Dict[str, Any]]) -> None:
+        """Сохраняет результаты экспериментов."""
+        pass
+
+
+class IBatchManager(ABC):
+    """Интерфейс для менеджера пакетных запусков симуляций."""
+
+    @abstractmethod
+    def run_batch(
+        self, configs: List[SimulationConfig], max_workers: int = 4
+    ) -> Generator[Tuple[int, int, Dict], None, None]:
+        """
+        Запускает пакетную симуляцию для списка конфигураций.
+        Возвращает прогресс и результат по мере готовности.
+        """
         pass

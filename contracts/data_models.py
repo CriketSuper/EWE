@@ -30,6 +30,14 @@ class StabilityConfig(BaseModel):
     threshold: int = Field(default=3, ge=0)
 
 
+class RuntimeConfig(BaseModel):
+    """Настройки выполнения симуляции."""
+
+    max_iterations: int = Field(default=100000, ge=1)
+    max_history_size: int = Field(default=100000, ge=1)
+    metrics_interval: int = Field(default=100, ge=1)
+
+
 class AnalysisConfig(BaseModel):
     """Общая конфигурация всех аналитических инструментов."""
 
@@ -60,6 +68,14 @@ class SimulationConfig(BaseModel):
     #   mi:
     #     history_depth: 2048
     analysis: AnalysisConfig = Field(default_factory=AnalysisConfig)
+
+    # Включаем RuntimeConfig как вложенное поле.
+    # Это позволит в YAML писать:
+    # runtime:
+    #   max_iterations: 100000
+    #   max_history_size: 100000
+    #   metrics_interval: 100
+    runtime: RuntimeConfig = Field(default_factory=RuntimeConfig)
 
     @field_validator("rules")
     @classmethod

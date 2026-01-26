@@ -210,3 +210,4 @@ __marimo__/
 metrics_logs/
 universe_cache/
 results/*
+cache/*

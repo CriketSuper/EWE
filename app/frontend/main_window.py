@@ -17,7 +17,7 @@ from PyQt6.QtWidgets import (
 	QPlainTextEdit,
 )
 
-from PyQt6.QtCore import Qt, QThread, pyqtSlot
+from PyQt6.QtCore import Qt, QThread, pyqtSlot, QTimer
 from PyQt6.QtGui import QFileSystemModel
 import pyqtgraph as pg
 import traceback
@@ -122,17 +122,6 @@ class MainWindow(QMainWindow):
 		self.view_area = layout # Добавляем в central_stack этот виджет
 		self.central_stack.addWidget(self.view_area)
 
-		# --- Example Visual area --- 
-		# Grid size
-		grid_size = (100, 100) # x, y
-
-		# Random fill (Chaos)
-		data = np.random.choice([0, 1], size=grid_size, p=[0.8, 0.2]).astype(np.int8)
-
-		# For update area
-		self.img_item.setImage(data)
-		# -----------------------
-
 		# Page 2: Batch Simulator
 		batch_label = QLabel("Batch Simulator Area")
 		batch_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -179,7 +168,7 @@ class MainWindow(QMainWindow):
 
 		# Connect Worker to Monitoring Panel and View Update
 		self.worker.payload_ready.connect(self.monitoring_panel.update_metrics)
-		self.worker.payload_ready.connect(self.update_view)
+		self.worker.payload_ready.connect(self.update_view)  # Connect visualization update
 		self.right_splitter.setSizes([460, 140]) 
 		self.h_splitter.addWidget(self.right_splitter)
 
@@ -192,9 +181,16 @@ class MainWindow(QMainWindow):
 		self.statusBar().showMessage("Ready")
 		self.statusBar().setStyleSheet(self.load_style("status_bar.qss"))
 
+		# --- VISUALIZATION SETUP ---
+		self.last_payload = None
+		self.render_timer = QTimer()
+		self.render_timer.timeout.connect(self.render_frame)
+		self.render_timer.start(33)  # ~30 FPS for smooth rendering
+
 		pass
 
 	def closeEvent(self, event):
+		self.render_timer.stop()
 		self.worker.stop()
 		self.worker_thread.quit()
 		self.worker_thread.wait()
@@ -202,37 +198,78 @@ class MainWindow(QMainWindow):
 
 	@pyqtSlot(dict)
 	def update_view(self, payload: dict) -> None:
-		"""Slot to update UI from worker payload."""
-		if not payload:
+		"""Store payload for rendering. Called from worker thread via signal."""
+		self.last_payload = payload
+
+	def render_frame(self) -> None:
+		"""Render frame asynchronously using QTimer."""
+		if self.last_payload is None:
 			return
-		
-		# Обновляем визуализацию состояния
-		state = payload.get("state")
-		if state is not None:
-			# Определяем, что показывать в зависимости от view_mode
-			view_mode = payload.get("view_mode", "stability")
-			
-			if view_mode == "stability":
-				# Показываем карту стабильности
-				stability_map = payload.get("stability_map")
-				if stability_map is not None:
-					# Нормализуем для отображения (0-1)
-					if stability_map.max() > 0:
-						normalized = stability_map / stability_map.max()
-					else:
-						normalized = stability_map
-					self.img_item.setImage(normalized)
-			elif view_mode == "mi":
-				# Для MI режима показываем state с overlay связей
-				self.img_item.setImage(state)
-				# TODO: добавить отрисовку MI links если нужно
-			elif view_mode == "structural":
-				# Для structural режима показываем state с overlay структурных связей
-				self.img_item.setImage(state)
-				# TODO: добавить отрисовку structural links если нужно
+
+		try:
+			payload = self.last_payload
+			# Update grid visualization
+			if "state" in payload:
+				self.img_item.setImage(payload["state"], autoLevels=False)
+
+		except Exception as e:
+			print(f"Error in render_frame: {e}")
+			traceback.print_exc()
+
+	def keyPressEvent(self, event) -> None:
+		"""Handle keyboard shortcuts for simulation control."""
+		if event.isAutoRepeat():
+			return
+
+		key = event.text().lower() if event.text() else ""
+		key_code = event.key()
+
+		try:
+			if key == " ":  # Space: Toggle pause
+				self.orchestrator.toggle_pause()
+				pause_state = "PAUSED" if self.orchestrator.is_paused else "RUNNING"
+				self.statusBar().showMessage(f"Simulation {pause_state}")
+
+			elif key == "m":  # M: Mutual Information analysis
+				self.orchestrator.request_mi_analysis()
+				self.orchestrator.set_view_mode("mi")
+				self.statusBar().showMessage("MI Analysis requested")
+
+			elif key == "u":  # U: Stability view
+				self.orchestrator.set_view_mode("stability")
+				self.statusBar().showMessage("Stability view mode")
+
+			elif key == "g":  # G: Structural links
+				self.orchestrator.request_structural_links()
+				self.orchestrator.set_view_mode("structural")
+				self.statusBar().showMessage("Structural links requested")
+
+			elif key == "w":  # W: Toggle web overlay
+				self.orchestrator.toggle_web_overlay()
+				overlay_state = "ON" if self.orchestrator.show_web_overlay else "OFF"
+				self.statusBar().showMessage(f"Web overlay {overlay_state}")
+
+			elif key_code == Qt.Key.Key_Right:  # Right arrow: Next page
+				if self.orchestrator.mi_probe_page < self.orchestrator.config.mi_max_pages:
+					self.orchestrator.mi_probe_page += 1
+				else:
+					self.orchestrator.mi_probe_page = 1
+				self.statusBar().showMessage(f"Page {self.orchestrator.mi_probe_page}")
+
+			elif key_code == Qt.Key.Key_Left:  # Left arrow: Previous page
+				if self.orchestrator.mi_probe_page > 1:
+					self.orchestrator.mi_probe_page -= 1
+				else:
+					self.orchestrator.mi_probe_page = self.orchestrator.config.mi_max_pages
+				self.statusBar().showMessage(f"Page {self.orchestrator.mi_probe_page}")
+
 			else:
-				# Default режим или неизвестный - показываем текущее состояние
-				self.img_item.setImage(state)
+				super().keyPressEvent(event)
+
+		except Exception as e:
+			print(f"Error handling key press: {e}")
+			traceback.print_exc()
+			super().keyPressEvent(event)
 
 	def load_style(self, file_name: str, **kwargs: str) -> str:
 		try:
@@ -437,7 +474,18 @@ class MainWindow(QMainWindow):
 			print(f"Opening YAML file in editor: {file_path}")
 			try:
 				config = self.lps.load_config(file_path) # Преобразуем в нужный формат
+				# --- Example Visual area --- 
+				# Grid size
+				grid_size = (config.grid_size, config.grid_size) # x, y
+
+				# Random fill (Chaos)
+				data = np.random.choice([0, 1], size=grid_size, p=[0.8, 0.2]).astype(np.int8)
+
+				# For update area
+				self.img_item.setImage(data)
+				# -----------------------
 				self.orchestrator.setup_simulation(config) # Загружаем в setup simulation
+				self.orchestrator.toggle_pause(False)
 				self.console.log_to_terminal('[INFO] YAML config loaded!')
 
 			except Exception as ex:

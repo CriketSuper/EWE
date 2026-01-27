@@ -1,4 +1,5 @@
 import time
+
 from PyQt6.QtCore import QObject, pyqtSignal
 
 from app.backend.orchestrator import SimulationOrchestrator

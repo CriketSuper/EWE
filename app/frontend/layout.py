@@ -5,29 +5,30 @@ These functions extract UI-building responsibilities from
 Each function accepts the `main_window` instance and sets/returns
 widgets as needed.
 """
-from PyQt6.QtWidgets import (
-    QWidget,
-    QVBoxLayout,
-    QHBoxLayout,
-    QPushButton,
-    QLabel,
-    QSplitter,
-    QFrame,
-    QComboBox,
-    QStackedWidget,
-    QTreeView,
-    QFileDialog,
-    QPlainTextEdit,
-)
+
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFileSystemModel
+from PyQt6.QtWidgets import (
+    QComboBox,
+    QFileDialog,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QMainWindow,
+    QPlainTextEdit,
+    QPushButton,
+    QSplitter,
+    QStackedWidget,
+    QTreeView,
+    QVBoxLayout,
+    QWidget,
+)
 
 from app.frontend.panels import MainWindowTerminal
 
 
-def create_menu_bar(main_window):
+def create_menu_bar(main_window: QMainWindow) -> None:
     menu = main_window.menuBar()
-    ewe_menu = menu.addMenu("EWE")
 
     file_menu = menu.addMenu("File")
     open_project_action = file_menu.addAction("Open Folder...")
@@ -38,7 +39,7 @@ def create_menu_bar(main_window):
     menu.addMenu("Community")
 
 
-def create_top_toolbar(main_window, parent_layout):
+def create_top_toolbar(main_window: QMainWindow, parent_layout: QVBoxLayout) -> None:
     toolbar_frame = QFrame()
     toolbar_frame.setFixedHeight(45)
     toolbar_frame.setStyleSheet(main_window.load_style("toolbar_frame.qss"))
@@ -77,9 +78,9 @@ def create_top_toolbar(main_window, parent_layout):
         toolbar_layout.addWidget(btn)
         main_window.yaml_control.append(btn)
 
-        if txt == 'Load':
+        if txt == "Load":
             btn.clicked.connect(main_window.load_yaml_config)
-        elif txt == 'Close':
+        elif txt == "Close":
             btn.clicked.connect(main_window.close_current_yaml)
         else:
             btn.clicked.connect(main_window.save_yaml_config)
@@ -97,13 +98,13 @@ def create_top_toolbar(main_window, parent_layout):
         btn.setStyleSheet(main_window.load_style("little_btns.qss"))
         toolbar_layout.addWidget(btn)
 
-        if txt == 'S/M':
+        if txt == "S/M":
             btn.clicked.connect(main_window.toggle_settings_panel)
 
     parent_layout.addWidget(toolbar_frame)
 
 
-def create_activity_bar(main_window):
+def create_activity_bar(main_window: QMainWindow) -> QFrame:
     strip = QFrame()
     strip.setFixedWidth(50)
     strip.setStyleSheet(main_window.load_style("strip.qss"))
@@ -132,7 +133,7 @@ def create_activity_bar(main_window):
     return strip
 
 
-def create_file_tree(main_window):
+def create_file_tree(main_window: QMainWindow) -> QWidget:
     container = QWidget()
     layout = QVBoxLayout(container)
     layout.setContentsMargins(0, 0, 0, 0)
@@ -144,7 +145,7 @@ def create_file_tree(main_window):
     empty_layout = QVBoxLayout(main_window.empty_view)
 
     main_window.open_project_btn = QPushButton("Open Folder")
-    main_window.open_project_btn.setStyleSheet(main_window.load_style('open_folder.qss'))
+    main_window.open_project_btn.setStyleSheet(main_window.load_style("open_folder.qss"))
     main_window.open_project_btn.setCursor(Qt.CursorShape.PointingHandCursor)
     main_window.open_project_btn.clicked.connect(main_window.open_project_dialog)
 
@@ -162,7 +163,7 @@ def create_file_tree(main_window):
     main_window.real_tree.hideColumn(3)
     main_window.real_tree.setHeaderHidden(True)
 
-    if hasattr(main_window, 'load_style'):
+    if hasattr(main_window, "load_style"):
         main_window.real_tree.setStyleSheet(main_window.load_style("tree.qss"))
 
     main_window.real_tree.doubleClicked.connect(main_window.on_file_double_clicked)
@@ -176,7 +177,7 @@ def create_file_tree(main_window):
     return container
 
 
-def create_terminal(main_window):
+def create_terminal(main_window: QMainWindow) -> QWidget:
     widget = QWidget()
     layout = QVBoxLayout(widget)
     layout.setContentsMargins(0, 0, 0, 0)

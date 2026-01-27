@@ -2,10 +2,13 @@
 
 This keeps parsing and command dispatch out of UI classes.
 """
+
 from typing import Optional, Sequence
 
+from PyQt6.QtWidgets import QMainWindow
 
-def handle_terminal_command(main_window, cmd: str) -> str:
+
+def handle_terminal_command(main_window: QMainWindow, cmd: str) -> str:
     """Parse a terminal command string and dispatch it against
     the `main_window` API. Returns a textual response for the terminal.
 
@@ -19,8 +22,8 @@ def handle_terminal_command(main_window, cmd: str) -> str:
 
     # Direct commands -> mapping to main_window methods
     cmds_map = {
-        'cfg open': main_window.terminal_cfg_open,
-        'cfg close': main_window.close_current_yaml,
+        "cfg open": main_window.terminal_cfg_open,
+        "cfg close": main_window.close_current_yaml,
     }
 
     # find matching command key (prefix match)
@@ -31,10 +34,10 @@ def handle_terminal_command(main_window, cmd: str) -> str:
             break
 
     if matched is None:
-        return f'Unknown command: {cmd}'
+        return f"Unknown command: {cmd}"
 
     # Extract args (rest after command key)
-    rest = cmd[len(matched):].strip()
+    rest = cmd[len(matched) :].strip()
     args: Optional[Sequence[str]] = None
     if rest:
         args = rest.split()

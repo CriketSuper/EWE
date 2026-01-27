@@ -1,485 +1,493 @@
+from pyclbr import Class
 from typing import Optional
 
 import numpy as np
+from PyQt6.QtCore import Qt, QTimer, pyqtSlot
+from PyQt6.QtGui import QKeyEvent, QTextCursor
 from PyQt6.QtWidgets import (
-	QWidget,
-	QVBoxLayout,
-	QLabel,
-	QFormLayout,
-	QGroupBox,
-	QScrollArea,
-	QTextEdit,
-	QComboBox,
-	QLineEdit,
-	QSpinBox,
-	QDoubleSpinBox,
-	QPushButton,
+    QComboBox,
+    QDoubleSpinBox,
+    QFormLayout,
+    QGroupBox,
+    QLabel,
+    QLineEdit,
+    QMainWindow,
+    QPushButton,
+    QScrollArea,
+    QSpinBox,
+    QTextEdit,
+    QVBoxLayout,
+    QWidget,
 )
-from PyQt6.QtCore import Qt, pyqtSlot, QTimer
-from PyQt6.QtGui import QTextCursor, QKeyEvent
 
 from app.frontend.controls import handle_terminal_command
 from contracts.data_models import SimulationConfig
 
 
 class MainWindowTerminal(QWidget):
-	def __init__(self, main_window=None):
-		super().__init__()
-		self.main_window = main_window
-		self.resize(800, 500)
-		self.layout = QVBoxLayout(self)
-		self.layout.setContentsMargins(0, 0, 0, 0)
-		self.layout.setSpacing(0)
+    def __init__(self, main_window: QMainWindow = None) -> None:
+        super().__init__()
+        self.main_window = main_window
+        self.resize(800, 500)
+        self.layout = QVBoxLayout(self)
+        self.layout.setContentsMargins(0, 0, 0, 0)
+        self.layout.setSpacing(0)
 
-		# Терминал
-		self.terminal = TerminalWidget(main_window=self.main_window)
-		self.layout.addWidget(self.terminal)
+        # Терминал
+        self.terminal = TerminalWidget(main_window=self.main_window)
+        self.layout.addWidget(self.terminal)
 
-	def log_to_terminal(self, message: str) -> None:
-		"""Append `message` into the embedded terminal widget.
+    def log_to_terminal(self, message: str) -> None:
+        """Append `message` into the embedded terminal widget.
 
-		Kept as a thin wrapper so callers don't need to access the
-		terminal widget directly.
-		"""
-		self.terminal.append_output(message)
+        Kept as a thin wrapper so callers don't need to access the
+        terminal widget directly.
+        """
+        self.terminal.append_output(message)
+
 
 class TerminalWidget(QTextEdit):
-	def __init__(self, parent=None, main_window=None):
-		super().__init__(parent)
-		self.main_window = main_window
-		self.prompt = 'C:\\> '
-		self.setStyleSheet("background-color: #1e1e1e; color: #cccccc; font-family: 'Consolas', monospace; font-size: 11pt;")
-		self.insertPlainText(self.prompt)
-		self.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu)
+    def __init__(self, parent: QWidget = None, main_window: QMainWindow = None) -> None:
+        super().__init__(parent)
+        self.main_window = main_window
+        self.prompt = "C:\\> "
+        self.setStyleSheet(
+            "background-color: #1e1e1e; color: #cccccc; font-family: 'Consolas', monospace; font-size: 11pt;"
+        )
+        self.insertPlainText(self.prompt)
+        self.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu)
 
-	def get_current_command(self) -> str:
-		"""Return the text entered after the last prompt."""
-		curr_text = self.toPlainText()
-		last_prompt_idx = curr_text.rfind(self.prompt)
-		if last_prompt_idx != -1:
-			return curr_text[last_prompt_idx + len(self.prompt):].strip()
-		return ""
+    def get_current_command(self) -> str:
+        """Return the text entered after the last prompt."""
+        curr_text = self.toPlainText()
+        last_prompt_idx = curr_text.rfind(self.prompt)
+        if last_prompt_idx != -1:
+            return curr_text[last_prompt_idx + len(self.prompt) :].strip()
+        return ""
 
-	def append_output(self, text: str) -> None:
-		"""Append `text` into the terminal output area and re-print prompt."""
-		self.moveCursor(QTextCursor.MoveOperation.End)
-		if not self.toPlainText().endswith('\n'):
-			self.insertPlainText('\n')
-		self.insertPlainText(text + '\n\n')
-		self.insertPlainText(self.prompt)
-		self.ensureCursorVisible()
+    def append_output(self, text: str) -> None:
+        """Append `text` into the terminal output area and re-print prompt."""
+        self.moveCursor(QTextCursor.MoveOperation.End)
+        if not self.toPlainText().endswith("\n"):
+            self.insertPlainText("\n")
+        self.insertPlainText(text + "\n\n")
+        self.insertPlainText(self.prompt)
+        self.ensureCursorVisible()
 
-	def keyPressEvent(self, event: QKeyEvent):
-		cursor = self.textCursor()
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        cursor = self.textCursor()
 
-		# Запрещаем Backspace, если он пытается удалить prompt
-		if event.key() == Qt.Key.Key_Backspace:
-			# Проверяем, не находится ли курсор сразу после prompt
-			curr_text = self.toPlainText()
-			last_prompt_pos = curr_text.rfind(self.prompt) + len(self.prompt)
-			if cursor.position() <= last_prompt_pos:
-				return
+        # Запрещаем Backspace, если он пытается удалить prompt
+        if event.key() == Qt.Key.Key_Backspace:
+            # Проверяем, не находится ли курсор сразу после prompt
+            curr_text = self.toPlainText()
+            last_prompt_pos = curr_text.rfind(self.prompt) + len(self.prompt)
+            if cursor.position() <= last_prompt_pos:
+                return
 
-		# Обработка Enter
-		if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
-			command = self.get_current_command()
-			self.execute_command(command)
-			return
+        # Обработка Enter
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            command = self.get_current_command()
+            self.execute_command(command)
+            return
 
-		# Запрещаем перемещение курсора в область истории (выше последнего prompt)
-		if event.key() in (Qt.Key.Key_Left, Qt.Key.Key_Up):
-			curr_text = self.toPlainText()
-			last_prompt_pos = curr_text.rfind(self.prompt) + len(self.prompt)
-			if cursor.position() <= last_prompt_pos:
-				return
+        # Запрещаем перемещение курсора в область истории (выше последнего prompt)
+        if event.key() in (Qt.Key.Key_Left, Qt.Key.Key_Up):
+            curr_text = self.toPlainText()
+            last_prompt_pos = curr_text.rfind(self.prompt) + len(self.prompt)
+            if cursor.position() <= last_prompt_pos:
+                return
 
-		# Если пользователь кликнул в лог и начал печатать, перекидываем его в конец
-		last_prompt_pos = self.toPlainText().rfind(self.prompt) + len(self.prompt)
-		if cursor.position() < last_prompt_pos:
-			cursor.movePosition(QTextCursor.MoveOperation.End)
-			self.setTextCursor(cursor)
+        # Если пользователь кликнул в лог и начал печатать, перекидываем его в конец
+        last_prompt_pos = self.toPlainText().rfind(self.prompt) + len(self.prompt)
+        if cursor.position() < last_prompt_pos:
+            cursor.movePosition(QTextCursor.MoveOperation.End)
+            self.setTextCursor(cursor)
 
-		super().keyPressEvent(event)
+        super().keyPressEvent(event)
 
-	def execute_command(self, cmd: str) -> None:
-		"""Execute `cmd` entered by the user.
+    def execute_command(self, cmd: str) -> None:
+        """Execute `cmd` entered by the user.
 
-		Command parsing and dispatch is delegated to `handle_terminal_command`.
-		"""
-		if cmd.lower() == "clear":
-			self.clear()
-			self.insertPlainText(self.prompt)
-			return
+        Command parsing and dispatch is delegated to `handle_terminal_command`.
+        """
+        if cmd.lower() == "clear":
+            self.clear()
+            self.insertPlainText(self.prompt)
+            return
 
-		# Delegate parsing/dispatch to controls handler
-		response = handle_terminal_command(self.main_window, cmd)
-		# Show the response (could be empty)
-		self.append_output(response)
+        # Delegate parsing/dispatch to controls handler
+        response = handle_terminal_command(self.main_window, cmd)
+        # Show the response (could be empty)
+        self.append_output(response)
+
 
 class MonitoringPanel(QWidget):
-	"""
-	Panel 'M': Shows real-time metrics from the simulation.
-	"""
+    """
+    Panel 'M': Shows real-time metrics from the simulation.
+    """
 
-	def __init__(self):
-		super().__init__()
-		self.layout = QVBoxLayout(self)
-		self.layout.setContentsMargins(10, 10, 10, 10)
-		self.layout.setSpacing(10)
+    def __init__(self) -> None:
+        super().__init__()
+        self.layout = QVBoxLayout(self)
+        self.layout.setContentsMargins(10, 10, 10, 10)
+        self.layout.setSpacing(10)
 
-		title = QLabel("LIVE METRICS")
-		title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-		title.setStyleSheet("font-weight: bold; font-size: 14px; color: #cccccc;")
-		self.layout.addWidget(title)
+        title = QLabel("LIVE METRICS")
+        title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        title.setStyleSheet("font-weight: bold; font-size: 14px; color: #cccccc;")
+        self.layout.addWidget(title)
 
-		# Metrics container
-		self.metrics_form = QFormLayout()
-		self.metrics_form.setSpacing(10)
+        # Metrics container
+        self.metrics_form = QFormLayout()
+        self.metrics_form.setSpacing(10)
 
-		# Define metrics labels
-		self.lbl_iteration = QLabel("0")
-		self.lbl_density = QLabel("0.00%")
-		self.lbl_entropy = QLabel("0.00")
-		self.lbl_active_cells = QLabel("0")
+        # Define metrics labels
+        self.lbl_iteration = QLabel("0")
+        self.lbl_density = QLabel("0.00%")
+        self.lbl_entropy = QLabel("0.00")
+        self.lbl_active_cells = QLabel("0")
 
-		self.metrics_form.addRow("Iteration:", self.lbl_iteration)
-		self.metrics_form.addRow("Density:", self.lbl_density)
-		self.metrics_form.addRow("Entropy:", self.lbl_entropy)
-		self.metrics_form.addRow("Active Cells:", self.lbl_active_cells)
+        self.metrics_form.addRow("Iteration:", self.lbl_iteration)
+        self.metrics_form.addRow("Density:", self.lbl_density)
+        self.metrics_form.addRow("Entropy:", self.lbl_entropy)
+        self.metrics_form.addRow("Active Cells:", self.lbl_active_cells)
 
-		self.layout.addLayout(self.metrics_form)
-		self.layout.addStretch()
+        self.layout.addLayout(self.metrics_form)
+        self.layout.addStretch()
 
-	@pyqtSlot(dict)
-	def update_metrics(self, payload: dict) -> None:
-		"""Update labels with data from worker payload."""
-		if not payload:
-			return
+    @pyqtSlot(dict)
+    def update_metrics(self, payload: dict) -> None:
+        """Update labels with data from worker payload."""
+        if not payload:
+            return
 
-		# Обновляем итерацию напрямую из payload
-		iteration = payload.get("iteration", 0)
-		self.lbl_iteration.setText(str(iteration))
+        # Обновляем итерацию напрямую из payload
+        iteration = payload.get("iteration", 0)
+        self.lbl_iteration.setText(str(iteration))
 
-		# Извлекаем метрики из payload
-		metrics = payload.get("metrics", {})
-		if metrics:
-			# Density - процент активных клеток
-			density = metrics.get("density", 0.0)
-			self.lbl_density.setText(f"{density:.2%}")
-			
-			# Entropy - используем shannon_entropy из метрик
-			entropy = metrics.get("shannon_entropy", 0.0)
-			self.lbl_entropy.setText(f"{entropy:.4f}")
-			
-			# Active cells - вычисляем из density и state
-			state = payload.get("state")
-			if state is not None:
-				# Если есть state, считаем активные клетки напрямую
-				active_count = int(np.sum(state))
-			else:
-				# Если state нет, вычисляем из density (если есть grid_size)
-				# Но лучше использовать значение из метрик, если оно есть
-				active_count = metrics.get("active_count")
-				if active_count is None:
-					# Fallback: вычисляем из density (предполагаем, что знаем размер сетки)
-					# Но это не идеально, лучше получать из state
-					active_count = 0
-			
-			self.lbl_active_cells.setText(str(active_count))
+        # Извлекаем метрики из payload
+        metrics = payload.get("metrics", {})
+        if metrics:
+            # Density - процент активных клеток
+            density = metrics.get("density", 0.0)
+            self.lbl_density.setText(f"{density:.2%}")
+
+            # Entropy - используем shannon_entropy из метрик
+            entropy = metrics.get("shannon_entropy", 0.0)
+            self.lbl_entropy.setText(f"{entropy:.4f}")
+
+            # Active cells - вычисляем из density и state
+            state = payload.get("state")
+            if state is not None:
+                # Если есть state, считаем активные клетки напрямую
+                active_count = int(np.sum(state))
+            else:
+                # Если state нет, вычисляем из density (если есть grid_size)
+                # Но лучше использовать значение из метрик, если оно есть
+                active_count = metrics.get("active_count")
+                if active_count is None:
+                    # Fallback: вычисляем из density (предполагаем, что знаем размер сетки)
+                    # Но это не идеально, лучше получать из state
+                    active_count = 0
+
+            self.lbl_active_cells.setText(str(active_count))
 
 
 class SettingsPanel(QWidget):
-	"""
-	Panel 'S': Context-sensitive settings.
-	"""
+    """
+    Panel 'S': Context-sensitive settings.
+    """
 
-	def __init__(self, main_window=None):
-		super().__init__()
-		self.main_window = main_window # Передаём ссылку на класс главного окна
-		# Разрешаем редактирование конфигурации только до первого запуска
-		# или после Clear (когда симуляция сброшена)
-		self._allow_config_edit = True
+    def __init__(self, main_window: QMainWindow = None) -> None:
+        super().__init__()
+        self.main_window = main_window  # Передаём ссылку на класс главного окна
+        # Разрешаем редактирование конфигурации только до первого запуска
+        # или после Clear (когда симуляция сброшена)
+        self._allow_config_edit = True
 
-		# Главный вертикальный компоновщик для всего виджета
-		self.layout = QVBoxLayout(self)
-		self.layout.setContentsMargins(10, 10, 10, 10) # Добавляем отступы как в MonitoringPanel
-		self.layout.setSpacing(10)
+        # Главный вертикальный компоновщик для всего виджета
+        self.layout = QVBoxLayout(self)
+        self.layout.setContentsMargins(10, 10, 10, 10)  # Добавляем отступы как в MonitoringPanel
+        self.layout.setSpacing(10)
 
-		# Title Label (как в MonitoringPanel)
-		self.title_label = QLabel("SETTINGS") # Placeholder title
-		self.title_label.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignCenter) # Выравнивание по левому краю и верху
-		self.title_label.setStyleSheet("font-weight: bold; font-size: 14px; color: #cccccc;")
-		self.layout.addWidget(self.title_label)
+        # Title Label (как в MonitoringPanel)
+        self.title_label = QLabel("SETTINGS")  # Placeholder title
+        self.title_label.setAlignment(
+            Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignCenter
+        )  # Выравнивание по левому краю и верху
+        self.title_label.setStyleSheet("font-weight: bold; font-size: 14px; color: #cccccc;")
+        self.layout.addWidget(self.title_label)
 
-		# Контейнер для прокручиваемого контента
-		self.scroll = QScrollArea()
-		self.scroll.setWidgetResizable(True)
-		self.scroll.setFrameShape(QScrollArea.Shape.NoFrame)
-		
-		self.content_widget = QWidget()
-		self.content_layout = QVBoxLayout(self.content_widget)
-		self.content_layout.setContentsMargins(0, 0, 0, 0) # Отступы уже есть в главном Layout
-		self.content_layout.setSpacing(15)
-		# Добавляем растяжение в конце контент-лейаута, чтобы все прижималось вверх
-		self.content_layout.addStretch() 
+        # Контейнер для прокручиваемого контента
+        self.scroll = QScrollArea()
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setFrameShape(QScrollArea.Shape.NoFrame)
 
-		self.scroll.setWidget(self.content_widget)
-		self.layout.addWidget(self.scroll)
-		# Убираем addStretch() из главного лейаута, т.к. оно внутри content_layout
+        self.content_widget = QWidget()
+        self.content_layout = QVBoxLayout(self.content_widget)
+        self.content_layout.setContentsMargins(0, 0, 0, 0)  # Отступы уже есть в главном Layout
+        self.content_layout.setSpacing(15)
+        # Добавляем растяжение в конце контент-лейаута, чтобы все прижималось вверх
+        self.content_layout.addStretch()
 
-		# Initial placeholder
-		self.update_context('Visual Simulator')
+        self.scroll.setWidget(self.content_widget)
+        self.layout.addWidget(self.scroll)
+        # Убираем addStretch() из главного лейаута, т.к. оно внутри content_layout
 
-		# Periodically sync buttons with orchestrator state (pause/run)
-		self._ui_sync_timer = QTimer(self)
-		self._ui_sync_timer.timeout.connect(self._sync_sim_controls_state)
-		self._ui_sync_timer.start(250)
+        # Initial placeholder
+        self.update_context("Visual Simulator")
 
-	def show_placeholder(self, text: str) -> None:
-		self.clear_content()
-		lbl = QLabel(text)
-		lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-		lbl.setStyleSheet("color: #777;")
-		# Вставляем заглушку перед растяжителем addStretch()
-		self.content_layout.insertWidget(self.content_layout.count() - 1, lbl) 
+        # Periodically sync buttons with orchestrator state (pause/run)
+        self._ui_sync_timer = QTimer(self)
+        self._ui_sync_timer.timeout.connect(self._sync_sim_controls_state)
+        self._ui_sync_timer.start(250)
 
-	def clear_content(self) -> None:
-		"""Clear all widgets from the content layout."""
-		# Удаляем все виджеты, кроме последнего элемента (который является addStretch())
-		while self.content_layout.count() > 1:
-			child = self.content_layout.takeAt(0)
-			if child.widget():
-				child.widget().deleteLater()
+    def show_placeholder(self, text: str) -> None:
+        self.clear_content()
+        lbl = QLabel(text)
+        lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        lbl.setStyleSheet("color: #777;")
+        # Вставляем заглушку перед растяжителем addStretch()
+        self.content_layout.insertWidget(self.content_layout.count() - 1, lbl)
 
-	def update_context(self, context_name: str) -> None:
-		"""Обновление контекста боковой панели"""
-		self.clear_content()
-		
-		# Обновляем заголовок в шапке, а не в контенте
-		self.title_label.setText(f"{context_name.upper()} SETTINGS")
+    def clear_content(self) -> None:
+        """Clear all widgets from the content layout."""
+        # Удаляем все виджеты, кроме последнего элемента (который является addStretch())
+        while self.content_layout.count() > 1:
+            child = self.content_layout.takeAt(0)
+            if child.widget():
+                child.widget().deleteLater()
 
-		context_map = {
-			'Visual Simulator': self._add_visual_settings,
-			'Batch-simulator': self._add_batch_settings,
-			'Deep-analysis': self._add_analysis_settings,
-			'Yaml-editor': self._add_yaml_settings
-		}
-		
-		context_map[context_name]()
-		self.content_layout.addStretch()
+    def update_context(self, context_name: str) -> None:
+        """Обновление контекста боковой панели"""
+        self.clear_content()
 
-	def _parse_int_list(self, text: str) -> list[int]:
-		"""Parse comma/space-separated ints (e.g. '3' or '2,3,4')."""
-		raw = text.replace(",", " ").strip()
-		if not raw:
-			return []
-		parts = [p for p in raw.split(" ") if p.strip()]
-		return [int(p) for p in parts]
+        # Обновляем заголовок в шапке, а не в контенте
+        self.title_label.setText(f"{context_name.upper()} SETTINGS")
 
-	def _build_simulation_config_from_form(self) -> SimulationConfig:
-		"""
-		Собирает SimulationConfig из полей формы Visual Simulator.
+        context_map = {
+            "Visual Simulator": self._add_visual_settings,
+            "Batch-simulator": self._add_batch_settings,
+            "Deep-analysis": self._add_analysis_settings,
+            "Yaml-editor": self._add_yaml_settings,
+        }
 
-		Поля UI маппятся на dataclass:
-		- chaos_k -> nonlocal_k
-		- chaos_probability -> nonlocal_prob
-		- birth_nums/survive_min/survive_max -> rules
-		"""
-		key = self.input_key.text().strip() or "ScanCL"
-		grid_size = int(self.input_grid_size.value())
-		local_k = int(self.input_local_k.value())
-		chaos_k = int(self.input_chaos_k.value())
-		chaos_probability = float(self.input_chaos_prob.value())
-		reciprocity_f = float(self.input_reciprocity.value())
+        context_map[context_name]()
+        self.content_layout.addStretch()
 
-		birth_nums = self._parse_int_list(self.input_birth_nums.text())
-		if not birth_nums:
-			birth_nums = [3]
+    def _parse_int_list(self, text: str) -> list[int]:
+        """Parse comma/space-separated ints (e.g. '3' or '2,3,4')."""
+        raw = text.replace(",", " ").strip()
+        if not raw:
+            return []
+        parts = [p for p in raw.split(" ") if p.strip()]
+        return [int(p) for p in parts]
 
-		survive_min = int(self.input_survive_min.value())
-		survive_max = int(self.input_survive_max.value())
-		if survive_max < survive_min:
-			survive_min, survive_max = survive_max, survive_min
+    def _build_simulation_config_from_form(self) -> SimulationConfig:
+        """
+        Собирает SimulationConfig из полей формы Visual Simulator.
 
-		rules = {
-			"birth": tuple(birth_nums),
-			"survive": tuple(range(survive_min, survive_max + 1)),
-		}
+        Поля UI маппятся на dataclass:
+        - chaos_k -> nonlocal_k
+        - chaos_probability -> nonlocal_prob
+        - birth_nums/survive_min/survive_max -> rules
+        """
+        key = self.input_key.text().strip() or "ScanCL"
+        grid_size = int(self.input_grid_size.value())
+        local_k = int(self.input_local_k.value())
+        chaos_k = int(self.input_chaos_k.value())
+        chaos_probability = float(self.input_chaos_prob.value())
+        reciprocity_f = float(self.input_reciprocity.value())
 
-		return SimulationConfig(
-			key=key,
-			grid_size=grid_size,
-			local_k=local_k,
-			nonlocal_k=chaos_k,
-			nonlocal_prob=chaos_probability,
-			reciprocity_f=reciprocity_f,
-			rules=rules,
-		)
+        birth_nums = self._parse_int_list(self.input_birth_nums.text())
+        if not birth_nums:
+            birth_nums = [3]
 
-	def _on_start_simulation_clicked(self) -> None:
-		if not self.main_window:
-			return
-		try:
-			# Toggle Start/Stop
-			if not getattr(self, "_sim_running", False):
-				# Если симуляция уже настроена (есть config), то это Resume, а не новый запуск.
-				orchestrator = getattr(self.main_window, "orchestrator", None)
-				has_existing_sim = bool(getattr(orchestrator, "config", None))
+        survive_min = int(self.input_survive_min.value())
+        survive_max = int(self.input_survive_max.value())
+        if survive_max < survive_min:
+            survive_min, survive_max = survive_max, survive_min
 
-				if has_existing_sim:
-					# Resume without resetting
-					if hasattr(self.main_window, "resume_simulation"):
-						self.main_window.resume_simulation()
-					else:
-						# Fallback: напрямую снимаем паузу
-						orchestrator.toggle_pause(False)
-					current_key = getattr(orchestrator.config, "key", "Simulation")
-					current_grid = getattr(orchestrator.config, "grid_size", "?")
-					self.sim_status.setText(f"Resumed: {current_key} | grid={current_grid}")
-					# Симуляция уже создана — конфиг больше не редактируем
-					self._allow_config_edit = False
-				else:
-					# Новый запуск: собираем конфиг из формы и делаем setup_simulation
-					config = self._build_simulation_config_from_form()
-					self.main_window.start_simulation_from_config(config)
-					self.sim_status.setText(f"Started: {config.key} | grid={config.grid_size}")
-					# После первого запуска блокируем поля конфига
-					self._allow_config_edit = False
+        rules = {
+            "birth": tuple(birth_nums),
+            "survive": tuple(range(survive_min, survive_max + 1)),
+        }
 
-				self._sim_running = True
-				if hasattr(self, "btn_start_stop"):
-					self.btn_start_stop.setText("Stop")
-					self.btn_start_stop.setStyleSheet(
-						"background: rgba(255, 92, 92, 0.18);"
-						"border: 1px solid rgba(255, 92, 92, 0.35);"
-						"border-radius: 8px;"
-						"padding: 8px 10px;"
-						"color: #e6e6e6;"
-						"font-weight: 600;"
-					)
-			else:
-				# Stop = pause the orchestrator
-				if hasattr(self.main_window, "stop_simulation"):
-					self.main_window.stop_simulation()
-				self._sim_running = False
-				if hasattr(self, "btn_start_stop"):
-					self.btn_start_stop.setText("Start")
-					self.btn_start_stop.setStyleSheet("")  # fallback to group stylesheet
-				self.sim_status.setText("Stopped (paused)")
-				# На паузе конфиг всё равно не редактируем (только через Clear)
-				self._allow_config_edit = False
-			self._sync_sim_controls_state()
-		except Exception as e:
-			# Не падаем: показываем ошибку прямо в панели
-			self.sim_status.setText(f"Error: {e}")
+        return SimulationConfig(
+            key=key,
+            grid_size=grid_size,
+            local_k=local_k,
+            nonlocal_k=chaos_k,
+            nonlocal_prob=chaos_probability,
+            reciprocity_f=reciprocity_f,
+            rules=rules,
+        )
 
-	def _on_clear_simulation_clicked(self) -> None:
-		"""Полностью очищает текущую симуляцию (доступно только на паузе)."""
-		if not self.main_window:
-			return
-		try:
-			orchestrator = getattr(self.main_window, "orchestrator", None)
-			if orchestrator is None:
-				return
-			# Разрешаем clear только на паузе
-			if not getattr(orchestrator, "is_paused", True):
-				self.sim_status.setText("Pause before Clear")
-				return
-			if hasattr(self.main_window, "clear_simulation"):
-				self.main_window.clear_simulation()
-			else:
-				# Fallback: хотя бы снимем config
-				orchestrator.config = None
+    def _on_start_simulation_clicked(self) -> None:
+        if not self.main_window:
+            return
+        try:
+            # Toggle Start/Stop
+            if not getattr(self, "_sim_running", False):
+                # Если симуляция уже настроена (есть config), то это Resume, а не новый запуск.
+                orchestrator = getattr(self.main_window, "orchestrator", None)
+                has_existing_sim = bool(getattr(orchestrator, "config", None))
 
-			# UI state
-			self._sim_running = False
-			self._allow_config_edit = True
-			if hasattr(self, "btn_start_stop"):
-				self.btn_start_stop.setText("Start")
-				self.btn_start_stop.setStyleSheet("")
-			self.sim_status.setText("Cleared")
-			self._sync_sim_controls_state()
-		except Exception as e:
-			self.sim_status.setText(f"Error: {e}")
+                if has_existing_sim:
+                    # Resume without resetting
+                    if hasattr(self.main_window, "resume_simulation"):
+                        self.main_window.resume_simulation()
+                    else:
+                        # Fallback: напрямую снимаем паузу
+                        orchestrator.toggle_pause(False)
+                    current_key = getattr(orchestrator.config, "key", "Simulation")
+                    current_grid = getattr(orchestrator.config, "grid_size", "?")
+                    self.sim_status.setText(f"Resumed: {current_key} | grid={current_grid}")
+                    # Симуляция уже создана — конфиг больше не редактируем
+                    self._allow_config_edit = False
+                else:
+                    # Новый запуск: собираем конфиг из формы и делаем setup_simulation
+                    config = self._build_simulation_config_from_form()
+                    self.main_window.start_simulation_from_config(config)
+                    self.sim_status.setText(f"Started: {config.key} | grid={config.grid_size}")
+                    # После первого запуска блокируем поля конфига
+                    self._allow_config_edit = False
 
-	def _apply_start_button_style(self, is_running: bool) -> None:
-		"""Единое место, где задаём текст/цвет кнопки Start/Stop."""
-		if not hasattr(self, "btn_start_stop"):
-			return
+                self._sim_running = True
+                if hasattr(self, "btn_start_stop"):
+                    self.btn_start_stop.setText("Stop")
+                    self.btn_start_stop.setStyleSheet(
+                        "background: rgba(255, 92, 92, 0.18);"
+                        "border: 1px solid rgba(255, 92, 92, 0.35);"
+                        "border-radius: 8px;"
+                        "padding: 8px 10px;"
+                        "color: #e6e6e6;"
+                        "font-weight: 600;"
+                    )
+            else:
+                # Stop = pause the orchestrator
+                if hasattr(self.main_window, "stop_simulation"):
+                    self.main_window.stop_simulation()
+                self._sim_running = False
+                if hasattr(self, "btn_start_stop"):
+                    self.btn_start_stop.setText("Start")
+                    self.btn_start_stop.setStyleSheet("")  # fallback to group stylesheet
+                self.sim_status.setText("Stopped (paused)")
+                # На паузе конфиг всё равно не редактируем (только через Clear)
+                self._allow_config_edit = False
+            self._sync_sim_controls_state()
+        except Exception as e:
+            # Не падаем: показываем ошибку прямо в панели
+            self.sim_status.setText(f"Error: {e}")
 
-		if is_running:
-			self.btn_start_stop.setText("Stop")
-			# Красный стиль для Stop
-			self.btn_start_stop.setStyleSheet(
-				"background: rgba(255, 92, 92, 0.18);"
-				"border: 1px solid rgba(255, 92, 92, 0.35);"
-				"border-radius: 8px;"
-				"padding: 8px 10px;"
-				"color: #e6e6e6;"
-				"font-weight: 600;"
-			)
-		else:
-			self.btn_start_stop.setText("Start")
-			# Пустая строка = используем стиль группы (синий по умолчанию)
-			self.btn_start_stop.setStyleSheet("")
+    def _on_clear_simulation_clicked(self) -> None:
+        """Полностью очищает текущую симуляцию (доступно только на паузе)."""
+        if not self.main_window:
+            return
+        try:
+            orchestrator = getattr(self.main_window, "orchestrator", None)
+            if orchestrator is None:
+                return
+            # Разрешаем clear только на паузе
+            if not getattr(orchestrator, "is_paused", True):
+                self.sim_status.setText("Pause before Clear")
+                return
+            if hasattr(self.main_window, "clear_simulation"):
+                self.main_window.clear_simulation()
+            else:
+                # Fallback: хотя бы снимем config
+                orchestrator.config = None
 
-	def _sync_sim_controls_state(self) -> None:
-		"""Держит Start/Stop/Clear в соответствии с состоянием orchestrator."""
-		if not self.main_window:
-			return
-		orchestrator = getattr(self.main_window, "orchestrator", None)
-		if orchestrator is None:
-			return
+            # UI state
+            self._sim_running = False
+            self._allow_config_edit = True
+            if hasattr(self, "btn_start_stop"):
+                self.btn_start_stop.setText("Start")
+                self.btn_start_stop.setStyleSheet("")
+            self.sim_status.setText("Cleared")
+            self._sync_sim_controls_state()
+        except Exception as e:
+            self.sim_status.setText(f"Error: {e}")
 
-		sim_exists = bool(getattr(orchestrator, "config", None))
-		is_paused = bool(getattr(orchestrator, "is_paused", True))
+    def _apply_start_button_style(self, is_running: bool) -> None:
+        """Единое место, где задаём текст/цвет кнопки Start/Stop."""
+        if not hasattr(self, "btn_start_stop"):
+            return
 
-		# Если симуляции нет — это режим "первого запуска": конфиг редактируем
-		if not sim_exists:
-			self._allow_config_edit = True
+        if is_running:
+            self.btn_start_stop.setText("Stop")
+            # Красный стиль для Stop
+            self.btn_start_stop.setStyleSheet(
+                "background: rgba(255, 92, 92, 0.18);"
+                "border: 1px solid rgba(255, 92, 92, 0.35);"
+                "border-radius: 8px;"
+                "padding: 8px 10px;"
+                "color: #e6e6e6;"
+                "font-weight: 600;"
+            )
+        else:
+            self.btn_start_stop.setText("Start")
+            # Пустая строка = используем стиль группы (синий по умолчанию)
+            self.btn_start_stop.setStyleSheet("")
 
-		# Блокировка/разблокировка полей конфига:
-		# - редактирование разрешено только ДО первого запуска или ПОСЛЕ Clear
-		config_fields = [
-			"input_key",
-			"input_grid_size",
-			"input_local_k",
-			"input_chaos_k",
-			"input_chaos_prob",
-			"input_reciprocity",
-			"input_birth_nums",
-			"input_survive_min",
-			"input_survive_max",
-		]
-		for name in config_fields:
-			w = getattr(self, name, None)
-			if w is not None:
-				w.setEnabled(self._allow_config_edit)
+    def _sync_sim_controls_state(self) -> None:
+        """Держит Start/Stop/Clear в соответствии с состоянием orchestrator."""
+        if not self.main_window:
+            return
+        orchestrator = getattr(self.main_window, "orchestrator", None)
+        if orchestrator is None:
+            return
 
-		# Clear доступен только если симуляция есть и она на паузе
-		if hasattr(self, "btn_clear"):
-			self.btn_clear.setEnabled(sim_exists and is_paused)
+        sim_exists = bool(getattr(orchestrator, "config", None))
+        is_paused = bool(getattr(orchestrator, "is_paused", True))
 
-		# Если симуляции нет — всегда Start
-		if not sim_exists:
-			self._sim_running = False
-			self._apply_start_button_style(is_running=False)
-			return
+        # Если симуляции нет — это режим "первого запуска": конфиг редактируем
+        if not sim_exists:
+            self._allow_config_edit = True
 
-		# Если симуляция есть:
-		# - paused => Start (resume)
-		# - running => Stop
-		if is_paused:
-			self._sim_running = False
-			self._apply_start_button_style(is_running=False)
-		else:
-			self._sim_running = True
-			self._apply_start_button_style(is_running=True)
+        # Блокировка/разблокировка полей конфига:
+        # - редактирование разрешено только ДО первого запуска или ПОСЛЕ Clear
+        config_fields = [
+            "input_key",
+            "input_grid_size",
+            "input_local_k",
+            "input_chaos_k",
+            "input_chaos_prob",
+            "input_reciprocity",
+            "input_birth_nums",
+            "input_survive_min",
+            "input_survive_max",
+        ]
+        for name in config_fields:
+            w = getattr(self, name, None)
+            if w is not None:
+                w.setEnabled(self._allow_config_edit)
 
-	def _add_visual_settings(self) -> None:
-		group = QGroupBox("Run configuration")
-		group.setStyleSheet(
-			"""
+        # Clear доступен только если симуляция есть и она на паузе
+        if hasattr(self, "btn_clear"):
+            self.btn_clear.setEnabled(sim_exists and is_paused)
+
+        # Если симуляции нет — всегда Start
+        if not sim_exists:
+            self._sim_running = False
+            self._apply_start_button_style(is_running=False)
+            return
+
+        # Если симуляция есть:
+        # - paused => Start (resume)
+        # - running => Stop
+        if is_paused:
+            self._sim_running = False
+            self._apply_start_button_style(is_running=False)
+        else:
+            self._sim_running = True
+            self._apply_start_button_style(is_running=True)
+
+    def _add_visual_settings(self) -> None:
+        group = QGroupBox("Run configuration")
+        group.setStyleSheet(
+            """
 			QGroupBox {
 				color: #cccccc;
 				font-weight: 600;
@@ -516,160 +524,160 @@ class SettingsPanel(QWidget):
 			QPushButton:hover { background: rgba(92, 185, 255, 0.26); }
 			QPushButton:pressed { background: rgba(92, 185, 255, 0.34); }
 			"""
-		)
+        )
 
-		form = QFormLayout()
-		# Применяем выравнивание по левому краю для меток формы
-		form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft) 
-		form.setHorizontalSpacing(12)
-		form.setVerticalSpacing(10)
-		group.setLayout(form)
-		
-		# Создаем выпадающий список
-		self.mode_selector = QComboBox()
-		self.mode_selector.addItems(["Default", "Activity map", "Web-Topology", "Edit"])
+        form = QFormLayout()
+        # Применяем выравнивание по левому краю для меток формы
+        form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft)
+        form.setHorizontalSpacing(12)
+        form.setVerticalSpacing(10)
+        group.setLayout(form)
 
-		# Подключаем обработчик
-		self.mode_selector.currentIndexChanged.connect(
-			lambda index: self.main_window._on_show_mode_changed(self.mode_selector.itemText(index))
-		)
-		
-		self.mode_selector.setToolTip("How to render the simulation view")
-		form.addRow("View mode", self.mode_selector)
+        # Создаем выпадающий список
+        self.mode_selector = QComboBox()
+        self.mode_selector.addItems(["Default", "Activity map", "Web-Topology", "Edit"])
 
-		# --- Simulation start form (без YAML) ---
-		self._sim_running = False
-		self.input_key = QLineEdit("ScanCL")
-		self.input_key.setPlaceholderText("Experiment key (e.g. ScanCL)")
-		self.input_key.setToolTip("Used as SimulationConfig.key")
+        # Подключаем обработчик
+        self.mode_selector.currentIndexChanged.connect(
+            lambda index: self.main_window._on_show_mode_changed(self.mode_selector.itemText(index))
+        )
 
-		self.input_grid_size = QSpinBox()
-		self.input_grid_size.setRange(8, 4096)
-		self.input_grid_size.setValue(128)
-		self.input_grid_size.setToolTip("Grid side length (NxN)")
+        self.mode_selector.setToolTip("How to render the simulation view")
+        form.addRow("View mode", self.mode_selector)
 
-		self.input_local_k = QSpinBox()
-		self.input_local_k.setRange(0, 256)
-		self.input_local_k.setValue(8)
-		self.input_local_k.setToolTip("Local neighborhood degree (local_k)")
+        # --- Simulation start form (без YAML) ---
+        self._sim_running = False
+        self.input_key = QLineEdit("ScanCL")
+        self.input_key.setPlaceholderText("Experiment key (e.g. ScanCL)")
+        self.input_key.setToolTip("Used as SimulationConfig.key")
 
-		self.input_chaos_k = QSpinBox()
-		self.input_chaos_k.setRange(0, 256)
-		self.input_chaos_k.setValue(0)
-		self.input_chaos_k.setToolTip("Non-local links count (mapped to nonlocal_k)")
+        self.input_grid_size = QSpinBox()
+        self.input_grid_size.setRange(8, 4096)
+        self.input_grid_size.setValue(128)
+        self.input_grid_size.setToolTip("Grid side length (NxN)")
 
-		self.input_chaos_prob = QDoubleSpinBox()
-		self.input_chaos_prob.setRange(0.0, 1.0)
-		self.input_chaos_prob.setSingleStep(0.05)
-		self.input_chaos_prob.setDecimals(3)
-		self.input_chaos_prob.setValue(0.0)
-		self.input_chaos_prob.setToolTip("Probability for non-local links (mapped to nonlocal_prob)")
+        self.input_local_k = QSpinBox()
+        self.input_local_k.setRange(0, 256)
+        self.input_local_k.setValue(8)
+        self.input_local_k.setToolTip("Local neighborhood degree (local_k)")
 
-		self.input_reciprocity = QDoubleSpinBox()
-		self.input_reciprocity.setRange(0.0, 1.0)
-		self.input_reciprocity.setSingleStep(0.05)
-		self.input_reciprocity.setDecimals(3)
-		self.input_reciprocity.setValue(0.8)
-		self.input_reciprocity.setToolTip("Reciprocity factor (0..1)")
+        self.input_chaos_k = QSpinBox()
+        self.input_chaos_k.setRange(0, 256)
+        self.input_chaos_k.setValue(0)
+        self.input_chaos_k.setToolTip("Non-local links count (mapped to nonlocal_k)")
 
-		self.input_birth_nums = QLineEdit("3")
-		self.input_birth_nums.setPlaceholderText("e.g. 3  |  3,6")
-		self.input_birth_nums.setToolTip("Birth numbers list (comma/space-separated)")
+        self.input_chaos_prob = QDoubleSpinBox()
+        self.input_chaos_prob.setRange(0.0, 1.0)
+        self.input_chaos_prob.setSingleStep(0.05)
+        self.input_chaos_prob.setDecimals(3)
+        self.input_chaos_prob.setValue(0.0)
+        self.input_chaos_prob.setToolTip("Probability for non-local links (mapped to nonlocal_prob)")
 
-		self.input_survive_min = QSpinBox()
-		self.input_survive_min.setRange(0, 32)
-		self.input_survive_min.setValue(2)
-		self.input_survive_min.setToolTip("Survive range start (inclusive)")
+        self.input_reciprocity = QDoubleSpinBox()
+        self.input_reciprocity.setRange(0.0, 1.0)
+        self.input_reciprocity.setSingleStep(0.05)
+        self.input_reciprocity.setDecimals(3)
+        self.input_reciprocity.setValue(0.8)
+        self.input_reciprocity.setToolTip("Reciprocity factor (0..1)")
 
-		self.input_survive_max = QSpinBox()
-		self.input_survive_max.setRange(0, 32)
-		self.input_survive_max.setValue(3)
-		self.input_survive_max.setToolTip("Survive range end (inclusive)")
+        self.input_birth_nums = QLineEdit("3")
+        self.input_birth_nums.setPlaceholderText("e.g. 3  |  3,6")
+        self.input_birth_nums.setToolTip("Birth numbers list (comma/space-separated)")
 
-		# Make inputs align nicely
-		for w in (
-			self.mode_selector,
-			self.input_key,
-			self.input_grid_size,
-			self.input_local_k,
-			self.input_chaos_k,
-			self.input_chaos_prob,
-			self.input_reciprocity,
-			self.input_birth_nums,
-			self.input_survive_min,
-			self.input_survive_max,
-		):
-			w.setMinimumWidth(180)
+        self.input_survive_min = QSpinBox()
+        self.input_survive_min.setRange(0, 32)
+        self.input_survive_min.setValue(2)
+        self.input_survive_min.setToolTip("Survive range start (inclusive)")
 
-		# Section headers inside the form
-		lbl_topology = QLabel("Topology")
-		lbl_topology.setStyleSheet("color: #9ad1ff; font-weight: 600; padding-top: 4px;")
-		form.addRow(lbl_topology, QLabel(""))
+        self.input_survive_max = QSpinBox()
+        self.input_survive_max.setRange(0, 32)
+        self.input_survive_max.setValue(3)
+        self.input_survive_max.setToolTip("Survive range end (inclusive)")
 
-		form.addRow("Key", self.input_key)
-		form.addRow("Grid size", self.input_grid_size)
-		form.addRow("Local k", self.input_local_k)
-		form.addRow("Chaos k", self.input_chaos_k)
-		form.addRow("Chaos probability", self.input_chaos_prob)
-		form.addRow("Reciprocity f", self.input_reciprocity)
+        # Make inputs align nicely
+        for w in (
+            self.mode_selector,
+            self.input_key,
+            self.input_grid_size,
+            self.input_local_k,
+            self.input_chaos_k,
+            self.input_chaos_prob,
+            self.input_reciprocity,
+            self.input_birth_nums,
+            self.input_survive_min,
+            self.input_survive_max,
+        ):
+            w.setMinimumWidth(180)
 
-		lbl_rules = QLabel("Rules")
-		lbl_rules.setStyleSheet("color: #9ad1ff; font-weight: 600; padding-top: 10px;")
-		form.addRow(lbl_rules, QLabel(""))
+        # Section headers inside the form
+        lbl_topology = QLabel("Topology")
+        lbl_topology.setStyleSheet("color: #9ad1ff; font-weight: 600; padding-top: 4px;")
+        form.addRow(lbl_topology, QLabel(""))
 
-		form.addRow("Birth nums", self.input_birth_nums)
-		form.addRow("Survive min", self.input_survive_min)
-		form.addRow("Survive max", self.input_survive_max)
+        form.addRow("Key", self.input_key)
+        form.addRow("Grid size", self.input_grid_size)
+        form.addRow("Local k", self.input_local_k)
+        form.addRow("Chaos k", self.input_chaos_k)
+        form.addRow("Chaos probability", self.input_chaos_prob)
+        form.addRow("Reciprocity f", self.input_reciprocity)
 
-		self.btn_start_stop = QPushButton("Start")
-		self.btn_start_stop.clicked.connect(self._on_start_simulation_clicked)
-		self.btn_start_stop.setToolTip("Setup + start simulation with current parameters")
-		form.addRow(self.btn_start_stop)
+        lbl_rules = QLabel("Rules")
+        lbl_rules.setStyleSheet("color: #9ad1ff; font-weight: 600; padding-top: 10px;")
+        form.addRow(lbl_rules, QLabel(""))
 
-		self.btn_clear = QPushButton("Clear")
-		self.btn_clear.setToolTip("Clear simulation state (available only when paused)")
-		self.btn_clear.setEnabled(False)
-		self.btn_clear.clicked.connect(self._on_clear_simulation_clicked)
-		form.addRow(self.btn_clear)
+        form.addRow("Birth nums", self.input_birth_nums)
+        form.addRow("Survive min", self.input_survive_min)
+        form.addRow("Survive max", self.input_survive_max)
 
-		self.sim_status = QLabel("")
-		self.sim_status.setStyleSheet("color: #777;")
-		form.addRow(self.sim_status)
+        self.btn_start_stop = QPushButton("Start")
+        self.btn_start_stop.clicked.connect(self._on_start_simulation_clicked)
+        self.btn_start_stop.setToolTip("Setup + start simulation with current parameters")
+        form.addRow(self.btn_start_stop)
 
-		# Initial sync once widgets exist
-		self._sync_sim_controls_state()
-		
-		# Вставляем группу перед растяжителем
-		self.content_layout.insertWidget(self.content_layout.count() - 1, group)
+        self.btn_clear = QPushButton("Clear")
+        self.btn_clear.setToolTip("Clear simulation state (available only when paused)")
+        self.btn_clear.setEnabled(False)
+        self.btn_clear.clicked.connect(self._on_clear_simulation_clicked)
+        form.addRow(self.btn_clear)
 
-	def _add_batch_settings(self) -> None:
-		group = QGroupBox("Batch Configuration")
-		form = QFormLayout()
-		form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft)
-		form.addRow("Batch Size:", QLabel("100"))
-		form.addRow("Output:", QLabel("CSV"))
-		group.setLayout(form)
-		self.content_layout.insertWidget(self.content_layout.count() - 1, group)
+        self.sim_status = QLabel("")
+        self.sim_status.setStyleSheet("color: #777;")
+        form.addRow(self.sim_status)
 
-	def _add_analysis_settings(self) -> None:
-		group = QGroupBox("Analysis Tools")
-		form = QFormLayout()
-		form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft)
-		form.addRow("Method:", QLabel("Mutual Information"))
-		form.addRow("Depth:", QLabel("128 steps"))
-		group.setLayout(form)
-		self.content_layout.insertWidget(self.content_layout.count() - 1, group)
+        # Initial sync once widgets exist
+        self._sync_sim_controls_state()
 
-	def _add_yaml_settings(self) -> None:
-		group = QGroupBox("Yaml Tools")
-		form = QFormLayout()
-		form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft)
-		form.addRow("Method:", QLabel("Mutual Information"))
-		form.addRow("Depth:", QLabel("128 steps"))
-		group.setLayout(form)
-		self.content_layout.insertWidget(self.content_layout.count() - 1, group)
+        # Вставляем группу перед растяжителем
+        self.content_layout.insertWidget(self.content_layout.count() - 1, group)
 
-		'''
+    def _add_batch_settings(self) -> None:
+        group = QGroupBox("Batch Configuration")
+        form = QFormLayout()
+        form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft)
+        form.addRow("Batch Size:", QLabel("100"))
+        form.addRow("Output:", QLabel("CSV"))
+        group.setLayout(form)
+        self.content_layout.insertWidget(self.content_layout.count() - 1, group)
+
+    def _add_analysis_settings(self) -> None:
+        group = QGroupBox("Analysis Tools")
+        form = QFormLayout()
+        form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft)
+        form.addRow("Method:", QLabel("Mutual Information"))
+        form.addRow("Depth:", QLabel("128 steps"))
+        group.setLayout(form)
+        self.content_layout.insertWidget(self.content_layout.count() - 1, group)
+
+    def _add_yaml_settings(self) -> None:
+        group = QGroupBox("Yaml Tools")
+        form = QFormLayout()
+        form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft)
+        form.addRow("Method:", QLabel("Mutual Information"))
+        form.addRow("Depth:", QLabel("128 steps"))
+        group.setLayout(form)
+        self.content_layout.insertWidget(self.content_layout.count() - 1, group)
+
+        """
 		Это то, что накодила гемини, вдруг потом пригодяться функции, чтобы с 0 не писать
 
 		if context_name == "Visual Simulator":
@@ -682,4 +690,4 @@ class SettingsPanel(QWidget):
 			self.show_placeholder(f"No settings for {context_name}")
 
 		self.content_layout.addStretch()
-		'''
+		"""

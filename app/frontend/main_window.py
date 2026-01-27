@@ -177,8 +177,9 @@ class MainWindow(QMainWindow):
 		self.monitoring_panel = MonitoringPanel()
 		self.right_splitter.addWidget(self.monitoring_panel)
 
-		# Connect Worker to Monitoring Panel
+		# Connect Worker to Monitoring Panel and View Update
 		self.worker.payload_ready.connect(self.monitoring_panel.update_metrics)
+		self.worker.payload_ready.connect(self.update_view)
 		self.right_splitter.setSizes([460, 140]) 
 		self.h_splitter.addWidget(self.right_splitter)
 
@@ -188,7 +189,7 @@ class MainWindow(QMainWindow):
 		main_layout.addWidget(self.h_splitter)
 
 		# --- Status Bar (Bottom) ---
-		self.statusBar().showMessage("Ready | Coded by Null | @oqnull")
+		self.statusBar().showMessage("Ready")
 		self.statusBar().setStyleSheet(self.load_style("status_bar.qss"))
 
 		pass
@@ -202,7 +203,36 @@ class MainWindow(QMainWindow):
 	@pyqtSlot(dict)
 	def update_view(self, payload: dict) -> None:
 		"""Slot to update UI from worker payload."""
-		pass
+		if not payload:
+			return
+		
+		# Обновляем визуализацию состояния
+		state = payload.get("state")
+		if state is not None:
+			# Определяем, что показывать в зависимости от view_mode
+			view_mode = payload.get("view_mode", "stability")
+			
+			if view_mode == "stability":
+				# Показываем карту стабильности
+				stability_map = payload.get("stability_map")
+				if stability_map is not None:
+					# Нормализуем для отображения (0-1)
+					if stability_map.max() > 0:
+						normalized = stability_map / stability_map.max()
+					else:
+						normalized = stability_map
+					self.img_item.setImage(normalized)
+			elif view_mode == "mi":
+				# Для MI режима показываем state с overlay связей
+				self.img_item.setImage(state)
+				# TODO: добавить отрисовку MI links если нужно
+			elif view_mode == "structural":
+				# Для structural режима показываем state с overlay структурных связей
+				self.img_item.setImage(state)
+				# TODO: добавить отрисовку structural links если нужно
+			else:
+				# Default режим или неизвестный - показываем текущее состояние
+				self.img_item.setImage(state)
 
 	def load_style(self, file_name: str, **kwargs: str) -> str:
 		try:
@@ -233,8 +263,16 @@ class MainWindow(QMainWindow):
 		При смене режима отображения в SettingsPanel(QComboBox)
 		вызывает orchestrator.set_view_mode(...)
 		'''
-
-		self.orchestrator.set_view_mode(mode)
+		# Маппинг режимов из UI в режимы orchestrator
+		mode_mapping = {
+			"Default": "stability",  # По умолчанию показываем stability map
+			"Activity map": "stability",  # Activity map = stability map
+			"Web-Topology": "structural",  # Web-Topology = structural links
+			"Edit": "Default"  # Edit режим - показываем обычное состояние
+		}
+		
+		orchestrator_mode = mode_mapping.get(mode, "stability")
+		self.orchestrator.set_view_mode(orchestrator_mode)
 
 	def close_current_yaml(self, args):
 		if self.current_yaml_opened is not None:
@@ -270,7 +308,7 @@ class MainWindow(QMainWindow):
 			print(f"Opening YAML file in editor: {file_path}")
 			try:
 				config = self.lps.load_config(file_path) # Преобразуем в нужный формат
-				self.sim.setup_simulation(config) # Загружаем в setup simulation
+				self.orchestrator.setup_simulation(config) # Загружаем в setup simulation
 				self.console.log_to_terminal('[INFO] YAML config loaded!')
 
 			except Exception as ex:
@@ -399,7 +437,7 @@ class MainWindow(QMainWindow):
 			print(f"Opening YAML file in editor: {file_path}")
 			try:
 				config = self.lps.load_config(file_path) # Преобразуем в нужный формат
-				self.sim.setup_simulation(config) # Загружаем в setup simulation
+				self.orchestrator.setup_simulation(config) # Загружаем в setup simulation
 				self.console.log_to_terminal('[INFO] YAML config loaded!')
 
 			except Exception as ex:

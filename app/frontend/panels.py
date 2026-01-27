@@ -1,5 +1,6 @@
 from typing import Optional
 
+import numpy as np
 from PyQt6.QtWidgets import (
 	QWidget,
 	QVBoxLayout,
@@ -150,13 +151,36 @@ class MonitoringPanel(QWidget):
 		if not payload:
 			return
 
-		self.lbl_iteration.setText(str(payload.get("iteration", 0)))
+		# Обновляем итерацию напрямую из payload
+		iteration = payload.get("iteration", 0)
+		self.lbl_iteration.setText(str(iteration))
 
+		# Извлекаем метрики из payload
 		metrics = payload.get("metrics", {})
 		if metrics:
-			self.lbl_density.setText(f"{metrics.get('density', 0):.2%}")
-			self.lbl_entropy.setText(f"{metrics.get('entropy', 0):.4f}")
-			self.lbl_active_cells.setText(str(metrics.get("active_count", 0)))
+			# Density - процент активных клеток
+			density = metrics.get("density", 0.0)
+			self.lbl_density.setText(f"{density:.2%}")
+			
+			# Entropy - используем shannon_entropy из метрик
+			entropy = metrics.get("shannon_entropy", 0.0)
+			self.lbl_entropy.setText(f"{entropy:.4f}")
+			
+			# Active cells - вычисляем из density и state
+			state = payload.get("state")
+			if state is not None:
+				# Если есть state, считаем активные клетки напрямую
+				active_count = int(np.sum(state))
+			else:
+				# Если state нет, вычисляем из density (если есть grid_size)
+				# Но лучше использовать значение из метрик, если оно есть
+				active_count = metrics.get("active_count")
+				if active_count is None:
+					# Fallback: вычисляем из density (предполагаем, что знаем размер сетки)
+					# Но это не идеально, лучше получать из state
+					active_count = 0
+			
+			self.lbl_active_cells.setText(str(active_count))
 
 
 class SettingsPanel(QWidget):

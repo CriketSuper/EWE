@@ -18,7 +18,8 @@ class LocalPythonAnalysisService(IAnalysisService):
 
     def reset_for_new_run(self, history_depth: int, grid_size: int, stability_params: dict) -> None:
         # Этот метод вызывается Оркестратором перед каждым запуском
-        self.analytics_engine = AnalyticsEngine(metrics_to_calculate=["density", "delta"])  # Упростим для примера
+        # Добавляем shannon_entropy для отображения в MonitoringPanel
+        self.analytics_engine = AnalyticsEngine(metrics_to_calculate=["density", "delta", "shannon_entropy"])
         self.mi_analyzer = MutualInformationAnalyzer(grid_size=grid_size, history_depth=history_depth)
         self.stability_params = stability_params
         self.information_links_cache.clear()

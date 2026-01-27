@@ -8,7 +8,8 @@ use pyo3::types::{PyList, PyModule}; // Для работы со спискам�
 // Объявляем модули
 mod rng; // Модуль криптографического RNG
 mod simulation_step; // Модуль симуляции
-mod universe_gen; // Модуль генерации вселенных
+mod universe_gen; // Модуль генерации вселенных (CPU)
+mod universe_gen_wgpu; // Модуль генерации вселенных (GPU)
 
 // Re-экспортируем для использования в биндингах
 use rng::CryptoRNG;
@@ -72,6 +73,66 @@ fn py_generate_universe<'py>(
     Ok((np_state, py_web, py_nl_web))
 }
 
+/// Python обертка для generate_universe с поддержкой GPU
+#[pyfunction]
+#[allow(clippy::too_many_arguments)]
+#[allow(clippy::type_complexity)]
+fn py_generate_universe_gpu<'py>(
+    py: Python<'py>,
+    master_key: &str,
+    size: usize,
+    local_k: usize,
+    nonlocal_k: usize,
+    nonlocal_prob: f64,
+    reciprocity_f: f64,
+    is_clear: bool,
+    use_gpu: bool,
+) -> PyResult<(
+    Bound<'py, PyArray1<u8>>,
+    Bound<'py, PyList>,
+    Bound<'py, PyList>,
+)> {
+    let (initial_state, web, nl_web) = if use_gpu {
+        // Используем GPU версию (может упасть если GPU недоступен)
+        universe_gen_wgpu::generate_universe_wgpu(
+            master_key,
+            size,
+            local_k,
+            nonlocal_k,
+            nonlocal_prob,
+            reciprocity_f,
+            is_clear,
+        )
+    } else {
+        // Используем CPU версию
+        generate_universe(
+            master_key,
+            size,
+            local_k,
+            nonlocal_k,
+            nonlocal_prob,
+            reciprocity_f,
+            is_clear,
+        )
+    };
+
+    let np_state = PyArray1::from_vec(py, initial_state);
+
+    let py_web = PyList::empty(py);
+    for neighbors in web {
+        let py_neighbors = PyList::new(py, neighbors)?;
+        py_web.append(py_neighbors)?;
+    }
+
+    let py_nl_web = PyList::empty(py);
+    for neighbors in nl_web {
+        let py_neighbors = PyList::new(py, neighbors)?;
+        py_nl_web.append(py_neighbors)?;
+    }
+
+    Ok((np_state, py_web, py_nl_web))
+}
+
 // --------------------------------------------------------------------------
 //                      Определение Python модуля
 // --------------------------------------------------------------------------
@@ -80,6 +141,7 @@ fn py_generate_universe<'py>(
 fn core_engine_rs(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(crypto_randint, m)?)?;
     m.add_function(wrap_pyfunction!(py_generate_universe, m)?)?;
+    m.add_function(wrap_pyfunction!(py_generate_universe_gpu, m)?)?;
     m.add_class::<RustSimulationEngine>()?; // Добавляем класс
 
     Ok(())

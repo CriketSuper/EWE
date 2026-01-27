@@ -36,6 +36,7 @@ from app.services.analysis_service import LocalPythonAnalysisService
 from app.services.project_service import LocalProjectService
 from app.frontend.panels import SettingsPanel, MonitoringPanel
 from app.frontend import layout as frontend_layout
+from contracts.data_models import SimulationConfig
 
 
 class MainWindow(QMainWindow):
@@ -116,9 +117,24 @@ class MainWindow(QMainWindow):
 		# Page 1: Visual Simulator
 		layout = pg.GraphicsLayoutWidget()
 		view = layout.addViewBox()
+		self.view_box = view
 		view.setAspectLocked(True) # Клетки всегда квадратные
 		self.img_item = pg.ImageItem()
 		view.addItem(self.img_item)
+
+		# Overlay layers (links/probes)
+		self.links_item = pg.PlotDataItem()
+		self.links_item.setZValue(10)
+		view.addItem(self.links_item)
+
+		self.probes_item = pg.ScatterPlotItem(size=6, brush=pg.mkBrush(255, 0, 255, 180), pen=None)
+		self.probes_item.setZValue(11)
+		view.addItem(self.probes_item)
+
+		self.web_overlay_item = pg.PlotDataItem()
+		self.web_overlay_item.setZValue(9)
+		view.addItem(self.web_overlay_item)
+
 		self.view_area = layout # Добавляем в central_stack этот виджет
 		self.central_stack.addWidget(self.view_area)
 
@@ -208,13 +224,227 @@ class MainWindow(QMainWindow):
 
 		try:
 			payload = self.last_payload
-			# Update grid visualization
-			if "state" in payload:
-				self.img_item.setImage(payload["state"], autoLevels=False)
+			state = payload.get("state")
+			if state is None:
+				return
+
+			view_mode = payload.get("view_mode", "state")
+
+			# --- Base image depending on view mode ---
+			if view_mode == "stability":
+				# Color stability view similar to old main.py
+				stability_map = payload.get("stability_map")
+				if stability_map is not None and getattr(self.orchestrator, "config", None) is not None:
+					threshold = getattr(self.orchestrator.config, "stability_threshold", 3)
+
+					alive_mask = (state == 1)
+					color_map = np.zeros((state.shape[0], state.shape[1], 3), dtype=np.float32)
+
+					static_alive = alive_mask & (stability_map <= threshold)
+					active_alive = alive_mask & (stability_map > threshold)
+					color_map[static_alive] = [0.0, 0.0, 1.0]  # blue
+
+					if np.any(active_alive):
+						active_vals = stability_map[active_alive].astype(np.float32)
+						max_v = float(np.max(active_vals)) if active_vals.size else 1.0
+						if max_v <= 0:
+							max_v = 1.0
+						t = np.clip(active_vals / max_v, 0.0, 1.0)
+						# "hot" colormap approximation: black->red->yellow->white
+						r = np.clip(3.0 * t, 0.0, 1.0)
+						g = np.clip(3.0 * t - 1.0, 0.0, 1.0)
+						b = np.clip(3.0 * t - 2.0, 0.0, 1.0)
+						color_map[active_alive] = np.stack([r, g, b], axis=1)
+
+					self.img_item.setImage(color_map, autoLevels=False, levels=(0, 1))
+				else:
+					# Fallback
+					self.img_item.setImage(state, autoLevels=False, levels=(0, 1))
+			else:
+				# Default state view (0/1)
+				self.img_item.setImage(state, autoLevels=False, levels=(0, 1))
+
+			# --- Overlays (links) ---
+			self._clear_overlays()
+			grid_size = state.shape[0]
+
+			# Choose links source similar to main.py
+			links_data = None
+			pen = None
+
+			if view_mode == "mi":
+				links_data = payload.get("mi_links")
+				pen = pg.mkPen((0, 255, 255, 180), width=1)  # cyan
+			elif view_mode == "structural":
+				links_data = payload.get("structural_links")
+				pen = pg.mkPen((0, 255, 0, 180), width=1)  # lime
+			elif view_mode in ("web", "web_topology"):
+				# For explicit web view (if ever used)
+				links_data = payload.get("non_local_web_links")
+				pen = pg.mkPen((255, 165, 0, 120), width=0.6)  # orange
+
+			if links_data:
+				self._set_links_overlay(self.links_item, self.probes_item, links_data, grid_size, pen)
+
+			# Non-local web overlay is drawn on top in any mode if enabled
+			if payload.get("show_web_overlay") and payload.get("non_local_web_links"):
+				self._set_lines_only_overlay(
+					self.web_overlay_item,
+					payload["non_local_web_links"],
+					grid_size,
+					pg.mkPen((255, 165, 0, 90), width=0.5),
+				)
 
 		except Exception as e:
 			print(f"Error in render_frame: {e}")
 			traceback.print_exc()
+
+	def _clear_overlays(self) -> None:
+		# PlotDataItem
+		try:
+			self.links_item.setData([], [])
+			self.web_overlay_item.setData([], [])
+		except Exception:
+			pass
+		# ScatterPlotItem
+		try:
+			self.probes_item.setData([])
+		except Exception:
+			pass
+
+	def _set_links_overlay(
+		self,
+		lines_item: pg.PlotDataItem,
+		probes_item: pg.ScatterPlotItem,
+		links_data: dict,
+		grid_size: int,
+		pen,
+	) -> None:
+		"""Draw probes + links like draw_links() from old main.py."""
+		xs: list[float] = []
+		ys: list[float] = []
+		points = []
+
+		for probe_idx, targets in links_data.items():
+			try:
+				py, px = divmod(int(probe_idx), int(grid_size))
+			except Exception:
+				continue
+			plot_py = grid_size - 1 - py
+			points.append({"pos": (px, plot_py)})
+
+			for target_info in targets or []:
+				try:
+					tidx = int(target_info.get("target_idx"))
+				except Exception:
+					continue
+				ty, tx = divmod(tidx, grid_size)
+				plot_ty = grid_size - 1 - ty
+				xs.extend([px, tx, np.nan])
+				ys.extend([plot_py, plot_ty, np.nan])
+
+		lines_item.setPen(pen)
+		lines_item.setData(xs, ys)
+		probes_item.setData(points)
+
+	def _set_lines_only_overlay(
+		self,
+		lines_item: pg.PlotDataItem,
+		links_data: dict,
+		grid_size: int,
+		pen,
+	) -> None:
+		"""Draw only line segments (used for web overlay)."""
+		xs: list[float] = []
+		ys: list[float] = []
+
+		for probe_idx, targets in links_data.items():
+			try:
+				py, px = divmod(int(probe_idx), int(grid_size))
+			except Exception:
+				continue
+			plot_py = grid_size - 1 - py
+
+			for target_info in targets or []:
+				try:
+					tidx = int(target_info.get("target_idx"))
+				except Exception:
+					continue
+				ty, tx = divmod(tidx, grid_size)
+				plot_ty = grid_size - 1 - ty
+				xs.extend([px, tx, np.nan])
+				ys.extend([plot_py, plot_ty, np.nan])
+
+		lines_item.setPen(pen)
+		lines_item.setData(xs, ys)
+
+	def start_simulation_from_config(self, config: SimulationConfig) -> None:
+		"""Запуск симуляции из UI-формы (без YAML)."""
+		self.orchestrator.setup_simulation(config)
+
+		# Показать стартовое состояние сразу, даже до первого шага воркера
+		try:
+			state = self.sim_service.get_current_state_view()
+			if state is not None:
+				self.img_item.setImage(state, autoLevels=False, levels=(0, 1))
+		except Exception:
+			pass
+
+		self.orchestrator.toggle_pause(False)
+		self.statusBar().showMessage(f"Started: {config.key} | grid={config.grid_size}")
+
+	def stop_simulation(self) -> None:
+		"""Остановить (поставить на паузу) текущую симуляцию."""
+		self.orchestrator.toggle_pause(True)
+		self.statusBar().showMessage("Paused")
+
+	def resume_simulation(self) -> None:
+		"""Продолжить текущую симуляцию без пересоздания мира."""
+		# Важно: НЕ вызываем setup_simulation повторно
+		self.orchestrator.toggle_pause(False)
+		try:
+			state = self.sim_service.get_current_state_view()
+			if state is not None:
+				self.img_item.setImage(state, autoLevels=False, levels=(0, 1))
+		except Exception:
+			pass
+		current_key = getattr(getattr(self.orchestrator, "config", None), "key", "Simulation")
+		self.statusBar().showMessage(f"Resumed: {current_key}")
+
+	def clear_simulation(self) -> None:
+		"""Полностью очистить текущую симуляцию (только в паузе)."""
+		# Safety: не даём очистить на ходу
+		if not self.orchestrator.is_paused:
+			self.orchestrator.toggle_pause(True)
+
+		# Сброс orchestrator
+		self.orchestrator.config = None
+		self.orchestrator.web_topology = None
+		self.orchestrator.non_local_web = None
+		self.orchestrator.stability_map = None
+		self.orchestrator.iteration = 0
+		self.orchestrator.current_mi_page_links = None
+		self.orchestrator.current_structural_links = None
+		self.orchestrator.structural_links_cache.clear()
+		self.orchestrator.mi_probe_page = 1
+		self.orchestrator.show_web_overlay = False
+
+		# Сброс sim_service (чтобы Start создал новый мир)
+		self.sim_service.web_typed = None
+		self.sim_service.buffer_a = None
+		self.sim_service.buffer_b = None
+		self.sim_service.current_buffer = None
+		self.sim_service.prev_buffer = None
+		self.sim_service.grid_size = None
+		self.sim_service.iteration = 0
+
+		# Сброс UI/рендера
+		self.last_payload = None
+		try:
+			self.img_item.setImage(np.zeros((1, 1), dtype=np.uint8), autoLevels=False, levels=(0, 1))
+		except Exception:
+			pass
+		self.statusBar().showMessage("Cleared")
 
 	def keyPressEvent(self, event) -> None:
 		"""Handle keyboard shortcuts for simulation control."""
@@ -226,6 +456,10 @@ class MainWindow(QMainWindow):
 
 		try:
 			if key == " ":  # Space: Toggle pause
+				# Нельзя снять с паузы если симуляция ещё не настроена
+				if getattr(self.orchestrator, "config", None) is None:
+					self.statusBar().showMessage("No simulation. Use Start first.")
+					return
 				self.orchestrator.toggle_pause()
 				pause_state = "PAUSED" if self.orchestrator.is_paused else "RUNNING"
 				self.statusBar().showMessage(f"Simulation {pause_state}")
@@ -300,15 +534,15 @@ class MainWindow(QMainWindow):
 		При смене режима отображения в SettingsPanel(QComboBox)
 		вызывает orchestrator.set_view_mode(...)
 		'''
-		# Маппинг режимов из UI в режимы orchestrator
+		# Маппинг режимов из UI в режимы orchestrator (как в старом main.py)
 		mode_mapping = {
-			"Default": "stability",  # По умолчанию показываем stability map
-			"Activity map": "stability",  # Activity map = stability map
-			"Web-Topology": "structural",  # Web-Topology = structural links
-			"Edit": "Default"  # Edit режим - показываем обычное состояние
+			"Default": "state",          # просто состояние (как ax_state)
+			"Activity map": "stability", # stability map
+			"Web-Topology": "structural",# structural links overlay
+			"Edit": "edit",              # пока как state, но отдельный флаг на будущее
 		}
-		
-		orchestrator_mode = mode_mapping.get(mode, "stability")
+
+		orchestrator_mode = mode_mapping.get(mode, "state")
 		self.orchestrator.set_view_mode(orchestrator_mode)
 
 	def close_current_yaml(self, args):

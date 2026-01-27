@@ -30,7 +30,8 @@ class SimulationOrchestrator:
         self.is_paused: bool = True
 
         # --- Состояние управления GUI ---
-        self.current_view_mode = "stability"  # 'stability', 'mi', 'structural'
+        # 'state', 'stability', 'mi', 'structural', 'edit'
+        self.current_view_mode = "state"
         self.show_web_overlay = False
 
         # --- Состояние для MI-пейджинга ---
@@ -75,6 +76,11 @@ class SimulationOrchestrator:
         Выполняет один шаг симуляции и анализа.
         Возвращает пакет данных, необходимый для отрисовки, или None, если на паузе.
         """
+
+        # Нельзя шагать без настроенной симуляции
+        if self.config is None:
+            self.is_paused = True
+            return None
 
         if self.is_paused:
             return None
@@ -123,10 +129,26 @@ class SimulationOrchestrator:
 
     def toggle_pause(self, state: Optional[bool] = None) -> None:
         """Теперь может принимать состояние (True=пауза, False=плей)."""
+        # Нельзя запустить RUNNING, если симуляция не настроена
+        if state is False and self.config is None:
+            self.is_paused = True
+            print("Orchestrator: Cannot RUN — simulation not set up (config is None).")
+            return
+
         if state is not None:
+            # state=True => pause, state=False => run
             self.is_paused = state
         else:
-            self.is_paused = not self.is_paused
+            # toggle
+            if self.is_paused is True:
+                # going to RUN
+                if self.config is None:
+                    self.is_paused = True
+                    print("Orchestrator: Cannot RUN — simulation not set up (config is None).")
+                    return
+                self.is_paused = False
+            else:
+                self.is_paused = True
         print(f"Orchestrator: Simulation {'PAUSED' if self.is_paused else 'RUNNING'}")
 
     def flip_cell(self, x: int, y: int) -> None:

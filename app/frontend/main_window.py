@@ -52,17 +52,6 @@ class MainWindow(QMainWindow):
 		self.analysis_service = LocalPythonAnalysisService()
 		self.orchestrator = SimulationOrchestrator(self.sim_service, self.analysis_service)
 
-		# --- INITIALIZE DEFAULT SIMULATION ---
-		from contracts.data_models import SimulationConfig
-		default_config = SimulationConfig(
-			grid_size=1024,
-			mi_history_depth=128,
-			nonlocal_k=2,
-			nonlocal_prob=0.05
-		)
-		self.orchestrator.setup_simulation(default_config)
-		self.orchestrator.toggle_pause(False)  # Start running by default
-
 		# --- WORKER THREAD SETUP ---
 		self.worker_thread = QThread()
 		self.worker = SimulationWorker(self.orchestrator)
@@ -132,17 +121,6 @@ class MainWindow(QMainWindow):
 		view.addItem(self.img_item)
 		self.view_area = layout # Добавляем в central_stack этот виджет
 		self.central_stack.addWidget(self.view_area)
-
-		# --- Example Visual area --- 
-		# Grid size
-		grid_size = (100, 100) # x, y
-
-		# Random fill (Chaos)
-		data = np.random.choice([0, 1], size=grid_size, p=[0.8, 0.2]).astype(np.int8)
-
-		# For update area
-		self.img_item.setImage(data)
-		# -----------------------
 
 		# Page 2: Batch Simulator
 		batch_label = QLabel("Batch Simulator Area")
@@ -488,6 +466,16 @@ class MainWindow(QMainWindow):
 			print(f"Opening YAML file in editor: {file_path}")
 			try:
 				config = self.lps.load_config(file_path) # Преобразуем в нужный формат
+				# --- Example Visual area --- 
+				# Grid size
+				grid_size = (config.grid_size, config.grid_size) # x, y
+
+				# Random fill (Chaos)
+				data = np.random.choice([0, 1], size=grid_size, p=[0.8, 0.2]).astype(np.int8)
+
+				# For update area
+				self.img_item.setImage(data)
+				# -----------------------
 				self.orchestrator.setup_simulation(config) # Загружаем в setup simulation
 				self.orchestrator.toggle_pause(False)
 				self.console.log_to_terminal('[INFO] YAML config loaded!')

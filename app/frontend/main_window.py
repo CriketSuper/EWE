@@ -34,11 +34,6 @@ from app.services.project_service import LocalProjectService
 from app.services.simulation_service import LocalPythonSimulationService
 from contracts.data_models import SimulationConfig
 
-# Ensure we can import from app root
-root_dir = Path(__file__).resolve().parent.parent.parent
-if str(root_dir) not in sys.path:
-    sys.path.append(str(root_dir))
-
 
 class MainWindow(QMainWindow):
     def __init__(self) -> None:
@@ -309,30 +304,49 @@ class MainWindow(QMainWindow):
             return
 
         scene_pos = event.scenePos()
-        view_pos = self.view_box.mapSceneToView(scene_pos)
-        self._flip_cell_at_view_pos(view_pos.x(), view_pos.y())
+        item_pos = self.img_item.mapFromScene(scene_pos)
+        self._flip_cell_at_item_pos(item_pos.x(), item_pos.y())
 
-    def _flip_cell_at_view_pos(self, x: float, y: float) -> None:
-        """Flip a cell based on view coordinates."""
-        state = self.sim_service.get_current_state_view()
-        if state is None:
+    def _flip_cell_at_item_pos(self, x: float, y: float) -> None:
+        """Flip a cell based on ImageItem coordinates."""
+        image = self.img_item.image
+        if image is None:
             return
 
-        grid_size = state.shape[0]
-        if grid_size <= 0:
+        axis_order = getattr(self.img_item, "axisOrder", None)
+        if axis_order is None:
+            axis_order = getattr(self.img_item, "opts", {}).get("axisOrder")
+
+        if axis_order == "col-major":
+            width = int(image.shape[0])
+            height = int(image.shape[1])
+        else:
+            height = int(image.shape[0])
+            width = int(image.shape[1])
+
+        if width <= 0 or height <= 0:
             return
 
-        cell_x = int(x)
-        cell_y_view = int(y)
-        if cell_x < 0 or cell_x >= grid_size or cell_y_view < 0 or cell_y_view >= grid_size:
+        t = self.img_item.transform()
+        if t.m11() < 0:
+            x = (width - 1) - x
+        if t.m22() < 0:
+            y = (height - 1) - y
+
+        cell_x = int(np.floor(x))
+        cell_y = int(np.floor(y))
+
+        if axis_order == "col-major":
+            row = cell_x
+            col = cell_y
+        else:
+            row = cell_y
+            col = cell_x
+
+        if row < 0 or row >= height or col < 0 or col >= width:
             return
 
-        # View coordinates have Y up, while array rows increase downward.
-        cell_y = grid_size - 1 - cell_y_view
-        if cell_y < 0 or cell_y >= grid_size:
-            return
-
-        self.orchestrator.flip_cell(cell_x, cell_y)
+        self.orchestrator.flip_cell(col, row)
 
     def _clear_overlays(self) -> None:
         # PlotDataItem

@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import pyqtgraph as pg
 from PyQt6.QtCore import QModelIndex, Qt, QThread, QTimer, pyqtSlot
-from PyQt6.QtGui import QCloseEvent, QFileSystemModel, QKeyEvent, QPen
+from PyQt6.QtGui import QCloseEvent, QFileSystemModel, QKeyEvent, QMouseEvent, QPen
 from PyQt6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -135,6 +135,7 @@ class MainWindow(QMainWindow):
         self.web_overlay_item = pg.PlotDataItem()
         self.web_overlay_item.setZValue(9)
         view.addItem(self.web_overlay_item)
+        self.view_box.scene().sigMouseClicked.connect(self._on_view_mouse_clicked)
 
         self.view_area = layout  # Добавляем в central_stack этот виджет
         self.central_stack.addWidget(self.view_area)
@@ -299,6 +300,39 @@ class MainWindow(QMainWindow):
         except Exception as e:
             print(f"Error in render_frame: {e}")
             traceback.print_exc()
+
+    def _on_view_mouse_clicked(self, event: QMouseEvent) -> None:
+        """Handle mouse clicks on the simulation view."""
+        if event.button() != Qt.MouseButton.LeftButton:
+            return
+        if getattr(self.orchestrator, "current_view_mode", "state") != "edit":
+            return
+
+        scene_pos = event.scenePos()
+        view_pos = self.view_box.mapSceneToView(scene_pos)
+        self._flip_cell_at_view_pos(view_pos.x(), view_pos.y())
+
+    def _flip_cell_at_view_pos(self, x: float, y: float) -> None:
+        """Flip a cell based on view coordinates."""
+        state = self.sim_service.get_current_state_view()
+        if state is None:
+            return
+
+        grid_size = state.shape[0]
+        if grid_size <= 0:
+            return
+
+        cell_x = int(x)
+        cell_y_view = int(y)
+        if cell_x < 0 or cell_x >= grid_size or cell_y_view < 0 or cell_y_view >= grid_size:
+            return
+
+        # View coordinates have Y up, while array rows increase downward.
+        cell_y = grid_size - 1 - cell_y_view
+        if cell_y < 0 or cell_y >= grid_size:
+            return
+
+        self.orchestrator.flip_cell(cell_x, cell_y)
 
     def _clear_overlays(self) -> None:
         # PlotDataItem

@@ -425,6 +425,10 @@ class MainWindow(QMainWindow):
 
     def start_simulation_from_config(self, config: SimulationConfig) -> None:
         """Запуск симуляции из UI-формы (без YAML)."""
+        # Сбрасываем графики и метрики перед новым запуском
+        if hasattr(self, "monitoring_panel") and hasattr(self.monitoring_panel, "reset"):
+            self.monitoring_panel.reset()
+
         self.orchestrator.setup_simulation(config)
 
         # Показать стартовое состояние сразу, даже до первого шага воркера
@@ -487,6 +491,9 @@ class MainWindow(QMainWindow):
         self.last_payload = None
         with contextlib.suppress(Exception):
             self.img_item.setImage(np.zeros((1, 1), dtype=np.uint8), autoLevels=False, levels=(0, 1))
+        # Сброс панели метрик / графиков
+        if hasattr(self, "monitoring_panel") and hasattr(self.monitoring_panel, "reset"):
+            self.monitoring_panel.reset()
         self.statusBar().showMessage("Cleared")
 
     def keyPressEvent(self, event: QKeyEvent) -> None:

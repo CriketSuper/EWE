@@ -150,9 +150,9 @@ class MonitoringPanel(QWidget):
         self.lbl_active_cells = QLabel("0")
 
         self.metrics_form.addRow("Iteration:", self.lbl_iteration)
-        self.metrics_form.addRow("Density:", self.lbl_density)
-        self.metrics_form.addRow("Entropy:", self.lbl_entropy)
-        self.metrics_form.addRow("Active Cells:", self.lbl_active_cells)
+        #self.metrics_form.addRow("Density:", self.lbl_density)
+        #self.metrics_form.addRow("Entropy:", self.lbl_entropy)
+        #self.metrics_form.addRow("Active Cells:", self.lbl_active_cells)
 
         self.layout.addLayout(self.metrics_form)
 

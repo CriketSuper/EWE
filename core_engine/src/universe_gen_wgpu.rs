@@ -395,9 +395,10 @@ pub fn generate_universe_wgpu(
     // =========================================================================
     // ШАГ 5: Генерация нелокальных связей (CPU - будет перенесено на GPU)
     // =========================================================================
-    let mut non_local_web: Vec<HashSet<usize>> = vec![HashSet::new(); total_cells];
+    let mut non_local_web: Option<Vec<HashSet<usize>>> = None;
 
     if nonlocal_k > 0 && nonlocal_prob > 0.0 {
+        let mut nl = vec![HashSet::new(); total_cells];
         let threshold = (nonlocal_prob * 1000.0) as u64;
         let mut rng_idx = 0;
 
@@ -423,17 +424,38 @@ pub fn generate_universe_wgpu(
                         let max_dist = dist_x.max(dist_y);
 
                         if max_dist > 1 && new_neighbor != i {
-                            non_local_web[i].insert(new_neighbor);
+                            nl[i].insert(new_neighbor);
                         }
                     }
                 }
             }
         }
+        non_local_web = Some(nl);
     }
 
     // =========================================================================
     // ШАГ 6: Объединение локальных и нелокальных связей
     // =========================================================================
+    if reciprocity_f == 0.0 {
+        if let Some(nl) = &non_local_web {
+            for i in 0..total_cells {
+                for &n in &nl[i] {
+                    if !local_web[i].contains(&n) {
+                        local_web[i].push(n);
+                    }
+                }
+            }
+        }
+
+        let final_non_local_web: Vec<Vec<usize>> = if let Some(nl) = non_local_web {
+            nl.into_iter().map(|set| set.into_iter().collect()).collect()
+        } else {
+            vec![Vec::new(); total_cells]
+        };
+
+        return (initial_state_1d, local_web, final_non_local_web);
+    }
+
     let mut web: Vec<HashSet<usize>> = vec![HashSet::new(); total_cells];
     for i in 0..total_cells {
         // локальные (Vec)
@@ -441,8 +463,10 @@ pub fn generate_universe_wgpu(
             web[i].insert(n);
         }
         // нелокальные (HashSet)
-        for &n in &non_local_web[i] {
-            web[i].insert(n);
+        if let Some(nl) = &non_local_web {
+            for &n in &nl[i] {
+                web[i].insert(n);
+            }
         }
     }
 
@@ -479,10 +503,11 @@ pub fn generate_universe_wgpu(
         .map(|set| set.into_iter().collect())
         .collect();
 
-    let final_non_local_web: Vec<Vec<usize>> = non_local_web
-        .into_iter()
-        .map(|set| set.into_iter().collect())
-        .collect();
+    let final_non_local_web: Vec<Vec<usize>> = if let Some(nl) = non_local_web {
+        nl.into_iter().map(|set| set.into_iter().collect()).collect()
+    } else {
+        vec![Vec::new(); total_cells]
+    };
 
     (initial_state_1d, final_web, final_non_local_web)
 }

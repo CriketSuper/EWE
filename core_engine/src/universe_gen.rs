@@ -64,7 +64,7 @@ pub fn generate_universe(
 
     // Используем HashSet для автоматического удаления дубликатов
     let mut local_web: Vec<HashSet<usize>> = vec![HashSet::new(); total_cells];
-    let mut non_local_web: Vec<HashSet<usize>> = vec![HashSet::new(); total_cells];
+    let mut non_local_web: Option<Vec<HashSet<usize>>> = None;
 
     // ---------------------------------------------------------------------------
     // Шаг 3: Добавление локальных связей
@@ -127,8 +127,10 @@ pub fn generate_universe(
     // ---------------------------------------------------------------------------
 
     if nonlocal_k > 0 && nonlocal_prob > 0.0 {
+        let mut nl = vec![HashSet::new(); total_cells];
+
         // Для каждой клетки создаем отдельный RNG для нелокальных связей
-        for (i, cell_non_local_neighbors) in non_local_web.iter_mut().enumerate() {
+        for (i, cell_non_local_neighbors) in nl.iter_mut().enumerate() {
             // Создаем RNG с уникальной солью для клетки i
             let salt = format!("chaos_connections_{}", i);
             let mut chaos_rng = CryptoRNG::new(master_key, &salt);
@@ -146,11 +148,11 @@ pub fn generate_universe(
 
                 if rand_prob <= threshold {
                     // Вероятность сработала, ищем подходящего соседа
-
                     // Rejection sampling: ищем клетку, которая не является прямым соседом
                     loop {
                         // Генерируем случайный индекс клетки
-                        let new_neighbor = chaos_rng.randint(0, (total_cells - 1) as u64) as usize;
+                        let new_neighbor =
+                            chaos_rng.randint(0, (total_cells - 1) as u64) as usize;
 
                         // Вычисляем координаты нового соседа
                         let y_new = new_neighbor / size;
@@ -178,18 +180,47 @@ pub fn generate_universe(
                 }
             }
         }
+        non_local_web = Some(nl);
     }
 
     // ---------------------------------------------------------------------------
     // Шаг 5: Объединение локальных и нелокальных связей
     // ---------------------------------------------------------------------------
 
-    // Создаем объединенную топологию
+    // Если взаимность отключена, не создаем промежуточный HashSet web
+    if reciprocity_f == 0.0 {
+        let mut final_web: Vec<Vec<usize>> = Vec::with_capacity(total_cells);
+        for i in 0..total_cells {
+            let mut neighbors: Vec<usize> = local_web[i].iter().copied().collect();
+            if let Some(nl) = &non_local_web {
+                for &n in &nl[i] {
+                    if !local_web[i].contains(&n) {
+                        neighbors.push(n);
+                    }
+                }
+            }
+            final_web.push(neighbors);
+        }
+
+        let final_non_local_web: Vec<Vec<usize>> = if let Some(nl) = non_local_web {
+            nl.into_iter().map(|set| set.into_iter().collect()).collect()
+        } else {
+            vec![Vec::new(); total_cells]
+        };
+
+        return (initial_state_1d, final_web, final_non_local_web);
+    }
+
+    // Создаем объединенную топологию (нужна для взаимности)
     let mut web: Vec<HashSet<usize>> = vec![HashSet::new(); total_cells];
 
     for i in 0..total_cells {
         // Объединяем локальные и нелокальные связи для клетки i
-        web[i] = local_web[i].union(&non_local_web[i]).copied().collect();
+        if let Some(nl) = &non_local_web {
+            web[i] = local_web[i].union(&nl[i]).copied().collect();
+        } else {
+            web[i] = local_web[i].iter().copied().collect();
+        }
     }
 
     // ---------------------------------------------------------------------------
@@ -232,10 +263,11 @@ pub fn generate_universe(
         .map(|set| set.into_iter().collect())
         .collect();
 
-    let final_non_local_web: Vec<Vec<usize>> = non_local_web
-        .into_iter()
-        .map(|set| set.into_iter().collect())
-        .collect();
+    let final_non_local_web: Vec<Vec<usize>> = if let Some(nl) = non_local_web {
+        nl.into_iter().map(|set| set.into_iter().collect()).collect()
+    } else {
+        vec![Vec::new(); total_cells]
+    };
 
     // Возвращаем все три компонента
     (initial_state_1d, final_web, final_non_local_web)

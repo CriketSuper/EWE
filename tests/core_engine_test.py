@@ -91,7 +91,7 @@ def test_generate_universe() -> None:
     # Примечание: py_generate_universe_gpu возвращает (state, web, nonlocal_web)
     # State - это 1D массив из Rust
 
-    size = 2048
+    size = 4096
     state, web, nl_web = core_engine.py_generate_universe_gpu(
         "master_key",  # Детерминированный ключ для воспроизводимости
         size,
@@ -131,7 +131,7 @@ def test_compare_cpu_gpu_universe() -> None:
     from tqdm import tqdm
 
     # Параметры генерации вселенной
-    size = 2048
+    size = 4096
     repeats = 5
     args = (
         "master_key",  # Детерминированный ключ для воспроизводимости

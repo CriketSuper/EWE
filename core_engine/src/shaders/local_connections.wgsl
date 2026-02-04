@@ -64,12 +64,13 @@ fn von_neumann_neighbor_index(i: u32, x: u32, y: u32, size: u32) -> u32 {
 @compute @workgroup_size(16, 16)
 fn generate_moore(@builtin(global_invocation_id) gid: vec3<u32>) {
     let x = gid.x;
-    let y = gid.y + params.y_offset;
+    let y_local = gid.y;
+    let y = y_local + params.y_offset;
     let size = params.size;
 
     if (x >= size || y >= size) { return; }
 
-    let cell_idx = y * size + x;
+    let cell_idx = y_local * size + x;
     let base = cell_idx * 8u;
 
     let k = min(params.k_to_connect, 8u);
@@ -87,12 +88,13 @@ fn generate_moore(@builtin(global_invocation_id) gid: vec3<u32>) {
 @compute @workgroup_size(16, 16)
 fn generate_von_neumann(@builtin(global_invocation_id) gid: vec3<u32>) {
     let x = gid.x;
-    let y = gid.y + params.y_offset;
+    let y_local = gid.y;
+    let y = y_local + params.y_offset;
     let size = params.size;
 
     if (x >= size || y >= size) { return; }
 
-    let cell_idx = y * size + x;
+    let cell_idx = y_local * size + x;
     let base = cell_idx * 8u;
 
     // VN максимум 4, но буфер всё равно 8 слотов на клетку

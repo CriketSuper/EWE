@@ -224,7 +224,11 @@ pub fn generate_universe_wgpu(
     // =========================================================================
     // ШАГ 4: Генерация локальных связей на GPU через compute shader
     // =========================================================================
-    let mut local_web: Vec<Vec<usize>> = vec![Vec::with_capacity(8); total_cells];
+    let mut local_web: Vec<Vec<usize>> = if benchmark_mode {
+        Vec::new()
+    } else {
+        vec![Vec::with_capacity(8); total_cells]
+    };
     if local_k > 0 {
         // Определение типа соседства и количества связей
         let use_moore = if local_k > 4 { 1u32 } else { 0u32 };
@@ -238,6 +242,7 @@ pub fn generate_universe_wgpu(
     
         let max_workgroups_y = 65535u32;
         let max_stripe_height = max_workgroups_y * wg_y;
+        let stripe_height_cap = 384u32.min(max_stripe_height).min(size as u32);
 
         // Подготовка параметров для передачи в GPU (первый запуск, y_offset=0)
         let params = ShaderParams {
@@ -254,8 +259,10 @@ pub fn generate_universe_wgpu(
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
         });
 
-        // Создание storage буфера для результатов (8 индексов на клетку)
-        let connections_buffer_size = (total_cells * 8 * std::mem::size_of::<u32>()) as u64;
+        // Создание storage буфера для результатов полосы (8 индексов на клетку)
+        let stripe_cells_cap = (stripe_height_cap as usize) * size;
+        let connections_buffer_size =
+            (stripe_cells_cap * 8 * std::mem::size_of::<u32>()) as u64;
         let connections_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("Connections Buffer"),
             size: connections_buffer_size,
@@ -274,87 +281,115 @@ pub fn generate_universe_wgpu(
         });
         
 
-        // Запуск compute shader на GPU
-        let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
-            label: Some("Compute Encoder"),
-        });
+        // Создание staging buffer для чтения результатов с GPU (только если нужно)
+        let staging_buffer = if benchmark_mode {
+            None
+        } else {
+            Some(device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("Staging Buffer"),
+                size: connections_buffer_size,
+                usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            }))
+        };
 
-        {
-            let mut compute_pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
-                label: Some("Compute Pass"),
-                timestamp_writes: None,
+        // Диспатчим полосами по Y (совместимо с WGSL @workgroup_size(16,16))
+        for y_offset in (0u32..(size as u32)).step_by(stripe_height_cap as usize) {
+            let stripe_height = ((size as u32) - y_offset).min(stripe_height_cap);
+            let y_groups = (stripe_height + wg_y - 1) / wg_y;
+
+            // обновляем параметры под текущую полосу
+            let params = ShaderParams {
+                size: size as u32,
+                k_to_connect,
+                y_offset,
+                _pad: 0u32,
+            };
+            queue.write_buffer(&params_buffer, 0, bytemuck::cast_slice(&[params]));
+
+            // Запуск compute shader на GPU
+            let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("Compute Encoder"),
             });
-            compute_pass.set_pipeline(pipeline);
-            compute_pass.set_bind_group(0, &bind_group, &[]);
-        
-            // Диспатчим полосами по Y (совместимо с WGSL @workgroup_size(16,16))
-            for y_offset in (0u32..(size as u32)).step_by(max_stripe_height as usize) {
-                let stripe_height = ((size as u32) - y_offset).min(max_stripe_height);
-                let y_groups = (stripe_height + wg_y - 1) / wg_y;
-        
-                // обновляем параметры под текущую полосу
-                let params = ShaderParams {
-                    size: size as u32,
-                    k_to_connect,
-                    y_offset,
-                    _pad: 0u32,
-                };
-                queue.write_buffer(&params_buffer, 0, bytemuck::cast_slice(&[params]));
-        
+            {
+                let mut compute_pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
+                    label: Some("Compute Pass"),
+                    timestamp_writes: None,
+                });
+                compute_pass.set_pipeline(pipeline);
+                compute_pass.set_bind_group(0, &bind_group, &[]);
                 compute_pass.dispatch_workgroups(x_groups, y_groups, 1);
             }
-        }
-        // Создание staging buffer для чтения результатов с GPU
-        let staging_buffer = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("Staging Buffer"),
-            size: connections_buffer_size,
-            usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
-            mapped_at_creation: false,
-        });
 
-        // Копирование результатов с GPU на CPU
-        encoder.copy_buffer_to_buffer(&connections_buffer, 0, &staging_buffer, 0, connections_buffer_size);
-        queue.submit(Some(encoder.finish()));
+            let stripe_cells = (stripe_height as usize) * size;
+            let stripe_bytes =
+                (stripe_cells * 8 * std::mem::size_of::<u32>()) as u64;
+
+            if let Some(staging_buffer) = &staging_buffer {
+                // Копирование результатов с GPU на CPU только для текущей полосы
+                encoder.copy_buffer_to_buffer(
+                    &connections_buffer,
+                    0,
+                    staging_buffer,
+                    0,
+                    stripe_bytes,
+                );
+            }
+            queue.submit(Some(encoder.finish()));
+
+            if benchmark_mode {
+                continue;
+            }
+
+            let staging_buffer = staging_buffer.as_ref().unwrap();
+            let buffer_slice = staging_buffer.slice(0..stripe_bytes);
+            let (sender, receiver) = futures::channel::oneshot::channel();
+            buffer_slice.map_async(wgpu::MapMode::Read, move |result| {
+                sender.send(result).unwrap();
+            });
+
+            device.poll(wgpu::Maintain::Wait);
+            pollster::block_on(async {
+                receiver.await.unwrap().unwrap();
+            });
+
+            // Извлечение данных из буфера
+            let data = buffer_slice.get_mapped_range();
+            let connections_data: &[u32] = bytemuck::cast_slice(&data);
+
+            // Заполняем local_web только для диапазона текущей полосы
+            let global_base = (y_offset as usize) * size;
+            for i in 0..stripe_cells {
+                let base_idx = i * 8;
+                let global_i = global_base + i;
+                for j in 0..8 {
+                    let neighbor_idx = connections_data[base_idx + j];
+                    if neighbor_idx != 0xFFFFFFFF {
+                        local_web[global_i].push(neighbor_idx as usize);
+                    }
+                }
+            }
+
+            // Освобождение ресурсов
+            drop(data);
+            staging_buffer.unmap();
+        }
 
         if benchmark_mode {
-            // дождаться завершения GPU, но не читать 128MB назад
+            // дождаться завершения GPU, но не читать обратно
             device.poll(wgpu::Maintain::Wait);
-        
+
             // локальные связи не тащим на CPU в режиме бенча
             let empty_web: Vec<Vec<usize>> = vec![Vec::new(); total_cells];
             let empty_nl: Vec<Vec<usize>> = vec![Vec::new(); total_cells];
             return (initial_state_1d, empty_web, empty_nl);
         }
-        // Асинхронное чтение результатов
-        let buffer_slice = staging_buffer.slice(..);
-        let (sender, receiver) = futures::channel::oneshot::channel();
-        buffer_slice.map_async(wgpu::MapMode::Read, move |result| {
-            sender.send(result).unwrap();
-        });
-        
-        device.poll(wgpu::Maintain::Wait);
-        pollster::block_on(async {
-            receiver.await.unwrap().unwrap();
-        });
+    }
 
-        // Извлечение данных из буфера
-        let data = buffer_slice.get_mapped_range();
-        let connections_data: &[u32] = bytemuck::cast_slice(&data);
-
-        // Конвертация плоского массива в Vec (без HashSet)
-        for i in 0..total_cells {
-            let base_idx = i * 8;
-            for j in 0..8 {
-                let neighbor_idx = connections_data[base_idx + j];
-                if neighbor_idx != 0xFFFFFFFF {
-                    local_web[i].push(neighbor_idx as usize);
-                }
-            }
-        }
-
-        // Освобождение ресурсов
-        drop(data);
-        staging_buffer.unmap();
+    // Если нелокальные связи и взаимность отключены, не строим HashSet-структуры
+    if nonlocal_k == 0 && reciprocity_f == 0.0 {
+        let empty_nl: Vec<Vec<usize>> = vec![Vec::new(); total_cells];
+        return (initial_state_1d, local_web, empty_nl);
     }
 
     // =========================================================================

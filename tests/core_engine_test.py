@@ -92,7 +92,7 @@ def test_generate_universe() -> None:
     # State - это 1D массив из Rust
 
     size = 4096
-    state, web, nl_web = core_engine.py_generate_universe_gpu(
+    state, web_offsets, web_neighbors, nl_offsets, nl_neighbors = core_engine.py_generate_universe_gpu(
         "master_key",  # Детерминированный ключ для воспроизводимости
         size,
         8,  # local_k - количество локальных соседей
@@ -106,8 +106,8 @@ def test_generate_universe() -> None:
 
     # Проверяем корректность размеров возвращаемых данных
     assert len(state) == size * size, f"Ожидается {size*size} элементов в state, получено {len(state)}"
-    assert len(web) == size * size, f"Ожидается {size*size} элементов в web, получено {len(web)}"
-    assert len(nl_web) == size * size, f"Ожидается {size*size} элементов в nl_web, получено {len(nl_web)}"
+    assert len(web_offsets) == size * size + 1, f"Ожидается {size*size + 1} элементов в web_offsets, получено {len(web_offsets)}"
+    assert len(nl_offsets) == size * size + 1, f"Ожидается {size*size + 1} элементов в nl_offsets, получено {len(nl_offsets)}"
     assert isinstance(state, np.ndarray), "State должен быть numpy массивом"
 
 
@@ -149,7 +149,7 @@ def test_compare_cpu_gpu_universe() -> None:
     for i in tqdm(range(repeats), desc="CPU итерации", unit="итер"):
         start_cpu = time.perf_counter()
         # Генерация вселенной на CPU
-        cpu_state, cpu_web, cpu_nl_web = core_engine.py_generate_universe(*args)
+        cpu_state, cpu_web_offsets, cpu_web_neighbors, cpu_nl_offsets, cpu_nl_neighbors = core_engine.py_generate_universe(*args)
         iter_time = time.perf_counter() - start_cpu
         cpu_time += iter_time
     cpu_time /= repeats  # Среднее время по всем повторениям
@@ -158,7 +158,7 @@ def test_compare_cpu_gpu_universe() -> None:
     print("Запуск бенчмарка GPU...")
 
     # 1) Один честный прогон: получаем web для проверки идентичности
-    gpu_state, gpu_web, gpu_nl_web = core_engine.py_generate_universe_gpu(*args, True, False)
+    gpu_state, gpu_web_offsets, gpu_web_neighbors, gpu_nl_offsets, gpu_nl_neighbors = core_engine.py_generate_universe_gpu(*args, True, False)
 
     # 2) Дальше меряем только compute (без readback) — benchmark_mode=True
     gpu_time = 0.0
@@ -172,15 +172,10 @@ def test_compare_cpu_gpu_universe() -> None:
     # === ПРОВЕРКА ИДЕНТИЧНОСТИ РЕЗУЛЬТАТОВ ===
     # Убеждаемся, что CPU и GPU генерируют абсолютно одинаковые результаты
     assert np.array_equal(cpu_state, gpu_state), "Начальные состояния не совпадают"
-    assert len(cpu_web) == len(gpu_web), "Размеры топологий не совпадают"
-    assert len(cpu_nl_web) == len(gpu_nl_web), "Размеры нелокальных топологий не совпадают"
-
-    # Проверяем, что для каждой клетки наборы соседей идентичны
-    for cpu_neighbors, gpu_neighbors in zip(cpu_web, gpu_web, strict=True):
-        assert set(cpu_neighbors) == set(gpu_neighbors), "Локальные связи не совпадают"
-
-    for cpu_neighbors, gpu_neighbors in zip(cpu_nl_web, gpu_nl_web, strict=True):
-        assert set(cpu_neighbors) == set(gpu_neighbors), "Нелокальные связи не совпадают"
+    assert np.array_equal(cpu_web_offsets, gpu_web_offsets), "Оффсеты топологий не совпадают"
+    assert np.array_equal(cpu_web_neighbors, gpu_web_neighbors), "Соседи топологий не совпадают"
+    assert np.array_equal(cpu_nl_offsets, gpu_nl_offsets), "Оффсеты нелокальных топологий не совпадают"
+    assert np.array_equal(cpu_nl_neighbors, gpu_nl_neighbors), "Соседи нелокальных топологий не совпадают"
 
     # === ИТОГОВОЕ СРАВНЕНИЕ ПРОИЗВОДИТЕЛЬНОСТИ ===
     speedup = cpu_time / gpu_time if gpu_time > 0 else float("inf")

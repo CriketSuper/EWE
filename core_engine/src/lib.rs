@@ -3,7 +3,7 @@
 
 use numpy::PyArray1;
 use pyo3::prelude::*; // Основные типы PyO3
-use pyo3::types::{PyList, PyModule}; // Для работы со списками и модулями Python
+use pyo3::types::PyModule; // Для работы с модулями Python
 
 // Объявляем модули
 mod rng; // Модуль криптографического RNG
@@ -43,8 +43,10 @@ fn py_generate_universe<'py>(
     is_clear: bool,
 ) -> PyResult<(
     Bound<'py, PyArray1<u8>>,
-    Bound<'py, PyList>,
-    Bound<'py, PyList>,
+    Bound<'py, PyArray1<u32>>,
+    Bound<'py, PyArray1<u32>>,
+    Bound<'py, PyArray1<u32>>,
+    Bound<'py, PyArray1<u32>>,
 )> {
     let (initial_state, web, nl_web) = generate_universe(
         master_key,
@@ -58,19 +60,15 @@ fn py_generate_universe<'py>(
 
     let np_state = PyArray1::from_vec(py, initial_state);
 
-    let py_web = PyList::empty(py);
-    for neighbors in web {
-        let py_neighbors = PyList::new(py, neighbors)?;
-        py_web.append(py_neighbors)?;
-    }
+    let (web_offsets, web_neighbors) = to_csr(web);
+    let (nl_offsets, nl_neighbors) = to_csr(nl_web);
 
-    let py_nl_web = PyList::empty(py);
-    for neighbors in nl_web {
-        let py_neighbors = PyList::new(py, neighbors)?;
-        py_nl_web.append(py_neighbors)?;
-    }
+    let np_web_offsets = PyArray1::from_vec(py, web_offsets);
+    let np_web_neighbors = PyArray1::from_vec(py, web_neighbors);
+    let np_nl_offsets = PyArray1::from_vec(py, nl_offsets);
+    let np_nl_neighbors = PyArray1::from_vec(py, nl_neighbors);
 
-    Ok((np_state, py_web, py_nl_web))
+    Ok((np_state, np_web_offsets, np_web_neighbors, np_nl_offsets, np_nl_neighbors))
 }
 
 /// Python обертка для generate_universe с поддержкой GPU
@@ -88,7 +86,13 @@ fn py_generate_universe_gpu<'py>(
     is_clear: bool,
     use_gpu: bool,
     benchmark_mode: bool,
-) -> PyResult<(Bound<'py, PyArray1<u8>>, Bound<'py, PyList>, Bound<'py, PyList>)> {
+) -> PyResult<(
+    Bound<'py, PyArray1<u8>>,
+    Bound<'py, PyArray1<u32>>,
+    Bound<'py, PyArray1<u32>>,
+    Bound<'py, PyArray1<u32>>,
+    Bound<'py, PyArray1<u32>>,
+)> {
 
     let (initial_state, web, nl_web) = if use_gpu {
         // Используем GPU версию (может упасть если GPU недоступен)
@@ -117,19 +121,15 @@ fn py_generate_universe_gpu<'py>(
 
     let np_state = PyArray1::from_vec(py, initial_state);
 
-    let py_web = PyList::empty(py);
-    for neighbors in web {
-        let py_neighbors = PyList::new(py, neighbors)?;
-        py_web.append(py_neighbors)?;
-    }
+    let (web_offsets, web_neighbors) = to_csr(web);
+    let (nl_offsets, nl_neighbors) = to_csr(nl_web);
 
-    let py_nl_web = PyList::empty(py);
-    for neighbors in nl_web {
-        let py_neighbors = PyList::new(py, neighbors)?;
-        py_nl_web.append(py_neighbors)?;
-    }
+    let np_web_offsets = PyArray1::from_vec(py, web_offsets);
+    let np_web_neighbors = PyArray1::from_vec(py, web_neighbors);
+    let np_nl_offsets = PyArray1::from_vec(py, nl_offsets);
+    let np_nl_neighbors = PyArray1::from_vec(py, nl_neighbors);
 
-    Ok((np_state, py_web, py_nl_web))
+    Ok((np_state, np_web_offsets, np_web_neighbors, np_nl_offsets, np_nl_neighbors))
 }
 // --------------------------------------------------------------------------
 //                      Определение Python модуля
@@ -143,4 +143,18 @@ fn core_engine_rs(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<RustSimulationEngine>()?; // Добавляем класс
 
     Ok(())
+}
+
+fn to_csr(mut rows: Vec<Vec<usize>>) -> (Vec<u32>, Vec<u32>) {
+    let mut offsets = Vec::with_capacity(rows.len() + 1);
+    let mut neighbors: Vec<u32> = Vec::new();
+
+    offsets.push(0);
+    for row in rows.iter_mut() {
+        row.sort_unstable();
+        neighbors.extend(row.iter().map(|&v| v as u32));
+        offsets.push(neighbors.len() as u32);
+    }
+
+    (offsets, neighbors)
 }

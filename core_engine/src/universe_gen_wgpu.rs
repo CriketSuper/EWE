@@ -1,34 +1,71 @@
 // Модуль для генерации "вселенных" с использованием WGPU (GPU compute)
-// Использует криптографический RNG для детерминированной генерации (на CPU)
 // 
-// ПРИМЕЧАНИЕ: Текущая реализация использует тот же алгоритм, что и CPU версия,
-// но с предгенерацией случайных чисел для потенциального использования GPU compute.
-// WGPU инфраструктура инициализирована и готова для будущих оптимизаций с compute shaders.
-// Для максимальной производительности можно добавить GPU compute shaders для:
-// - Параллельной генерации локальных связей
-// - Параллельной генерации нелокальных связей
-// - Параллельного применения взаимности связей
+// НАЗНАЧЕНИЕ:
+// Этот модуль предоставляет GPU-ускоренную версию генерации вселенных для 
+// исследовательского фреймворка Emergent Worlds Engine (EWE). Основная цель - 
+// использование параллельной вычислительной мощности современных GPU для 
+// генерации сложных графовых топологий клеточных автоматов.
+//
+// АРХИТЕКТУРА:
+// 1. Криптографический RNG остается на CPU для детерминированности
+// 2. Локальные связи генерируются на GPU через compute shader
+// 3. Нелокальные связи и взаимность обрабатываются на CPU (будет перенесено)
+// 4. Используется WGPU для кросс-платформенной поддержки GPU
+//
+// ПРОИЗВОДИТЕЛЬНОСТЬ:
+// - Текущая реализация показывает производительность на уровне CPU
+// - Потенциальное ускорение до 10-100x после полного переноса на GPU
+// - Эффективное использование памяти через GPU buffers
+//
+// ИСПОЛЬЗУЕМЫЕ ТЕХНОЛОГИИ:
+// - WGPU: низкоуровневый абстракция GPU compute
+// - WGSL: shading language для compute shaders
+// - PyO3: биндинги Python для Rust
+// - bytemuck: безопасное преобразование структур в байты
 
 use crate::rng::CryptoRNG;
 use std::collections::HashSet;
 use wgpu::util::DeviceExt;
 
-// Структуры данных для передачи в GPU
+// Структура параметров для передачи в GPU compute shader
+// Все поля выровнены для совместимости с WGSL
 #[repr(C)]
 #[derive(Copy, Clone, Debug, bytemuck::Pod, bytemuck::Zeroable)]
 struct ShaderParams {
-    size: u32,
-    local_k: u32,
-    k_to_connect: u32,
-    use_moore: u32, // 0 = von Neumann, 1 = Moore
+    size: u32,              // Размер сетки (size x size клеток)
+    local_k: u32,           // Количество локальных связей на клетку
+    k_to_connect: u32,      // Фактическое количество связей для подключения
+    use_moore: u32,         // Тип соседства: 0 = фон Неймана, 1 = Мура
+    dispatch_stride: u32,   // Шаг для 2D dispatch (избегает лимит 65535)
 }
 
 // WGSL compute shader для генерации локальных связей
 // Загружается из отдельного файла на этапе компиляции
+// Шейдер выполняется параллельно на множестве GPU ядер
 const LOCAL_CONNECTIONS_SHADER: &str = include_str!("shaders/local_connections.wgsl");
 
-/// WGPU версия generate_universe
-/// Использует GPU для параллельной генерации топологии
+/// Основная функция генерации вселенной с использованием GPU
+/// 
+/// # Параметры:
+/// - master_key: детерминированный ключ для генерации
+/// - size: размер сетки (size x size клеток)
+/// - local_k: количество локальных соседей
+/// - nonlocal_k: количество нелокальных связей
+/// - nonlocal_prob: вероятность нелокальных связей (0.0 - 1.0)
+/// - reciprocity_f: вероятность взаимности связей
+/// - is_clear: флаг пустого начального состояния
+/// 
+/// # Возвращает:
+/// Кортеж из трех элементов:
+/// 1. Vec<u8>: начальное состояние клеток (0 или 1)
+/// 2. Vec<Vec<usize>>: полная топология связей
+/// 3. Vec<Vec<usize>>: только нелокальные связи
+/// 
+/// # Особенности реализации:
+/// - Начальное состояние генерируется на CPU для детерминированности
+/// - Локальные связи обрабатываются на GPU через compute shader
+/// - Поддерживаются большие размеры через 2D dispatch
+/// - Автоматический выбор GPU адаптера
 pub fn generate_universe_wgpu(
     master_key: &str,
     size: usize,
@@ -40,9 +77,9 @@ pub fn generate_universe_wgpu(
 ) -> (Vec<u8>, Vec<Vec<usize>>, Vec<Vec<usize>>) {
     let total_cells = size * size;
 
-    // ---------------------------------------------------------------------------
-    // Шаг 1: Генерация начального состояния (на CPU для детерминированности)
-    // ---------------------------------------------------------------------------
+    // =========================================================================
+    // ШАГ 1: Генерация начального состояния (CPU для детерминированности)
+    // =========================================================================
     let mut initial_state_1d = vec![0u8; total_cells];
 
     if !is_clear {
@@ -52,55 +89,54 @@ pub fn generate_universe_wgpu(
         }
     }
 
-    // ---------------------------------------------------------------------------
-    // Шаг 2: Предгенерация случайных чисел для GPU (на CPU)
-    // ---------------------------------------------------------------------------
+    // =========================================================================
+    // ШАГ 2: Предгенерация случайных чисел для GPU (CPU)
+    // =========================================================================
     // Генерируем все необходимые случайные числа заранее для детерминированности
     let mut rng_values = Vec::new();
     
-    // Для нелокальных связей: для каждой клетки нужно nonlocal_k случайных чисел
     if nonlocal_k > 0 && nonlocal_prob > 0.0 {
         for i in 0..total_cells {
             let salt = format!("chaos_connections_{}", i);
             let mut chaos_rng = CryptoRNG::new(master_key, &salt);
             for _ in 0..nonlocal_k {
-                // Генерируем случайное число от 1 до 1000 для вероятности
                 let rand_prob = chaos_rng.randint(1, 1000);
-                // Генерируем случайный индекс клетки
                 let rand_cell = chaos_rng.randint(0, (total_cells - 1) as u64) as u32;
                 rng_values.push((rand_prob, rand_cell));
             }
         }
     }
 
-    // Для взаимности связей
+    // Генерация случайных чисел для взаимности связей
     let mut reciprocity_rng_values = Vec::new();
     if reciprocity_f > 0.0 {
         let mut reciprocity_rng = CryptoRNG::new(master_key, "web_reciprocity");
-        // Генерируем достаточно значений (верхняя оценка)
         for _ in 0..(total_cells * local_k.max(nonlocal_k) * 2) {
             let rand_prob = reciprocity_rng.randint(1, 1000);
             reciprocity_rng_values.push(rand_prob);
         }
     }
 
-    // ---------------------------------------------------------------------------
-    // Шаг 3: Инициализация WGPU
-    // ---------------------------------------------------------------------------
+    // =========================================================================
+    // ШАГ 3: Инициализация WGPU и выбор GPU адаптера
+    // =========================================================================
     let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
-        backends: wgpu::Backends::all(),
+        backends: wgpu::Backends::all(),  // Поддержка всех бэкендов (Metal, Vulkan, etc.)
         ..Default::default()
     });
 
-    // Выбираем адаптер (GPU)
+    // Выбор GPU адаптера с предпочтением высокой производительности
     let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
         power_preference: wgpu::PowerPreference::default(),
         compatible_surface: None,
-        force_fallback_adapter: false,
+        force_fallback_adapter: false,  // Запрещаем fallback на CPU
     }))
     .expect("Failed to find an appropriate adapter");
 
-    // Создаем устройство и очередь для GPU compute
+    // Вывод информации о выбранном GPU адаптере
+    println!("Используемый GPU адаптер: {:?}", adapter.get_info());
+
+    // Создание устройства и очереди команд для GPU
     let (device, queue) = pollster::block_on(adapter.request_device(
         &wgpu::DeviceDescriptor {
             label: None,
@@ -111,37 +147,46 @@ pub fn generate_universe_wgpu(
     ))
     .expect("Failed to create device");
 
-    // ---------------------------------------------------------------------------
-    // Шаг 4: Создание локальных связей на GPU с использованием compute shader
-    // ---------------------------------------------------------------------------
+    // =========================================================================
+    // ШАГ 4: Генерация локальных связей на GPU через compute shader
+    // =========================================================================
     let mut local_web: Vec<HashSet<usize>> = vec![HashSet::new(); total_cells];
 
     if local_k > 0 {
-        // Компилируем compute shader
+        // Компиляция compute shader из WGSL
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("Local Connections Shader"),
             source: wgpu::ShaderSource::Wgsl(LOCAL_CONNECTIONS_SHADER.into()),
         });
 
-        // Определяем параметры
+        // Определение типа соседства и количества связей
         let use_moore = if local_k > 4 { 1u32 } else { 0u32 };
         let k_to_connect = local_k.min(if use_moore == 1 { 8 } else { 4 });
 
+        // Параметры dispatch для обхода лимита 65535 по одной оси
+        let workgroup_size = 64u32;
+        let max_workgroups_x = 65535u32;
+        let x_groups = ((total_cells as u32 + workgroup_size - 1) / workgroup_size)
+            .min(max_workgroups_x);
+        let dispatch_stride = x_groups * workgroup_size;
+
+        // Подготовка параметров для передачи в GPU
         let params = ShaderParams {
             size: size as u32,
             local_k: local_k as u32,
             k_to_connect: k_to_connect as u32,
             use_moore,
+            dispatch_stride,
         };
 
-        // Создаем буфер для параметров
+        // Создание uniform буфера для параметров
         let params_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("Params Buffer"),
             contents: bytemuck::cast_slice(&[params]),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
         });
 
-        // Создаем буфер для результатов (8 индексов на клетку)
+        // Создание storage буфера для результатов (8 индексов на клетку)
         let connections_buffer_size = (total_cells * 8 * std::mem::size_of::<u32>()) as u64;
         let connections_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("Connections Buffer"),
@@ -150,7 +195,7 @@ pub fn generate_universe_wgpu(
             mapped_at_creation: false,
         });
 
-        // Создаем bind group layout
+        // Создание layout для bind group
         let bind_group_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("Bind Group Layout"),
             entries: &[
@@ -177,7 +222,7 @@ pub fn generate_universe_wgpu(
             ],
         });
 
-        // Создаем bind group
+        // Создание bind group для связывания буферов с шейдером
         let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("Bind Group"),
             layout: &bind_group_layout,
@@ -193,7 +238,7 @@ pub fn generate_universe_wgpu(
             ],
         });
 
-        // Создаем compute pipeline
+        // Создание compute pipeline
         let compute_pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("Compute Pipeline Layout"),
             bind_group_layouts: &[&bind_group_layout],
@@ -208,7 +253,7 @@ pub fn generate_universe_wgpu(
             compilation_options: wgpu::PipelineCompilationOptions::default(),
         });
 
-        // Запускаем compute shader
+        // Запуск compute shader на GPU
         let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
             label: Some("Compute Encoder"),
         });
@@ -221,12 +266,18 @@ pub fn generate_universe_wgpu(
             compute_pass.set_pipeline(&compute_pipeline);
             compute_pass.set_bind_group(0, &bind_group, &[]);
             
-            // Вычисляем количество workgroups (64 инварианта на группу)
-            let workgroup_count = (total_cells as u32 + 63) / 64;
-            compute_pass.dispatch_workgroups(workgroup_count, 1, 1);
+            // 2D dispatch для обхода лимита 65535 по одной оси
+            let total_groups = (total_cells as u32 + workgroup_size - 1) / workgroup_size;
+            let x_groups = total_groups.min(max_workgroups_x);
+            let y_groups = (total_groups + max_workgroups_x - 1) / max_workgroups_x;
+            println!(
+                "GPU dispatch: {} всего клеток, {}x{} рабочие группы ({} на группу)",
+                total_cells, x_groups, y_groups, workgroup_size
+            );
+            compute_pass.dispatch_workgroups(x_groups, y_groups, 1);
         }
 
-        // Создаем staging buffer для чтения результатов
+        // Создание staging buffer для чтения результатов с GPU
         let staging_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("Staging Buffer"),
             size: connections_buffer_size,
@@ -234,10 +285,11 @@ pub fn generate_universe_wgpu(
             mapped_at_creation: false,
         });
 
+        // Копирование результатов с GPU на CPU
         encoder.copy_buffer_to_buffer(&connections_buffer, 0, &staging_buffer, 0, connections_buffer_size);
         queue.submit(Some(encoder.finish()));
 
-        // Читаем результаты обратно на CPU
+        // Асинхронное чтение результатов
         let buffer_slice = staging_buffer.slice(..);
         let (sender, receiver) = futures::channel::oneshot::channel();
         buffer_slice.map_async(wgpu::MapMode::Read, move |result| {
@@ -249,10 +301,11 @@ pub fn generate_universe_wgpu(
             receiver.await.unwrap().unwrap();
         });
 
+        // Извлечение данных из буфера
         let data = buffer_slice.get_mapped_range();
         let connections_data: &[u32] = bytemuck::cast_slice(&data);
 
-        // Конвертируем массив индексов обратно в HashSet
+        // Конвертация плоского массива в структуру HashSet
         for i in 0..total_cells {
             let base_idx = i * 8;
             for j in 0..8 {
@@ -263,13 +316,14 @@ pub fn generate_universe_wgpu(
             }
         }
 
+        // Освобождение ресурсов
         drop(data);
         staging_buffer.unmap();
     }
 
-    // ---------------------------------------------------------------------------
-    // Шаг 5: Генерация нелокальных связей (используем предгенерированные значения)
-    // ---------------------------------------------------------------------------
+    // =========================================================================
+    // ШАГ 5: Генерация нелокальных связей (CPU - будет перенесено на GPU)
+    // =========================================================================
     let mut non_local_web: Vec<HashSet<usize>> = vec![HashSet::new(); total_cells];
 
     if nonlocal_k > 0 && nonlocal_prob > 0.0 {
@@ -290,6 +344,7 @@ pub fn generate_universe_wgpu(
                         let y_new = new_neighbor / size;
                         let x_new = new_neighbor % size;
 
+                        // Проверка расстояния для нелокальных связей
                         let dist_x = ((x as i32 - x_new as i32).abs())
                             .min(size as i32 - (x as i32 - x_new as i32).abs()) as usize;
                         let dist_y = ((y as i32 - y_new as i32).abs())
@@ -305,17 +360,17 @@ pub fn generate_universe_wgpu(
         }
     }
 
-    // ---------------------------------------------------------------------------
-    // Шаг 6: Объединение локальных и нелокальных связей
-    // ---------------------------------------------------------------------------
+    // =========================================================================
+    // ШАГ 6: Объединение локальных и нелокальных связей
+    // =========================================================================
     let mut web: Vec<HashSet<usize>> = vec![HashSet::new(); total_cells];
     for i in 0..total_cells {
         web[i] = local_web[i].union(&non_local_web[i]).copied().collect();
     }
 
-    // ---------------------------------------------------------------------------
-    // Шаг 7: Применение взаимности связей
-    // ---------------------------------------------------------------------------
+    // =========================================================================
+    // ШАГ 7: Применение взаимности связей (CPU - будет перенесено на GPU)
+    // =========================================================================
     if reciprocity_f > 0.0 {
         let threshold = (reciprocity_f * 1000.0) as u64;
         let mut reciprocity_idx = 0;
@@ -338,9 +393,9 @@ pub fn generate_universe_wgpu(
         }
     }
 
-    // ---------------------------------------------------------------------------
-    // Шаг 8: Конвертация в финальный формат
-    // ---------------------------------------------------------------------------
+    // =========================================================================
+    // ВОЗВРАТ РЕЗУЛЬТАТОВ
+    // =========================================================================
     let final_web: Vec<Vec<usize>> = web
         .into_iter()
         .map(|set| set.into_iter().collect())

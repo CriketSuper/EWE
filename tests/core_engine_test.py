@@ -1,8 +1,6 @@
 import core_engine_rs as core_engine
 import numpy as np
 import pytest
-import platform
-import resource
 
 
 def test_simulation_step_blinker() -> None:
@@ -132,14 +130,6 @@ def test_compare_cpu_gpu_universe() -> None:
     import time
     from tqdm import tqdm
 
-    def report_mem(label: str) -> None:
-        rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-        if platform.system() == "Darwin":
-            mb = rss / (1024 * 1024)
-        else:
-            mb = rss / 1024
-        print(f"[mem] {label}: {mb:.2f} MB")
-
     # Параметры генерации вселенной
     size = 4096
     repeats = 5
@@ -153,7 +143,6 @@ def test_compare_cpu_gpu_universe() -> None:
         False,  # is_clear - начальное состояние не пустое
     )
 
-    report_mem("start")
     # === ЗАМЕР ВРЕМЕНИ НА CPU ===
     print("Запуск бенчмарка CPU...")
     cpu_time = 0.0
@@ -164,7 +153,6 @@ def test_compare_cpu_gpu_universe() -> None:
         iter_time = time.perf_counter() - start_cpu
         cpu_time += iter_time
     cpu_time /= repeats  # Среднее время по всем повторениям
-    report_mem("after cpu")
 
     # === ЗАМЕР ВРЕМЕНИ НА GPU ===
     print("Запуск бенчмарка GPU...")
@@ -179,7 +167,6 @@ def test_compare_cpu_gpu_universe() -> None:
         core_engine.py_generate_universe_gpu(*args, True, True)
         gpu_time += time.perf_counter() - start_gpu
     gpu_time /= repeats
-    report_mem("after gpu")
 
 
     # === ПРОВЕРКА ИДЕНТИЧНОСТИ РЕЗУЛЬТАТОВ ===

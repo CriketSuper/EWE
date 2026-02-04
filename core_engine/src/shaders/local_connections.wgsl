@@ -1,138 +1,108 @@
-// Compute shader для генерации локальных связей
-// Каждый инвариант обрабатывает одну клетку
-//
-// НАЗНАЧЕНИЕ:
-// Этот шейдер параллельно генерирует локальные связи для всех клеток вселенной.
-// Использует два типа соседства: фон Неймана (4 соседа) и Мура (8 соседей).
-//
-// АРХИТЕКТУРА:
-// - Входные параметры передаются через uniform буфер
-// - Результаты записываются в storage буфер
-// - Используется 2D dispatch для поддержки больших размеров
-//
-// ОГРАНИЧЕНИЯ WGSL:
-// - Динамическая индексация массивов запрещена
-// - Используются функции-хелперы вместо массивов констант
+// Быстрая генерация локальных связей (Moore или Von Neumann)
+// - 2D dispatch: global_id.x = x, global_id.y = y_local
+// - Для больших size делай несколько dispatch по Y и задавай params.y_offset
 
 struct Params {
-    size: u32,              // Размер сетки (size x size клеток)
-    local_k: u32,           // Количество локальных связей на клетку
-    k_to_connect: u32,      // Фактическое количество связей для подключения
-    use_moore: u32,         // Тип соседства: 0 = фон Неймана, 1 = Мура
-    dispatch_stride: u32,   // Шаг для 2D dispatch (избегает лимит 65535)
+    size: u32,
+    k_to_connect: u32,
+    y_offset: u32,
+    _pad: u32,
 }
 
 @group(0) @binding(0) var<uniform> params: Params;
 @group(0) @binding(1) var<storage, read_write> local_connections: array<u32>;
 
-// Константы для соседства фон Неймана: (-1,0), (0,-1), (0,1), (1,0)
-const VON_NEUMANN_DX: array<i32, 4> = array<i32, 4>(-1, 0, 0, 1);
-const VON_NEUMANN_DY: array<i32, 4> = array<i32, 4>(0, -1, 1, 0);
+const SENTINEL: u32 = 0xFFFFFFFFu;
 
-// Константы для соседства Мура: все 8 соседей
-const MOORE_DX: array<i32, 8> = array<i32, 8>(-1, -1, -1, 0, 0, 1, 1, 1);
-const MOORE_DY: array<i32, 8> = array<i32, 8>(-1, 0, 1, -1, 1, -1, 0, 1);
-
-// Функция для получения X-смещения соседства Мура по индексу
-fn moore_dx(idx: u32) -> i32 {
-    if idx == 0u { return -1; }
-    if idx == 1u { return -1; }
-    if idx == 2u { return -1; }
-    if idx == 3u { return 0; }
-    if idx == 4u { return 0; }
-    if idx == 5u { return 1; }
-    if idx == 6u { return 1; }
-    return 1;
+// branchless wrap для x-1 / x+1 (и аналогично для y)
+fn wrap_m1(v: u32, size: u32) -> u32 {
+    // если v==0 -> size-1, иначе v-1
+    return select(v - 1u, size - 1u, v == 0u);
+}
+fn wrap_p1(v: u32, size: u32) -> u32 {
+    // если v+1==size -> 0, иначе v+1
+    let vp1 = v + 1u;
+    return select(vp1, 0u, vp1 == size);
 }
 
-// Функция для получения Y-смещения соседства Мура по индексу
-fn moore_dy(idx: u32) -> i32 {
-    if idx == 0u { return -1; }
-    if idx == 1u { return 0; }
-    if idx == 2u { return 1; }
-    if idx == 3u { return -1; }
-    if idx == 4u { return 1; }
-    if idx == 5u { return -1; }
-    if idx == 6u { return 0; }
-    return 1;
-}
+// Смещения Мура по индексу 0..7
+// порядок: (-1,-1), (-1,0), (-1,1), (0,-1), (0,1), (1,-1), (1,0), (1,1)
+fn moore_neighbor_index(i: u32, x: u32, y: u32, size: u32) -> u32 {
+    var nx: u32 = x;
+    var ny: u32 = y;
 
-// Функция для получения X-смещения соседства фон Неймана по индексу
-fn von_neumann_dx(idx: u32) -> i32 {
-    if idx == 0u { return -1; }
-    if idx == 1u { return 0; }
-    if idx == 2u { return 0; }
-    return 1;
-}
-
-// Функция для получения Y-смещения соседства фон Неймана по индексу
-fn von_neumann_dy(idx: u32) -> i32 {
-    if idx == 0u { return 0; }
-    if idx == 1u { return -1; }
-    if idx == 2u { return 1; }
-    return 0;
-}
-
-// Функция для тороидальной "заворачивания" координат
-// Обеспечивает непрерывность сетки на торе
-fn toroidal_wrap(coord: i32, size: u32) -> u32 {
-    var result = coord;
-    let size_i32 = i32(size);
-    if result < 0 {
-        result = result + size_i32;
+    switch(i) {
+        case 0u: { nx = wrap_m1(x, size); ny = wrap_m1(y, size); } // -1,-1
+        case 1u: { nx = wrap_m1(x, size); ny = y;               } // -1, 0
+        case 2u: { nx = wrap_m1(x, size); ny = wrap_p1(y, size); } // -1, 1
+        case 3u: { nx = x;               ny = wrap_m1(y, size); } //  0,-1
+        case 4u: { nx = x;               ny = wrap_p1(y, size); } //  0, 1
+        case 5u: { nx = wrap_p1(x, size); ny = wrap_m1(y, size); } //  1,-1
+        case 6u: { nx = wrap_p1(x, size); ny = y;               } //  1, 0
+        default: { nx = wrap_p1(x, size); ny = wrap_p1(y, size); } //  1, 1
     }
-    if result >= size_i32 {
-        result = result - size_i32;
-    }
-    return u32(result);
+
+    return ny * size + nx;
 }
 
-@compute @workgroup_size(64)
-fn generate_local_connections(@builtin(global_invocation_id) global_id: vec3<u32>) {
-    // Вычисление линейного индекса клетки из 2D dispatch
-    let cell_idx = global_id.x + global_id.y * params.dispatch_stride;
-    let total_cells = params.size * params.size;
-    
-    // Пропуск инвариантов, выходящих за пределы сетки
-    if cell_idx >= total_cells {
-        return;
+// Смещения фон Неймана по индексу 0..3
+// порядок: (-1,0), (0,-1), (0,1), (1,0)
+fn von_neumann_neighbor_index(i: u32, x: u32, y: u32, size: u32) -> u32 {
+    var nx: u32 = x;
+    var ny: u32 = y;
+
+    switch(i) {
+        case 0u: { nx = wrap_m1(x, size); ny = y;               } // -1,0
+        case 1u: { nx = x;               ny = wrap_m1(y, size); } // 0,-1
+        case 2u: { nx = x;               ny = wrap_p1(y, size); } // 0, 1
+        default: { nx = wrap_p1(x, size); ny = y;               } // 1, 0
     }
-    
-    // Вычисление 2D координат клетки
-    let y = cell_idx / params.size;
-    let x = cell_idx % params.size;
-    
-    // Ограничение количества связей (максимум 8 на клетку)
-    let k_to_connect = min(params.k_to_connect, 8u);
-    let base_idx = cell_idx * 8u;
-    
-    if params.use_moore == 1u {
-        // Генерация связей для соседства Мура (8 соседей)
-        for (var i = 0u; i < k_to_connect; i++) {
-            let dx = moore_dx(i);
-            let dy = moore_dy(i);
-            let ny = toroidal_wrap(i32(y) + dy, params.size);
-            let nx = toroidal_wrap(i32(x) + dx, params.size);
-            let neighbor_idx = ny * params.size + nx;
-            local_connections[base_idx + i] = neighbor_idx;
+
+    return ny * size + nx;
+}
+
+@compute @workgroup_size(16, 16)
+fn generate_moore(@builtin(global_invocation_id) gid: vec3<u32>) {
+    let x = gid.x;
+    let y = gid.y + params.y_offset;
+    let size = params.size;
+
+    if (x >= size || y >= size) { return; }
+
+    let cell_idx = y * size + x;
+    let base = cell_idx * 8u;
+
+    let k = min(params.k_to_connect, 8u);
+
+    // один цикл: пишем соседа или sentinel
+    for (var i = 0u; i < 8u; i = i + 1u) {
+        if (i < k) {
+            local_connections[base + i] = moore_neighbor_index(i, x, y, size);
+        } else {
+            local_connections[base + i] = SENTINEL;
         }
-        // Заполняем остальные слоты значением 0xFFFFFFFF (маркер конца)
-        for (var i = k_to_connect; i < 8u; i++) {
-            local_connections[base_idx + i] = 0xFFFFFFFFu;
-        }
-    } else {
-        // Генерация связей для соседства фон Неймана (4 соседа)
-        for (var i = 0u; i < k_to_connect; i++) {
-            let dx = von_neumann_dx(i);
-            let dy = von_neumann_dy(i);
-            let ny = toroidal_wrap(i32(y) + dy, params.size);
-            let nx = toroidal_wrap(i32(x) + dx, params.size);
-            let neighbor_idx = ny * params.size + nx;
-            local_connections[base_idx + i] = neighbor_idx;
-        }
-        // Заполняем остальные слоты значением 0xFFFFFFFF (маркер конца)
-        for (var i = k_to_connect; i < 8u; i++) {
-            local_connections[base_idx + i] = 0xFFFFFFFFu;
+    }
+}
+
+@compute @workgroup_size(16, 16)
+fn generate_von_neumann(@builtin(global_invocation_id) gid: vec3<u32>) {
+    let x = gid.x;
+    let y = gid.y + params.y_offset;
+    let size = params.size;
+
+    if (x >= size || y >= size) { return; }
+
+    let cell_idx = y * size + x;
+    let base = cell_idx * 8u;
+
+    // VN максимум 4, но буфер всё равно 8 слотов на клетку
+    let k = min(params.k_to_connect, 4u);
+
+    for (var i = 0u; i < 8u; i = i + 1u) {
+        if (i < k) {
+            local_connections[base + i] = von_neumann_neighbor_index(i, x, y, size);
+        } else {
+            local_connections[base + i] = SENTINEL;
         }
     }
 }

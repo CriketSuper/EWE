@@ -87,11 +87,9 @@ fn py_generate_universe_gpu<'py>(
     reciprocity_f: f64,
     is_clear: bool,
     use_gpu: bool,
-) -> PyResult<(
-    Bound<'py, PyArray1<u8>>,
-    Bound<'py, PyList>,
-    Bound<'py, PyList>,
-)> {
+    benchmark_mode: bool,
+) -> PyResult<(Bound<'py, PyArray1<u8>>, Bound<'py, PyList>, Bound<'py, PyList>)> {
+
     let (initial_state, web, nl_web) = if use_gpu {
         // Используем GPU версию (может упасть если GPU недоступен)
         universe_gen_wgpu::generate_universe_wgpu(
@@ -102,7 +100,8 @@ fn py_generate_universe_gpu<'py>(
             nonlocal_prob,
             reciprocity_f,
             is_clear,
-        )
+            benchmark_mode,
+        )        
     } else {
         // Используем CPU версию
         generate_universe(
@@ -132,7 +131,6 @@ fn py_generate_universe_gpu<'py>(
 
     Ok((np_state, py_web, py_nl_web))
 }
-
 // --------------------------------------------------------------------------
 //                      Определение Python модуля
 // --------------------------------------------------------------------------

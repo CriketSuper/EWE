@@ -26,17 +26,17 @@
 use crate::rng::CryptoRNG;
 use std::collections::HashSet;
 use wgpu::util::DeviceExt;
+use std::sync::OnceLock;
 
 // Структура параметров для передачи в GPU compute shader
 // Все поля выровнены для совместимости с WGSL
 #[repr(C)]
 #[derive(Copy, Clone, Debug, bytemuck::Pod, bytemuck::Zeroable)]
 struct ShaderParams {
-    size: u32,              // Размер сетки (size x size клеток)
-    local_k: u32,           // Количество локальных связей на клетку
-    k_to_connect: u32,      // Фактическое количество связей для подключения
-    use_moore: u32,         // Тип соседства: 0 = фон Неймана, 1 = Мура
-    dispatch_stride: u32,   // Шаг для 2D dispatch (избегает лимит 65535)
+    size: u32,
+    k_to_connect: u32,
+    y_offset: u32,
+    _pad: u32,
 }
 
 // WGSL compute shader для генерации локальных связей
@@ -66,6 +66,107 @@ const LOCAL_CONNECTIONS_SHADER: &str = include_str!("shaders/local_connections.w
 /// - Локальные связи обрабатываются на GPU через compute shader
 /// - Поддерживаются большие размеры через 2D dispatch
 /// - Автоматический выбор GPU адаптера
+struct GpuContext {
+    device: wgpu::Device,
+    queue: wgpu::Queue,
+    bind_group_layout: wgpu::BindGroupLayout,
+    pipeline_moore: wgpu::ComputePipeline,
+    pipeline_vn: wgpu::ComputePipeline,
+}
+
+static GPU_CTX: OnceLock<GpuContext> = OnceLock::new();
+
+fn gpu_ctx() -> &'static GpuContext {
+    GPU_CTX.get_or_init(|| {
+        // === init WGPU один раз ===
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
+            backends: wgpu::Backends::all(),
+            ..Default::default()
+        });
+
+        let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+            power_preference: wgpu::PowerPreference::HighPerformance,
+            compatible_surface: None,
+            force_fallback_adapter: false,
+        }))
+        .expect("Failed to find an appropriate adapter");
+
+        // Печатаем один раз
+        println!("Используемый GPU адаптер: {:?}", adapter.get_info());
+
+        let (device, queue) = pollster::block_on(adapter.request_device(
+            &wgpu::DeviceDescriptor {
+                label: None,
+                required_features: wgpu::Features::empty(),
+                required_limits: wgpu::Limits::default(),
+            },
+            None,
+        ))
+        .expect("Failed to create device");
+
+        let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("Local Connections Shader"),
+            source: wgpu::ShaderSource::Wgsl(LOCAL_CONNECTIONS_SHADER.into()),
+        });
+
+        let bind_group_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("Bind Group Layout"),
+            entries: &[
+                wgpu::BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: wgpu::ShaderStages::COMPUTE,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Uniform,
+                        has_dynamic_offset: false,
+                        min_binding_size: None,
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 1,
+                    visibility: wgpu::ShaderStages::COMPUTE,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Storage { read_only: false },
+                        has_dynamic_offset: false,
+                        min_binding_size: None,
+                    },
+                    count: None,
+                },
+            ],
+        });
+
+        let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("Compute Pipeline Layout"),
+            bind_group_layouts: &[&bind_group_layout],
+            push_constant_ranges: &[],
+        });
+
+        let pipeline_moore = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+            label: Some("Compute Pipeline (Moore)"),
+            layout: Some(&pipeline_layout),
+            module: &shader,
+            entry_point: "generate_moore",
+            compilation_options: wgpu::PipelineCompilationOptions::default(),
+        });
+
+        let pipeline_vn = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+            label: Some("Compute Pipeline (Von Neumann)"),
+            layout: Some(&pipeline_layout),
+            module: &shader,
+            entry_point: "generate_von_neumann",
+            compilation_options: wgpu::PipelineCompilationOptions::default(),
+        });
+
+        GpuContext {
+            device,
+            queue,
+            bind_group_layout,
+            pipeline_moore,
+            pipeline_vn,
+        }
+    })
+}
+
 pub fn generate_universe_wgpu(
     master_key: &str,
     size: usize,
@@ -74,6 +175,7 @@ pub fn generate_universe_wgpu(
     nonlocal_prob: f64,
     reciprocity_f: f64,
     is_clear: bool,
+    benchmark_mode: bool,
 ) -> (Vec<u8>, Vec<Vec<usize>>, Vec<Vec<usize>>) {
     let total_cells = size * size;
 
@@ -116,67 +218,33 @@ pub fn generate_universe_wgpu(
             reciprocity_rng_values.push(rand_prob);
         }
     }
-
-    // =========================================================================
-    // ШАГ 3: Инициализация WGPU и выбор GPU адаптера
-    // =========================================================================
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
-        backends: wgpu::Backends::all(),  // Поддержка всех бэкендов (Metal, Vulkan, etc.)
-        ..Default::default()
-    });
-
-    // Выбор GPU адаптера с предпочтением высокой производительности
-    let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
-        power_preference: wgpu::PowerPreference::default(),
-        compatible_surface: None,
-        force_fallback_adapter: false,  // Запрещаем fallback на CPU
-    }))
-    .expect("Failed to find an appropriate adapter");
-
-    // Вывод информации о выбранном GPU адаптере
-    println!("Используемый GPU адаптер: {:?}", adapter.get_info());
-
-    // Создание устройства и очереди команд для GPU
-    let (device, queue) = pollster::block_on(adapter.request_device(
-        &wgpu::DeviceDescriptor {
-            label: None,
-            required_features: wgpu::Features::empty(),
-            required_limits: wgpu::Limits::default(),
-        },
-        None,
-    ))
-    .expect("Failed to create device");
-
+    let ctx = gpu_ctx();
+    let device = &ctx.device;
+    let queue = &ctx.queue;
     // =========================================================================
     // ШАГ 4: Генерация локальных связей на GPU через compute shader
     // =========================================================================
-    let mut local_web: Vec<HashSet<usize>> = vec![HashSet::new(); total_cells];
-
+    let mut local_web: Vec<Vec<usize>> = vec![Vec::with_capacity(8); total_cells];
     if local_k > 0 {
-        // Компиляция compute shader из WGSL
-        let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("Local Connections Shader"),
-            source: wgpu::ShaderSource::Wgsl(LOCAL_CONNECTIONS_SHADER.into()),
-        });
-
         // Определение типа соседства и количества связей
         let use_moore = if local_k > 4 { 1u32 } else { 0u32 };
-        let k_to_connect = local_k.min(if use_moore == 1 { 8 } else { 4 });
+        let pipeline = if use_moore == 1 { &ctx.pipeline_moore } else { &ctx.pipeline_vn };
+        let k_to_connect = (local_k as u32).min(if use_moore == 1 { 8 } else { 4 });
+    
+        // --- 2D dispatch под @workgroup_size(16,16) ---
+        let wg_x = 16u32;
+        let wg_y = 16u32;
+        let x_groups = ((size as u32) + wg_x - 1) / wg_x;
+    
+        let max_workgroups_y = 65535u32;
+        let max_stripe_height = max_workgroups_y * wg_y;
 
-        // Параметры dispatch для обхода лимита 65535 по одной оси
-        let workgroup_size = 64u32;
-        let max_workgroups_x = 65535u32;
-        let x_groups = ((total_cells as u32 + workgroup_size - 1) / workgroup_size)
-            .min(max_workgroups_x);
-        let dispatch_stride = x_groups * workgroup_size;
-
-        // Подготовка параметров для передачи в GPU
+        // Подготовка параметров для передачи в GPU (первый запуск, y_offset=0)
         let params = ShaderParams {
             size: size as u32,
-            local_k: local_k as u32,
-            k_to_connect: k_to_connect as u32,
-            use_moore,
-            dispatch_stride,
+            k_to_connect,
+            y_offset: 0u32,
+            _pad: 0u32,
         };
 
         // Создание uniform буфера для параметров
@@ -195,63 +263,16 @@ pub fn generate_universe_wgpu(
             mapped_at_creation: false,
         });
 
-        // Создание layout для bind group
-        let bind_group_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-            label: Some("Bind Group Layout"),
-            entries: &[
-                wgpu::BindGroupLayoutEntry {
-                    binding: 0,
-                    visibility: wgpu::ShaderStages::COMPUTE,
-                    ty: wgpu::BindingType::Buffer {
-                        ty: wgpu::BufferBindingType::Uniform,
-                        has_dynamic_offset: false,
-                        min_binding_size: None,
-                    },
-                    count: None,
-                },
-                wgpu::BindGroupLayoutEntry {
-                    binding: 1,
-                    visibility: wgpu::ShaderStages::COMPUTE,
-                    ty: wgpu::BindingType::Buffer {
-                        ty: wgpu::BufferBindingType::Storage { read_only: false },
-                        has_dynamic_offset: false,
-                        min_binding_size: None,
-                    },
-                    count: None,
-                },
-            ],
-        });
-
         // Создание bind group для связывания буферов с шейдером
         let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("Bind Group"),
-            layout: &bind_group_layout,
+            layout: &ctx.bind_group_layout,
             entries: &[
-                wgpu::BindGroupEntry {
-                    binding: 0,
-                    resource: params_buffer.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 1,
-                    resource: connections_buffer.as_entire_binding(),
-                },
+                wgpu::BindGroupEntry { binding: 0, resource: params_buffer.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 1, resource: connections_buffer.as_entire_binding() },
             ],
         });
-
-        // Создание compute pipeline
-        let compute_pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-            label: Some("Compute Pipeline Layout"),
-            bind_group_layouts: &[&bind_group_layout],
-            push_constant_ranges: &[],
-        });
-
-        let compute_pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-            label: Some("Compute Pipeline"),
-            layout: Some(&compute_pipeline_layout),
-            module: &shader,
-            entry_point: "generate_local_connections",
-            compilation_options: wgpu::PipelineCompilationOptions::default(),
-        });
+        
 
         // Запуск compute shader на GPU
         let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
@@ -263,20 +284,26 @@ pub fn generate_universe_wgpu(
                 label: Some("Compute Pass"),
                 timestamp_writes: None,
             });
-            compute_pass.set_pipeline(&compute_pipeline);
+            compute_pass.set_pipeline(pipeline);
             compute_pass.set_bind_group(0, &bind_group, &[]);
-            
-            // 2D dispatch для обхода лимита 65535 по одной оси
-            let total_groups = (total_cells as u32 + workgroup_size - 1) / workgroup_size;
-            let x_groups = total_groups.min(max_workgroups_x);
-            let y_groups = (total_groups + max_workgroups_x - 1) / max_workgroups_x;
-            println!(
-                "GPU dispatch: {} всего клеток, {}x{} рабочие группы ({} на группу)",
-                total_cells, x_groups, y_groups, workgroup_size
-            );
-            compute_pass.dispatch_workgroups(x_groups, y_groups, 1);
+        
+            // Диспатчим полосами по Y (совместимо с WGSL @workgroup_size(16,16))
+            for y_offset in (0u32..(size as u32)).step_by(max_stripe_height as usize) {
+                let stripe_height = ((size as u32) - y_offset).min(max_stripe_height);
+                let y_groups = (stripe_height + wg_y - 1) / wg_y;
+        
+                // обновляем параметры под текущую полосу
+                let params = ShaderParams {
+                    size: size as u32,
+                    k_to_connect,
+                    y_offset,
+                    _pad: 0u32,
+                };
+                queue.write_buffer(&params_buffer, 0, bytemuck::cast_slice(&[params]));
+        
+                compute_pass.dispatch_workgroups(x_groups, y_groups, 1);
+            }
         }
-
         // Создание staging buffer для чтения результатов с GPU
         let staging_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("Staging Buffer"),
@@ -289,6 +316,15 @@ pub fn generate_universe_wgpu(
         encoder.copy_buffer_to_buffer(&connections_buffer, 0, &staging_buffer, 0, connections_buffer_size);
         queue.submit(Some(encoder.finish()));
 
+        if benchmark_mode {
+            // дождаться завершения GPU, но не читать 128MB назад
+            device.poll(wgpu::Maintain::Wait);
+        
+            // локальные связи не тащим на CPU в режиме бенча
+            let empty_web: Vec<Vec<usize>> = vec![Vec::new(); total_cells];
+            let empty_nl: Vec<Vec<usize>> = vec![Vec::new(); total_cells];
+            return (initial_state_1d, empty_web, empty_nl);
+        }
         // Асинхронное чтение результатов
         let buffer_slice = staging_buffer.slice(..);
         let (sender, receiver) = futures::channel::oneshot::channel();
@@ -305,13 +341,13 @@ pub fn generate_universe_wgpu(
         let data = buffer_slice.get_mapped_range();
         let connections_data: &[u32] = bytemuck::cast_slice(&data);
 
-        // Конвертация плоского массива в структуру HashSet
+        // Конвертация плоского массива в Vec (без HashSet)
         for i in 0..total_cells {
             let base_idx = i * 8;
             for j in 0..8 {
                 let neighbor_idx = connections_data[base_idx + j];
                 if neighbor_idx != 0xFFFFFFFF {
-                    local_web[i].insert(neighbor_idx as usize);
+                    local_web[i].push(neighbor_idx as usize);
                 }
             }
         }
@@ -365,7 +401,14 @@ pub fn generate_universe_wgpu(
     // =========================================================================
     let mut web: Vec<HashSet<usize>> = vec![HashSet::new(); total_cells];
     for i in 0..total_cells {
-        web[i] = local_web[i].union(&non_local_web[i]).copied().collect();
+        // локальные (Vec)
+        for &n in &local_web[i] {
+            web[i].insert(n);
+        }
+        // нелокальные (HashSet)
+        for &n in &non_local_web[i] {
+            web[i].insert(n);
+        }
     }
 
     // =========================================================================

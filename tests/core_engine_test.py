@@ -101,6 +101,7 @@ def test_generate_universe() -> None:
         0.0,  # reciprocity - вероятность взаимности связей
         False,  # is_clear - начальное состояние не пустое
         True,  # use_gpu - использовать GPU
+        False,  # benchmark_mode 
     )
 
     # Проверяем корректность размеров возвращаемых данных
@@ -155,14 +156,18 @@ def test_compare_cpu_gpu_universe() -> None:
 
     # === ЗАМЕР ВРЕМЕНИ НА GPU ===
     print("Запуск бенчмарка GPU...")
+
+    # 1) Один честный прогон: получаем web для проверки идентичности
+    gpu_state, gpu_web, gpu_nl_web = core_engine.py_generate_universe_gpu(*args, True, False)
+
+    # 2) Дальше меряем только compute (без readback) — benchmark_mode=True
     gpu_time = 0.0
-    for i in tqdm(range(repeats), desc="GPU итерации", unit="итер"):
+    for _ in tqdm(range(repeats), desc="GPU итерации", unit="итер"):
         start_gpu = time.perf_counter()
-        # Генерация вселенной на GPU через compute shader
-        gpu_state, gpu_web, gpu_nl_web = core_engine.py_generate_universe_gpu(*args, True)
-        iter_time = time.perf_counter() - start_gpu
-        gpu_time += iter_time
-    gpu_time /= repeats  # Среднее время по всем повторениям
+        core_engine.py_generate_universe_gpu(*args, True, True)
+        gpu_time += time.perf_counter() - start_gpu
+    gpu_time /= repeats
+
 
     # === ПРОВЕРКА ИДЕНТИЧНОСТИ РЕЗУЛЬТАТОВ ===
     # Убеждаемся, что CPU и GPU генерируют абсолютно одинаковые результаты

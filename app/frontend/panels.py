@@ -1,11 +1,15 @@
+import contextlib
+import multiprocessing
 from pyclbr import Class
 from typing import Optional
 
 import numpy as np
 import pyqtgraph as pg
+from PyQt6 import sip
 from PyQt6.QtCore import Qt, QTimer, pyqtSlot
 from PyQt6.QtGui import QKeyEvent, QTextCursor
 from PyQt6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QDoubleSpinBox,
     QFormLayout,
@@ -150,9 +154,9 @@ class MonitoringPanel(QWidget):
         self.lbl_active_cells = QLabel("0")
 
         self.metrics_form.addRow("Iteration:", self.lbl_iteration)
-        #self.metrics_form.addRow("Density:", self.lbl_density)
-        #self.metrics_form.addRow("Entropy:", self.lbl_entropy)
-        #self.metrics_form.addRow("Active Cells:", self.lbl_active_cells)
+        # self.metrics_form.addRow("Density:", self.lbl_density)
+        # self.metrics_form.addRow("Entropy:", self.lbl_entropy)
+        # self.metrics_form.addRow("Active Cells:", self.lbl_active_cells)
 
         self.layout.addLayout(self.metrics_form)
 
@@ -319,6 +323,8 @@ class SettingsPanel(QWidget):
         self.content_layout.setSpacing(15)
         # Добавляем растяжение в конце контент-лейаута, чтобы все прижималось вверх
         self.content_layout.addStretch()
+        if hasattr(self, "_ui_sync_timer"):
+            self._ui_sync_timer.start(250)
 
         self.scroll.setWidget(self.content_widget)
         self.layout.addWidget(self.scroll)
@@ -327,12 +333,26 @@ class SettingsPanel(QWidget):
         # Initial placeholder
         self.update_context("Visual Simulator")
 
+        self._config_field_names = [
+            "input_key",
+            "input_grid_size",
+            "input_local_k",
+            "input_chaos_k",
+            "input_chaos_prob",
+            "input_reciprocity",
+            "input_birth_nums",
+            "input_survive_min",
+            "input_survive_max",
+        ]
+
         # Periodically sync buttons with orchestrator state (pause/run)
         self._ui_sync_timer = QTimer(self)
         self._ui_sync_timer.timeout.connect(self._sync_sim_controls_state)
         self._ui_sync_timer.start(250)
 
     def show_placeholder(self, text: str) -> None:
+        if hasattr(self, "_ui_sync_timer"):
+            self._ui_sync_timer.stop()
         self.clear_content()
         lbl = QLabel(text)
         lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -347,6 +367,12 @@ class SettingsPanel(QWidget):
             child = self.content_layout.takeAt(0)
             if child.widget():
                 child.widget().deleteLater()
+        for name in getattr(self, "_config_field_names", []):
+            if hasattr(self, name):
+                setattr(self, name, None)
+        for name in ("btn_start_stop", "btn_clear", "sim_status"):
+            if hasattr(self, name):
+                setattr(self, name, None)
 
     def update_context(self, context_name: str) -> None:
         """Обновление контекста боковой панели"""
@@ -503,6 +529,8 @@ class SettingsPanel(QWidget):
         """Единое место, где задаём текст/цвет кнопки Start/Stop."""
         if not hasattr(self, "btn_start_stop"):
             return
+        if self.btn_start_stop is None or sip.isdeleted(self.btn_start_stop):
+            return
 
         if is_running:
             self.btn_start_stop.setText("Stop")
@@ -537,25 +565,20 @@ class SettingsPanel(QWidget):
 
         # Блокировка/разблокировка полей конфига:
         # - редактирование разрешено только ДО первого запуска или ПОСЛЕ Clear
-        config_fields = [
-            "input_key",
-            "input_grid_size",
-            "input_local_k",
-            "input_chaos_k",
-            "input_chaos_prob",
-            "input_reciprocity",
-            "input_birth_nums",
-            "input_survive_min",
-            "input_survive_max",
-        ]
-        for name in config_fields:
+        for name in getattr(self, "_config_field_names", []):
             w = getattr(self, name, None)
-            if w is not None:
+            if w is None or sip.isdeleted(w):
+                continue
+            try:
                 w.setEnabled(self._allow_config_edit)
+            except RuntimeError:
+                # Widget already deleted by Qt; ignore stale reference.
+                continue
 
         # Clear доступен только если симуляция есть и она на паузе
-        if hasattr(self, "btn_clear"):
-            self.btn_clear.setEnabled(sim_exists and is_paused)
+        if hasattr(self, "btn_clear") and self.btn_clear is not None and not sip.isdeleted(self.btn_clear):
+            with contextlib.suppress(RuntimeError):
+                self.btn_clear.setEnabled(sim_exists and is_paused)
 
         # Если симуляции нет — всегда Start
         if not sim_exists:
@@ -740,12 +763,75 @@ class SettingsPanel(QWidget):
         self.content_layout.insertWidget(self.content_layout.count() - 1, group)
 
     def _add_batch_settings(self) -> None:
-        group = QGroupBox("Batch Configuration")
+        group = QGroupBox("Batch Performance")
+        group.setStyleSheet(
+            """
+			QGroupBox {
+				color: #cccccc;
+				font-weight: 600;
+				border: 1px solid rgba(255,255,255,0.10);
+				border-radius: 8px;
+				margin-top: 10px;
+				padding: 10px;
+			}
+			QGroupBox::title {
+				subcontrol-origin: margin;
+				left: 10px;
+				padding: 0 6px;
+			}
+			QLabel { color: #cccccc; }
+			QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox {
+				background: rgba(255,255,255,0.06);
+				border: 1px solid rgba(255,255,255,0.10);
+				border-radius: 6px;
+				padding: 6px 8px;
+				min-height: 26px;
+				color: #e6e6e6;
+			}
+			QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus {
+				border: 1px solid rgba(92, 185, 255, 0.55);
+			}
+			QPushButton {
+				background: rgba(92, 185, 255, 0.18);
+				border: 1px solid rgba(92, 185, 255, 0.35);
+				border-radius: 8px;
+				padding: 8px 10px;
+				color: #e6e6e6;
+				font-weight: 600;
+			}
+			QPushButton:hover { background: rgba(92, 185, 255, 0.26); }
+			QPushButton:pressed { background: rgba(92, 185, 255, 0.34); }
+			"""
+        )
+
         form = QFormLayout()
         form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft)
-        form.addRow("Batch Size:", QLabel("100"))
-        form.addRow("Output:", QLabel("CSV"))
+        form.setHorizontalSpacing(12)
+        form.setVerticalSpacing(10)
         group.setLayout(form)
+
+        cpu_count = multiprocessing.cpu_count()
+        self._batch_cpu_count = cpu_count
+
+        self.batch_max_workers = QSpinBox()
+        self.batch_max_workers.setRange(1, cpu_count)
+        self.batch_max_workers.setValue(min(cpu_count, 8))
+        self.batch_max_workers.setToolTip("Max worker processes for batch run")
+
+        self.batch_use_all_cores = QCheckBox("Use all cores")
+        self.batch_use_all_cores.setChecked(False)
+
+        def _toggle_all_cores(checked: bool) -> None:
+            self.batch_max_workers.setEnabled(not checked)
+            if checked:
+                self.batch_max_workers.setValue(cpu_count)
+
+        self.batch_use_all_cores.toggled.connect(_toggle_all_cores)
+
+        form.addRow("CPU cores", QLabel(str(cpu_count)))
+        form.addRow("Max workers", self.batch_max_workers)
+        form.addRow("", self.batch_use_all_cores)
+
         self.content_layout.insertWidget(self.content_layout.count() - 1, group)
 
     def _add_analysis_settings(self) -> None:

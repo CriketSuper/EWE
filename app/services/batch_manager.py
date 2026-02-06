@@ -241,4 +241,3 @@ class BatchManager(IBatchManager):
             else:
                 results_file = os.path.join("results", "batch_results.csv")
             self.project_service.save_results(results_file, results)
-            logger.success(f"Results saved to {results_file}")

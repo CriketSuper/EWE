@@ -1,4 +1,4 @@
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Iterator, List, Optional, Tuple
 
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -117,11 +117,11 @@ class RenderPayload(BaseModel):
     show_web_overlay: bool = False
     non_local_web_links: Optional[Dict[int, List[dict]]] = None
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[Tuple[str, Any]]:
         # Allow dict(RenderPayload(...)) to produce a plain dict.
         return iter(self.model_dump().items())
 
-    def __getitem__(self, key: str) -> Any:
+    def __getitem__(self, key: str) -> object:
         return self.model_dump()[key]
 
 

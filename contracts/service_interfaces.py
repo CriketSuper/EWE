@@ -1,8 +1,9 @@
 from abc import ABC, abstractmethod
+from typing import Any, Dict, Generator, List, Optional, Tuple
 
 import numpy as np
 
-from .data_models import RenderPayload, SimulationConfig, Universe
+from .data_models import AnalysisConfig, RenderPayload, SimulationConfig, StepResult, Universe
 
 
 class ISimulationService(ABC):
@@ -14,7 +15,12 @@ class ISimulationService(ABC):
         pass
 
     @abstractmethod
-    def run_step(self, rules: dict) -> tuple[np.ndarray, np.ndarray]:
+    def setup_from_universe(self, universe: Universe) -> None:
+        """Инициализирует симуляцию из уже готовой вселенной (кэш/файл)."""
+        pass
+
+    @abstractmethod
+    def run_step(self, rules: dict) -> StepResult:
         """Выполняет один шаг симуляции и возвращает (prev_state_1d, current_state_1d)."""
         pass
 
@@ -28,13 +34,21 @@ class ISimulationService(ABC):
         """Возвращает 2D представление текущего состояния."""
         pass
 
+    @abstractmethod
+    def flip_cell(self, x: int, y: int) -> None:
+        """Переключает состояние клетки по координатам (x, y)."""
+        pass
+
 
 class IAnalysisService(ABC):
     """Интерфейс для сервиса, отвечающего за извлечение смысла из данных."""
 
     @abstractmethod
-    def reset_for_new_run(self, history_depth: int, grid_size: int, stability_params: dict) -> None:
-        """Сбрасывает состояние анализатора для нового запуска."""
+    def reset_for_new_run(self, config: AnalysisConfig, grid_size: int) -> None:
+        """
+        Сбрасывает состояние анализатора для нового запуска.
+        Принимает полный конфиг анализа и размер сетки.
+        """
         pass
 
     @abstractmethod
@@ -61,22 +75,17 @@ class IAnalysisService(ABC):
         pass
 
     @abstractmethod
-    def run_mi_analysis_for_probes(self, stability_map: np.ndarray, probe_indices: list[int]) -> dict:
-        """Выполняет MI-анализ для заданного списка зондов."""
-        pass
-
-    @abstractmethod
-    def run_mi_analysis_for_page(
-        self, stability_map: np.ndarray, page_num: int, probes_per_page: int, max_pages: int
-    ) -> dict:
+    def run_mi_analysis_for_page(self, stability_map: np.ndarray, page_num: int) -> dict:
         """
         Выбирает наиболее активные зонды для указанной страницы и выполняет для них MI-анализ.
         """
         pass
 
     @abstractmethod
-    def get_structural_links_for_probes(self, probe_indices: list[int], web_topology: list) -> dict:
-        """Строит карту физических (структурных) связей для заданных зондов."""
+    def get_structural_links(self, probe_indices: list[int], web_topology: list) -> dict:
+        """
+        Возвращает структурные связи для заданных зондов (с кэшированием).
+        """
         pass
 
 
@@ -85,6 +94,36 @@ class IProjectService(ABC):
     """Интерфейс для сервиса, отвечающего за работу с файлами и конфигурациями."""
 
     @abstractmethod
-    def load_config(self, filepath: str) -> SimulationConfig:
-        """Загружает конфигурацию эксперимента из файла."""
+    def load_config(self, filepath: str) -> Optional[SimulationConfig]:
+        """Загружает конфигурацию эксперимента из файла (возвращает None при ошибке)."""
+        pass
+
+    @staticmethod
+    @abstractmethod
+    def load_universe_from_file(universe_file: str, grid_size: int) -> Universe:
+        """Загружает вселенную из кэша/файла."""
+        pass
+
+    @abstractmethod
+    def list_project_files(self) -> Dict[str, Any]:
+        """Возвращает древовидную структуру файлов проекта."""
+        pass
+
+    @abstractmethod
+    def save_results(self, filepath: str, metrics_log: List[Dict[str, Any]]) -> None:
+        """Сохраняет результаты экспериментов."""
+        pass
+
+
+class IBatchManager(ABC):
+    """Интерфейс для менеджера пакетных запусков симуляций."""
+
+    @abstractmethod
+    def run_batch(
+        self, configs: List[SimulationConfig], max_workers: int = 4
+    ) -> Generator[Tuple[int, int, Dict], None, None]:
+        """
+        Запускает пакетную симуляцию для списка конфигураций.
+        Возвращает прогресс и результат по мере готовности.
+        """
         pass

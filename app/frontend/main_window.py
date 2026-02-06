@@ -232,7 +232,7 @@ class MainWindow(QMainWindow):
                 # Color stability view similar to old main.py
                 stability_map = payload.get("stability_map")
                 if stability_map is not None and getattr(self.orchestrator, "config", None) is not None:
-                    threshold = getattr(self.orchestrator.config, "stability_threshold", 3)
+                    threshold = getattr(self.orchestrator.config.analysis.stability, "threshold", 3)
 
                     alive_mask = state == 1
                     color_map = np.zeros((state.shape[0], state.shape[1], 3), dtype=np.float32)
@@ -474,7 +474,8 @@ class MainWindow(QMainWindow):
         self.orchestrator.iteration = 0
         self.orchestrator.current_mi_page_links = None
         self.orchestrator.current_structural_links = None
-        self.orchestrator.structural_links_cache.clear()
+        if hasattr(self.orchestrator, "analysis_service"):
+            self.orchestrator.analysis_service.clear_caches()
         self.orchestrator.mi_probe_page = 1
         self.orchestrator.show_web_overlay = False
 
@@ -534,17 +535,25 @@ class MainWindow(QMainWindow):
                 self.statusBar().showMessage(f"Web overlay {overlay_state}")
 
             elif key_code == Qt.Key.Key_Right:  # Right arrow: Next page
-                if self.orchestrator.mi_probe_page < self.orchestrator.config.mi_max_pages:
+                if getattr(self.orchestrator, "config", None) is None:
+                    self.statusBar().showMessage("No simulation. Use Start first.")
+                    return
+                max_pages = self.orchestrator.config.analysis.mi.max_pages
+                if self.orchestrator.mi_probe_page < max_pages:
                     self.orchestrator.mi_probe_page += 1
                 else:
                     self.orchestrator.mi_probe_page = 1
                 self.statusBar().showMessage(f"Page {self.orchestrator.mi_probe_page}")
 
             elif key_code == Qt.Key.Key_Left:  # Left arrow: Previous page
+                if getattr(self.orchestrator, "config", None) is None:
+                    self.statusBar().showMessage("No simulation. Use Start first.")
+                    return
+                max_pages = self.orchestrator.config.analysis.mi.max_pages
                 if self.orchestrator.mi_probe_page > 1:
                     self.orchestrator.mi_probe_page -= 1
                 else:
-                    self.orchestrator.mi_probe_page = self.orchestrator.config.mi_max_pages
+                    self.orchestrator.mi_probe_page = max_pages
                 self.statusBar().showMessage(f"Page {self.orchestrator.mi_probe_page}")
 
             else:

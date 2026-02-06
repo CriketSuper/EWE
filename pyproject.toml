@@ -20,7 +20,7 @@ Repository = "https://github.com/your-username/emergent-worlds-engine" # TODO: Ð
 
 [tool.maturin]
 features = ["pyo3/extension-module"]
-module-name = "core_engine" 
+module-name = "core_engine_rs" 
 manifest-path = "core_engine/Cargo.toml"
 
 

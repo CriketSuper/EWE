@@ -1,84 +1,133 @@
-import dataclasses
-from typing import Any, List
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
-from pydantic import ConfigDict, field_validator
-from pydantic.dataclasses import dataclass
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
-@dataclass(config=ConfigDict(arbitrary_types_allowed=True))  # Для numpy types
-class SimulationConfig:
-    """Хранит все статические настройки для одного запуска эксперимента."""
+class MetricsConfig(BaseModel):
+    """Настройки для AnalyticsEngine."""
+
+    active_metrics: List[str] = Field(
+        default_factory=lambda: ["density", "delta", "compression", "shannon_entropy", "fractal_dimension"]
+    )
+
+
+class MIConfig(BaseModel):
+    """Настройки для MutualInformationAnalyzer."""
+
+    history_depth: int = Field(default=128, ge=1)
+    num_probes: int = Field(default=20, ge=1)
+    max_pages: int = Field(default=5, ge=1)
+    max_lag: int = Field(default=50, ge=1)
+    top_n: int = Field(default=5, ge=1)
+
+
+class StabilityConfig(BaseModel):
+    """Настройки для карты стабильности."""
+
+    increment: int = Field(default=5, ge=1)
+    decay: int = Field(default=1, ge=0)
+    threshold: int = Field(default=3, ge=0)
+
+
+class RuntimeConfig(BaseModel):
+    """Настройки выполнения симуляции."""
+
+    max_iterations: int = Field(default=100000, ge=1)
+    max_history_size: int = Field(default=100000, ge=1)
+    metrics_interval: int = Field(default=100, ge=1)
+
+
+class AnalysisConfig(BaseModel):
+    """Общая конфигурация всех аналитических инструментов."""
+
+    metrics: MetricsConfig = Field(default_factory=MetricsConfig)
+    mi: MIConfig = Field(default_factory=MIConfig)
+    stability: StabilityConfig = Field(default_factory=StabilityConfig)
+
+
+class SimulationConfig(BaseModel):
+    """
+    Хранит параметры мира.
+    """
+
+    model_config = ConfigDict(arbitrary_types_allowed=True)
 
     key: str = "DefaultKey"
-    grid_size: int = 128
-    local_k: int = 8
-    nonlocal_k: int = 0
-    nonlocal_prob: float = 0
-    reciprocity_f: float = 1
-    rules: dict = dataclasses.field(default_factory=lambda: {"birth": (3,), "survive": (2, 3)})
+    grid_size: int = Field(default=128, ge=1)
+    local_k: int = Field(default=8, ge=0)
+    nonlocal_k: int = Field(default=0, ge=0)
+    nonlocal_prob: float = Field(default=0.0, ge=0.0, le=1.0)
+    reciprocity_f: float = Field(default=1.0, ge=0.0, le=1.0)
 
-    # Параметры анализа
-    mi_history_depth: int = 1024
-    mi_num_probes: int = 20
-    mi_max_pages: int = 5
-    stability_increment: int = 5
-    stability_decay: int = 1
-    stability_threshold: int = 3
+    rules: Dict[str, Tuple[int, ...]] = Field(default_factory=lambda: {"birth": (3,), "survive": (2, 3)})
 
-    # Пример custom validator (mode='before' для coercion/pre-check)
-    @field_validator("grid_size", "local_k", "nonlocal_k", mode="before")
+    # Включаем AnalysisConfig как вложенное поле.
+    # Это позволит в YAML писать:
+    # analysis:
+    #   mi:
+    #     history_depth: 2048
+    analysis: AnalysisConfig = Field(default_factory=AnalysisConfig)
+
+    # Включаем RuntimeConfig как вложенное поле.
+    # Это позволит в YAML писать:
+    # runtime:
+    #   max_iterations: 100000
+    #   max_history_size: 100000
+    #   metrics_interval: 100
+    runtime: RuntimeConfig = Field(default_factory=RuntimeConfig)
+
+    @field_validator("rules")
     @classmethod
-    def validate_positive_int(cls, v: np.ndarray) -> int:
-        if not isinstance(v, (int, str)) or (isinstance(v, str) and not v.isdigit()):
-            raise ValueError("Must be a positive integer")
-        val = int(v)
-        if val < 0:
-            raise ValueError("Must be non-negative")
-        return val
-
-    # Validator для rules (проверить структуру)
-    @field_validator("rules", mode="before")
-    @classmethod
-    def validate_rules(cls, v: np.ndarray) -> np.ndarray:
-        if not isinstance(v, dict) or not all(k in {"birth", "survive"} for k in v):
-            raise ValueError("rules must be dict with 'birth' and 'survive' keys")
-        for key in v:
-            if not isinstance(v[key], (list, tuple)) or not all(isinstance(i, int) for i in v[key]):
-                raise ValueError(f"{key} must be list/tuple of integers")
+    def validate_rules_keys(cls, v: dict) -> dict:
+        if not all(k in {"birth", "survive"} for k in v):
+            raise ValueError("rules must contain only 'birth' and 'survive' keys")
         return v
 
 
-@dataclass(config=ConfigDict(arbitrary_types_allowed=True))  # Для np.ndarray
-class Universe:
-    """Результат работы generate_universe."""
+class Universe(BaseModel):
+    model_config = ConfigDict(arbitrary_types_allowed=True)
 
     initial_state: np.ndarray
     web_topology: List[List[int]]
     non_local_web: List[List[int]]
 
-    # Validator для np.ndarray (пример: проверить, что это 2D array)
     @field_validator("initial_state")
     @classmethod
-    def validate_initial_state(cls, v: np.ndarray) -> np.ndarray:
-        if not isinstance(v, np.ndarray) or v.ndim != 2:
-            raise ValueError("initial_state must be a 2D numpy array")
+    def validate_array_2d(cls, v: np.ndarray) -> np.ndarray:
+        if v.ndim != 2:
+            raise ValueError("Array must be 2D")
         return v
 
 
-@dataclass(config=ConfigDict(arbitrary_types_allowed=True))
-class StepResult:
-    """Результат работы run_step."""
+# Превращаем RenderPayload в строгий контракт!
+class RenderPayload(BaseModel):
+    model_config = ConfigDict(arbitrary_types_allowed=True)
+
+    state: np.ndarray  # 2D view
+    metrics: Dict[str, float]
+    stability_map: np.ndarray
+    iteration: int
+    is_paused: bool
+    view_mode: str
+
+    # Опциональные поля (могут быть None)
+    mi_links: Optional[Dict[int, List[dict]]] = None
+    structural_links: Optional[Dict[int, List[dict]]] = None
+    show_web_overlay: bool = False
+    non_local_web_links: Optional[Dict[int, List[dict]]] = None
+
+    def __iter__(self):
+        # Allow dict(RenderPayload(...)) to produce a plain dict.
+        return iter(self.model_dump().items())
+
+    def __getitem__(self, key: str) -> Any:
+        return self.model_dump()[key]
+
+
+class StepResult(BaseModel):
+    model_config = ConfigDict(arbitrary_types_allowed=True)
 
     next_state: np.ndarray
-
-    # Аналогичный validator
-    @field_validator("next_state")
-    @classmethod
-    def validate_next_state(cls, v: np.ndarray) -> np.ndarray:
-        if not isinstance(v, np.ndarray) or v.ndim != 2:
-            raise ValueError("next_state must be a 2D numpy array")
-        return v
-
-
-RenderPayload = dict[str, Any]
+    prev_state: np.ndarray
+    iteration: int

@@ -4,14 +4,10 @@ import time
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from numba.typed import List
 from tqdm import tqdm
 
 from app.services.analysis_service import MutualInformationAnalyzer
-from core_engine.src.simulation_step import simulation_step
-
-# Импортируем все модули
-from core_engine.src.universe_gen import generate_universe
+import core_engine_rs as core_engine
 
 
 def calculate_average_mi(links: dict) -> float:
@@ -53,7 +49,7 @@ if __name__ == "__main__":
 
     # 1. Генерация вселенной
     print("--- Generating Universe ---")
-    current_state, web_topology, non_local_web_topology = generate_universe(
+    current_state, web_topology, non_local_web_topology = core_engine.py_generate_universe(
         master_key=KEY,
         size=GRID_SIZE,
         local_k=LOCAL_K,
@@ -63,23 +59,24 @@ if __name__ == "__main__":
         is_clear=False,
     )
 
-    # Конвертация web_topology для Numba
-    web_typed = List()
+    # 2. Инициализация Rust движка
+    # RustSimulationEngine ожидает Python список списков.
+    engine = core_engine.RustSimulationEngine(web_topology)
 
-    for sublist in web_topology:
-        web_typed.append(List(sublist))
-
-    # 2. Инициализация инструментов
+    # 3. Инициализация инструментов
     mi_analyzer = MutualInformationAnalyzer(grid_size=GRID_SIZE, history_depth=MI_HISTORY_DEPTH)
     life_history_log = []  # Сюда будем записывать (итерация, avg_mi)
 
     print(f"\n--- Starting Long Run Analysis ({VERY_LONG_MAX_ITERATIONS} iterations) ---")
 
-    # 3. Главный цикл с прогресс-баром
+    # 4. Главный цикл с прогресс-баром
     for iteration in tqdm(range(VERY_LONG_MAX_ITERATIONS), desc="Simulating"):
         # --- Шаг симуляции ---
         state_1d = current_state.flatten()
-        next_state_1d = simulation_step(state_1d, web_typed, SURVIVE_RULES, BIRTH_NUMS)
+        
+        # Вызов Rust движка
+        next_state_1d = engine.step(state_1d, SURVIVE_RULES, BIRTH_NUMS)
+        
         current_state = next_state_1d.reshape((GRID_SIZE, GRID_SIZE))
 
         # --- Обновление истории MI ---
@@ -105,7 +102,7 @@ if __name__ == "__main__":
 
     print("\n--- Simulation Finished ---")
 
-    # 4. Сохранение и Визуализация Результатов
+    # 5. Сохранение и Визуализация Результатов
     if life_history_log:
         df = pd.DataFrame(life_history_log)
 

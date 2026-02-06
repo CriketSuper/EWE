@@ -1,222 +1,118 @@
-import collections
-import hashlib
-import itertools
+from pathlib import Path
 import multiprocessing
-import os
-import time
 
-import numpy as np
 import pandas as pd
 import yaml
-from numba.typed import List
+from loguru import logger
 from tqdm import tqdm
 
-from app.services.analysis_service import AnalyticsEngine
-from core_engine.src.simulation_step import simulation_step
-from core_engine.src.universe_gen import generate_universe
+from app.config import settings, setup_logging
+from app.services.batch_manager import BatchManager
+from app.services.project_service import LocalProjectService
+from contracts.data_models import SimulationConfig
 
 
-def prepare_universes(experiments: list, cache_dir: str) -> list:
+def load_configs_from_yaml(yaml_file: Path) -> list[SimulationConfig]:
     """
-    Фаза "Фабрики". Генерирует или находит в кеше файлы вселенных для всех экспериментов.
+    Загружает YAML с группами экспериментов и преобразует в список SimulationConfig.
     """
-    print(f"\n--- Phase 1: Preparing universes in '{cache_dir}' (single-threaded) ---")
-    os.makedirs(cache_dir, exist_ok=True)
+    logger.info(f"Loading experiments from {yaml_file}...")
 
-    jobs = []
+    with open(yaml_file, "r", encoding="utf-8") as f:
+        raw = yaml.safe_load(f) or {}
 
-    for config in tqdm(experiments, desc="Preparing Universes"):
-        exp_id = config.get("id", "unnamed_exp")
-        universe_file = os.path.join(cache_dir, f"{exp_id}.npz")
+    experiments_raw = []
+    for group_name, experiments in (raw.get("experiment_groups") or {}).items():
+        logger.debug(f"Loading group '{group_name}' with {len(experiments)} experiments")
+        experiments_raw.extend(experiments)
 
-        if not os.path.exists(universe_file):
-            initial_state, web, _ = generate_universe(
-                master_key=config["key"],
-                size=config["grid_size"],
-                local_k=config.get("local_k", 8),
-                nonlocal_k=config.get("nonlocal_k", 0),
-                nonlocal_prob=config.get("nonlocal_prob", 0.0),
-                reciprocity_f=config.get("reciprocity_f", 1.0),
-                is_clear=False,
-            )
+    configs: list[SimulationConfig] = []
+    for exp in experiments_raw:
+        try:
+            birth_nums = exp.get("birth_nums", [3])
 
-            web_as_object_array = np.array(web, dtype=object)
-
-            np.savez_compressed(universe_file, initial_state=initial_state, web_topology=web_as_object_array)
-
-        jobs.append({"config": config, "universe_file": universe_file})
-
-    return jobs
-
-
-def run_simulation(job_config: dict):
-    """
-    Фаза "Конвейера". Запускает симуляцию для одного, уже сгенерированного мира.
-    Эта функция спроектирована для запуска в отдельном процессе multiprocessing.
-    """
-
-    config = job_config["config"]
-    universe_file = job_config["universe_file"]
-    # Импорт из файла
-    exp_id = config.get("id", "unknown")
-    key = config.get("key", "unknown_key")
-    grid_size = config.get("grid_size", 128)
-    local_k = config.get("local_k", 8)
-    nonlocal_k = config.get("nonlocal_k", 0)
-    nonlocal_prob = config.get("nonlocal_prob", 0.0)
-    reciprocity_f = config.get("reciprocity_f", 1.0)
-
-    birth_nums = tuple(config.get("birth_nums", []))
-
-    if "survive_nums" in config:
-        survive_rules = tuple(config["survive_nums"])
-        survive_rules_str = f"S{str(config['survive_nums'])}"
-
-    elif "survive_min" in config and "survive_max" in config:
-        survive_rules = (config["survive_min"], config["survive_max"])
-        survive_rules_str = f"S{config['survive_min']}-{config['survive_max']}"
-
-    else:  # Правила "Жизни" по умолчанию
-        survive_rules = (2, 3)
-        survive_rules_str = "S2-3"
-
-    # --- Шаг 3: Настройка симуляции ---
-    MAX_ITERATIONS = 100000
-    MAX_HISTORY_SIZE = 100000
-    METRICS_INTERVAL = 100
-
-    TRACK_METRICS = ["density", "delta", "compression", "shannon_entropy", "fractal_dimension"]
-    analytics_engine = AnalyticsEngine(metrics_to_calculate=TRACK_METRICS)
-
-    # --- Шаг 4: Загрузка "вселенной" с диска ---
-    try:
-        data = np.load(universe_file, allow_pickle=True)
-        current_state = data["initial_state"]
-        web_topology = data["web_topology"]
-    except Exception as e:
-        return {"id": exp_id, "error": f"Failed to load universe file: {e}"}
-
-    # Конвертация `web_topology` в формат, понятный для Numba
-    web_typed = List()
-
-    for sublist in web_topology:
-        web_typed.append(List(sublist))
-
-    # Инициализация переменных для цикла
-    history = collections.OrderedDict()
-    final_status = "Chaotic"
-    final_iteration = MAX_ITERATIONS
-    cycle_length = 0
-    prev_state_1d = None
-
-    # --- Шаг 5: Основной цикл симуляции ---
-    for iteration in range(MAX_ITERATIONS):
-        # Проверка на "смерть" вселенной
-        if np.sum(current_state) == 0:
-            final_status, final_iteration = "Died", iteration
-            break
-
-        state_1d = current_state.flatten()
-
-        # Проверка на цикл
-        state_hash = hashlib.sha1(state_1d.tobytes()).hexdigest()
-        if state_hash in history:
-            previous_iteration = history[state_hash]
-            cycle_len_found = iteration - previous_iteration
-
-            if cycle_len_found == 1:
-                final_status = "Static"
+            if "survive_nums" in exp:
+                survive_nums = exp["survive_nums"]
+            elif "survive_min" in exp and "survive_max" in exp:
+                survive_nums = list(range(exp["survive_min"], exp["survive_max"] + 1))
             else:
-                final_status = "Oscillator"
+                survive_nums = [2, 3]
 
-            final_iteration, cycle_length = iteration, cycle_len_found
-            break
+            config_dict = {
+                "key": exp.get("key", "unknown"),
+                "grid_size": exp.get("grid_size", 128),
+                "local_k": exp.get("local_k", 8),
+                "nonlocal_k": exp.get("nonlocal_k", 0),
+                "nonlocal_prob": exp.get("nonlocal_prob", 0.0),
+                "reciprocity_f": exp.get("reciprocity_f", 1.0),
+                "rules": {"birth": tuple(birth_nums), "survive": tuple(survive_nums)},
+            }
 
-        history[state_hash] = iteration
+            # Добавляем runtime параметры, если они указаны в YAML
+            if "runtime" in exp:
+                config_dict["runtime"] = exp["runtime"]
 
-        if len(history) > MAX_HISTORY_SIZE:
-            history.popitem(last=False)
+            configs.append(SimulationConfig(**config_dict))
+        except Exception as e:
+            logger.error(f"Failed to parse experiment config: {e}")
+            logger.debug(f"Problematic data: {exp}")
 
-        # Периодический сбор метрик
-        if iteration % METRICS_INTERVAL == 0:
-            analytics_engine.step(state_1d, prev_state_1d, iteration)
+    logger.success(f"Loaded {len(configs)} valid configurations")
+    return configs
 
-        # Шаг симуляции
-        prev_state_1d = state_1d
-        next_state_1d = simulation_step(state_1d, web_typed, survive_rules, birth_nums)
-        current_state = next_state_1d.reshape((grid_size, grid_size))
 
-    # --- Шаг 6: Финальный анализ и формирование результата ---
-    # Добавляем метрики для последнего состояния, если оно не было посчитано
-    if final_iteration % METRICS_INTERVAL != 0:
-        analytics_engine.step(current_state.flatten(), prev_state_1d, final_iteration)
+def save_results_excel(results: list[dict], filepath: Path) -> None:
+    """Сохраняет результаты в Excel в добавление к CSV из BatchManager."""
+    if not results:
+        logger.warning("No results to save to Excel.")
+        return
 
-    avg_metrics = analytics_engine.get_averages()
+    filepath.parent.mkdir(parents=True, exist_ok=True)
+    df = pd.DataFrame(results)
+    df.to_excel(filepath, index=False, engine="openpyxl")
+    logger.success(f"Results saved to '{filepath}'")
 
-    result_dict = {
-        "id": exp_id,
-        "key": key,
-        "grid_size": grid_size,
-        "local_k": local_k,
-        "nonlocal_k": nonlocal_k,
-        "nonlocal_prob": nonlocal_prob,
-        "reciprocity_f": reciprocity_f,
-        "birth_nums": str(birth_nums),
-        "survive_rules": survive_rules_str,
-        "final_status": final_status,
-        "end_iteration": final_iteration,
-        "cycle_length": cycle_length,
-    }
 
-    # Динамически добавляем все посчитанные средние метрики
-    for metric_name, avg_value in avg_metrics.items():
-        result_dict[f"avg_{metric_name}"] = f"{avg_value:.4f}"
+def main() -> None:
+    setup_logging()
+    multiprocessing.freeze_support()
 
-    return result_dict
+    CONFIG_FILE = Path("experiments/experiments2.yaml")
+    RESULTS_FILE = Path("results/full_results.xlsx")
+    MAX_WORKERS = min(multiprocessing.cpu_count(), 8)
+    CACHE_DIR = settings.paths.CACHE_DIR
+
+    logger.info("=" * 60)
+    logger.info("BATCH SIMULATOR (via BatchManager)")
+    logger.info("=" * 60)
+    logger.info(f"Config file: {CONFIG_FILE}")
+    logger.info(f"Cache directory: {CACHE_DIR}")
+    logger.info(f"Max workers: {MAX_WORKERS}")
+
+    if not CONFIG_FILE.exists():
+        logger.error(f"Config file not found: {CONFIG_FILE}")
+        return
+
+    configs = load_configs_from_yaml(CONFIG_FILE)
+    if not configs:
+        logger.error("No valid configurations found")
+        return
+
+    project_service = LocalProjectService()
+    batch_manager = BatchManager(project_service=project_service, cache_dir=CACHE_DIR)
+
+    results: list[dict] = []
+    with tqdm(total=len(configs), desc="Running Experiments", unit="exp") as pbar:
+        for completed, total, result in batch_manager.run_batch(configs, max_workers=MAX_WORKERS):
+            results.append(result)
+            pbar.update(1)
+            status = result.get("final_status", "Unknown")
+            key = result.get("key", "Unknown")
+            pbar.set_postfix_str(f"{completed}/{total} last: {key[:16]} -> {status}")
+
+    # BatchManager уже сохраняет CSV; дублируем в Excel для совместимости со старым скриптом
+    save_results_excel(results, RESULTS_FILE)
 
 
 if __name__ == "__main__":
-    multiprocessing.freeze_support()  # Дополнительная защита для Windows
-
-    CONFIG_FILE = "experiments/experiments2.yaml"
-    RESULTS_FILE = "results/full_results.xlsx"
-    UNIVERSE_CACHE_DIR = "universe_cache"
-
-    print(f"Loading experiments from {CONFIG_FILE}...")
-
-    with open(CONFIG_FILE, "r", encoding="utf-8") as f:
-        config_data = yaml.safe_load(f)
-
-    experiments = list(itertools.chain.from_iterable(config_data.get("experiment_groups", {}).values()))
-
-    print(f"Found {len(experiments)} experiments.")
-
-    # --- ФАЗА 1: "ФАБРИКА" ---
-    jobs = prepare_universes(experiments, UNIVERSE_CACHE_DIR)
-
-    # --- ФАЗА 2: "КОНВЕЙЕР" ---
-    num_processes = 16
-    # num_processes = multiprocessing.cpu_count() # Максимум
-
-    print(f"\n--- Phase 2: Running simulations on {num_processes} CPU cores ---")
-
-    all_results = []
-    start_time = time.time()
-
-    with multiprocessing.Pool(processes=num_processes) as pool:
-        results_iterator = pool.imap_unordered(run_simulation, jobs)
-
-        for result in tqdm(results_iterator, total=len(jobs), desc="Running Simulations"):
-            if result:
-                all_results.append(result)
-
-    end_time = time.time()
-    print(f"\n{'=' * 50}\nAll experiments finished in {(end_time - start_time) / 60:.2f} minutes.")
-
-    if all_results:
-        print(f"Saving {len(all_results)} results to '{RESULTS_FILE}'...")
-        df = pd.DataFrame(sorted(all_results, key=lambda x: x["id"]))
-        df.to_excel(RESULTS_FILE, index=False, engine="openpyxl")
-        print("Save complete.")
-    else:
-        print("No results to save.")
+    main()

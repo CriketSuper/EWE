@@ -26,7 +26,7 @@ class SimulationWorker(QObject):
             if not self.orchestrator.is_paused:
                 payload = self.orchestrator.run_single_step()
                 if payload:
-                    self.payload_ready.emit(payload)
+                    self.payload_ready.emit(dict(payload))
 
             # Sleep to maintain frame rate
             elapsed = time.time() - start_time

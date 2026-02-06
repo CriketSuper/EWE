@@ -2,59 +2,58 @@ name: Python-Rust CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, develop ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, develop ]
 
 jobs:
   build-and-test:
-    # Launch environment
     runs-on: ubuntu-latest
 
     steps:
-    # 1. Downloading code from the repository
+    # 1. Check out
     - name: Check out repository
       uses: actions/checkout@v3
 
-    # 2. Configure python environment
+    # 2. Python setup
     - name: Set up Python 3.13
       uses: actions/setup-python@v4
       with:
         python-version: '3.13'
 
-    # 3. Download python dependences
+    # 3. Python dependencies
     - name: Install Python dependencies
       run: |
         python -m pip install --upgrade pip
         pip install -r requirements.txt
 
-    # 4. Configure rust environment
+    # 4. Rust setup
     - name: Set up Rust toolchain
       uses: actions-rs/toolchain@v1
       with:
         toolchain: stable
-        # linter for rust
-        components: rustfmt 
+        components: rustfmt, clippy
         override: true
 
-    # 5. Linting python and rust
+    # 5. Linting
     - name: Lint Python with Ruff
       run: |
         ruff check .
         ruff format --check .
 
-    - name: Lint Rust with rustfmt
-      # execute command in dir with Cargo.toml
+    - name: Lint Rust with rustfmt and clippy
       working-directory: ./core_engine
-      run: cargo fmt -- --check
+      run: |
+        cargo fmt -- --check
+        cargo clippy -- -D warnings
 
-    # 6. Build rust-library and install it to python
+    # 6. Build
     - name: Build Rust extension into a wheel
       run: maturin build --release -o dist
 
     - name: Install the built wheel
       run: pip install dist/*.whl
 
-    # 7. Testing
+    # 7. Test
     - name: Run tests with pytest
       run: pytest

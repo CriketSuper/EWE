@@ -1,6 +1,7 @@
 from typing import Optional
 
 import numpy as np
+from loguru import logger
 
 from contracts.data_models import RenderPayload, SimulationConfig
 
@@ -37,8 +38,7 @@ class SimulationOrchestrator:
         # --- Состояние для MI-пейджинга ---
         self.mi_probe_page: int = 1
         self.current_mi_page_links: Optional[dict] = None
-        self.structural_links_cache = {}  # <--- НОВОЕ СОСТОЯНИЕ
-        self.current_structural_links = None  # <--- НОВОЕ СОСТОЯНИЕ
+        self.current_structural_links = None
 
     def setup_simulation(self, config: SimulationConfig) -> None:
         """
@@ -55,21 +55,14 @@ class SimulationOrchestrator:
         # Инициализируем stability_map на основе grid_size (без current_state_view)
         self.stability_map = np.zeros((config.grid_size, config.grid_size), dtype=np.float32)
 
-        self.structural_links_cache.clear()
         self.iteration = 0
         self.is_paused = True  # Всегда начинаем на паузе
 
         self.analysis_service.reset_for_new_run(
-            history_depth=config.mi_history_depth,
+            config=self.config.analysis,
             grid_size=config.grid_size,
-            stability_params={
-                "increment": config.stability_increment,
-                "decay": config.stability_decay,
-                "threshold": config.stability_threshold,
-            },
         )
-        # TODO: change it to logger
-        print(f"Orchestrator: Simulation '{config.key}' is set up and ready.")
+        logger.info(f"Orchestrator: Simulation '{config.key}' is set up and ready.")
 
     def run_single_step(self) -> RenderPayload:
         """
@@ -86,7 +79,10 @@ class SimulationOrchestrator:
             return None
 
         # 1. Делегируем шаг симуляции сервису (получаем prev и current)
-        prev_state_1d, current_state_1d = self.sim_service.run_step(self.config.rules)
+        step_result = self.sim_service.run_step(self.config.rules)
+        self.iteration = step_result.iteration
+        current_state_1d = step_result.next_state
+        prev_state_1d = step_result.prev_state
 
         # 2. Получаем 2D view от сервиса
         current_state_view = self.sim_service.get_current_state_view()
@@ -107,32 +103,30 @@ class SimulationOrchestrator:
             current_map=self.stability_map, current_state=current_state_view, prev_state=prev_state_view
         )
 
-        self.iteration += 1  # Синхронизируем с сервисом (если нужно, можно убрать и брать из сервиса)
+        self.last_metrics = metrics
 
         # 4. Собираем payload
-        payload = {
-            "state": current_state_view,
-            "metrics": metrics,
-            "stability_map": self.stability_map,
-            "iteration": self.iteration,
-            "is_paused": self.is_paused,
-            "view_mode": self.current_view_mode,
-            "mi_links": self.current_mi_page_links,
-            "structural_links": self.current_structural_links,
-            "show_web_overlay": self.show_web_overlay,
-            "non_local_web_links": self.analysis_service.get_web_links(self.non_local_web)
+        return RenderPayload(
+            state=current_state_view,
+            metrics=metrics,
+            stability_map=self.stability_map,
+            iteration=self.iteration,
+            is_paused=self.is_paused,
+            view_mode=self.current_view_mode,
+            mi_links=self.current_mi_page_links,
+            structural_links=self.current_structural_links,
+            show_web_overlay=self.show_web_overlay,
+            non_local_web_links=self.analysis_service.get_web_links(self.non_local_web)
             if self.show_web_overlay
             else None,
-        }
-
-        return payload
+        )
 
     def toggle_pause(self, state: Optional[bool] = None) -> None:
         """Теперь может принимать состояние (True=пауза, False=плей)."""
         # Нельзя запустить RUNNING, если симуляция не настроена
         if state is False and self.config is None:
             self.is_paused = True
-            print("Orchestrator: Cannot RUN — simulation not set up (config is None).")
+            logger.error("Orchestrator: Cannot RUN — simulation not set up (config is None).")
             return
 
         if state is not None:
@@ -144,28 +138,27 @@ class SimulationOrchestrator:
                 # going to RUN
                 if self.config is None:
                     self.is_paused = True
-                    print("Orchestrator: Cannot RUN — simulation not set up (config is None).")
+                    logger.error("Orchestrator: Cannot RUN — simulation not set up (config is None).")
                     return
                 self.is_paused = False
             else:
                 self.is_paused = True
-        print(f"Orchestrator: Simulation {'PAUSED' if self.is_paused else 'RUNNING'}")
+        logger.info(f"Orchestrator: Simulation {'PAUSED' if self.is_paused else 'RUNNING'}")
 
     def flip_cell(self, x: int, y: int) -> None:
-        current_view = self.sim_service.get_current_state_view()
-        if current_view is not None:
-            current_view[y, x] = 1 - current_view[y, x]
-            print(f"Orchestrator: Flipped cell at ({x}, {y})")
+        try:
+            self.sim_service.flip_cell(x, y)
+            logger.info(f"Orchestrator: Flipped cell at ({x}, {y})")
+        except Exception as e:
+            logger.error(f"Orchestrator: Failed to flip cell at ({x}, {y}): {e}")
 
     def set_view_mode(self, mode: str) -> None:
         self.current_view_mode = mode
-        # TODO: change it to logger
-        print(f"Orchestrator: View mode set to '{mode}'")
+        logger.info(f"Orchestrator: View mode set to '{mode}'")
 
     def toggle_web_overlay(self) -> None:
         self.show_web_overlay = not self.show_web_overlay
-        # TODO: change it to logger
-        print(f"Orchestrator: Web overlay {'ON' if self.show_web_overlay else 'OFF'}")
+        logger.info(f"Orchestrator: Web overlay {'ON' if self.show_web_overlay else 'OFF'}")
 
     def request_mi_analysis(self) -> None:
         """
@@ -173,14 +166,14 @@ class SimulationOrchestrator:
         Теперь он просто делегирует вычисление сервису.
         """
         if not self.analysis_service.is_mi_ready:
-            print("Orchestrator: MI analysis requested, but service is not ready.")
+            logger.warning("Orchestrator: MI analysis requested, but service is not ready.")
             return
 
         self.set_view_mode("mi")
         self.toggle_pause(True)
 
         # --- УПРОЩЕННАЯ ЛОГИКА ---
-        max_pages = self.config.mi_max_pages
+        max_pages = self.config.analysis.mi.max_pages
         if self.mi_probe_page > max_pages:
             self.mi_probe_page = 1
 
@@ -188,31 +181,45 @@ class SimulationOrchestrator:
         links = self.analysis_service.run_mi_analysis_for_page(
             stability_map=self.stability_map,
             page_num=self.mi_probe_page,
-            probes_per_page=self.config.mi_num_probes,
-            max_pages=self.config.mi_max_pages,
         )
 
         self.current_mi_page_links = links
-        print(f"Orchestrator: MI Analysis complete for page {self.mi_probe_page}.")
+        logger.info(f"Orchestrator: MI Analysis complete for page {self.mi_probe_page}.")
 
         self.mi_probe_page += 1
 
     def request_structural_links(self) -> None:
         self.set_view_mode("structural")
         if not self.current_mi_page_links:
-            print("Orchestrator: Run MI analysis ('m') first to select probes.")
+            logger.warning("Orchestrator: Run MI analysis ('m') first to select probes.")
             return
 
         probe_indices = list(self.current_mi_page_links.keys())
-        cache_key = tuple(sorted(probe_indices))
 
-        if cache_key in self.structural_links_cache:
-            self.current_structural_links = self.structural_links_cache[cache_key]
-            return
-
-        # --- ЗАМЕНИТЬ ВЫЗОВ НА ДЕЛЕГИРОВАНИЕ ---
-        links = self.analysis_service.get_structural_links_for_probes(
-            probe_indices=probe_indices, web_topology=self.web_topology
-        )
-        self.structural_links_cache[cache_key] = links
+        # Делегируем получение связей сервису (он сам разберется с кэшем)
+        links = self.analysis_service.get_structural_links(probe_indices=probe_indices, web_topology=self.web_topology)
         self.current_structural_links = links
+
+    def get_current_payload(self) -> RenderPayload:
+        """
+        Возвращает текущее состояние без выполнения шага симуляции.
+        Нужен для перерисовки интерфейса на паузе.
+        """
+        current_state_view = self.sim_service.get_current_state_view()
+
+        metrics = self.last_metrics if hasattr(self, "last_metrics") else {}
+
+        return RenderPayload(
+            state=current_state_view,
+            metrics=metrics,
+            stability_map=self.stability_map,
+            iteration=self.iteration,
+            is_paused=self.is_paused,
+            view_mode=self.current_view_mode,
+            mi_links=self.current_mi_page_links,
+            structural_links=self.current_structural_links,
+            show_web_overlay=self.show_web_overlay,
+            non_local_web_links=self.analysis_service.get_web_links(self.non_local_web)
+            if self.show_web_overlay
+            else None,
+        )

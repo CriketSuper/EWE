@@ -24,9 +24,11 @@
 // - bytemuck: безопасное преобразование структур в байты
 
 use crate::rng::CryptoRNG;
+use crate::execution_config::{ExecutionConfig, build_thread_pool};
 use std::collections::HashSet;
 use wgpu::util::DeviceExt;
 use std::sync::OnceLock;
+use rayon::prelude::*;
 
 // Структура параметров для передачи в GPU compute shader
 // Все поля выровнены для совместимости с WGSL
@@ -177,6 +179,31 @@ pub fn generate_universe_wgpu(
     is_clear: bool,
     benchmark_mode: bool,
 ) -> (Vec<u8>, Vec<Vec<usize>>, Vec<Vec<usize>>) {
+    let config = ExecutionConfig::default();
+    generate_universe_wgpu_with_config(
+        master_key,
+        size,
+        local_k,
+        nonlocal_k,
+        nonlocal_prob,
+        reciprocity_f,
+        is_clear,
+        benchmark_mode,
+        &config,
+    )
+}
+
+pub fn generate_universe_wgpu_with_config(
+    master_key: &str,
+    size: usize,
+    local_k: usize,
+    nonlocal_k: usize,
+    nonlocal_prob: f64,
+    reciprocity_f: f64,
+    is_clear: bool,
+    benchmark_mode: bool,
+    config: &ExecutionConfig,
+) -> (Vec<u8>, Vec<Vec<usize>>, Vec<Vec<usize>>) {
     let total_cells = size * size;
 
     // =========================================================================
@@ -221,6 +248,7 @@ pub fn generate_universe_wgpu(
     let ctx = gpu_ctx();
     let device = &ctx.device;
     let queue = &ctx.queue;
+    let pool = build_thread_pool(config.cpu_threads);
     // =========================================================================
     // ШАГ 4: Генерация локальных связей на GPU через compute shader
     // =========================================================================
@@ -242,7 +270,11 @@ pub fn generate_universe_wgpu(
     
         let max_workgroups_y = 65535u32;
         let max_stripe_height = max_workgroups_y * wg_y;
-        let stripe_height_cap = 384u32.min(max_stripe_height).min(size as u32);
+        let stripe_height_cap = config
+            .gpu_stripe_height
+            .unwrap_or(384u32)
+            .min(max_stripe_height)
+            .min(size as u32);
 
         // Подготовка параметров для передачи в GPU (первый запуск, y_offset=0)
         let params = ShaderParams {
@@ -399,23 +431,21 @@ pub fn generate_universe_wgpu(
 
     if nonlocal_k > 0 && nonlocal_prob > 0.0 {
         let threshold = (nonlocal_prob * 1000.0) as u64;
-        let mut rng_idx = 0;
 
-        for i in 0..total_cells {
+        let fill_nonlocal = |(i, cell_non_local_neighbors): (usize, &mut HashSet<usize>)| {
             let y = i / size;
             let x = i % size;
+            let base = i * nonlocal_k;
 
-            for _ in 0..nonlocal_k {
-                if rng_idx < rng_values.len() {
-                    let (rand_prob, rand_cell) = rng_values[rng_idx];
-                    rng_idx += 1;
-
+            for j in 0..nonlocal_k {
+                let idx = base + j;
+                if idx < rng_values.len() {
+                    let (rand_prob, rand_cell) = rng_values[idx];
                     if rand_prob <= threshold {
                         let new_neighbor = rand_cell as usize;
                         let y_new = new_neighbor / size;
                         let x_new = new_neighbor % size;
 
-                        // Проверка расстояния для нелокальных связей
                         let dist_x = ((x as i32 - x_new as i32).abs())
                             .min(size as i32 - (x as i32 - x_new as i32).abs()) as usize;
                         let dist_y = ((y as i32 - y_new as i32).abs())
@@ -423,10 +453,23 @@ pub fn generate_universe_wgpu(
                         let max_dist = dist_x.max(dist_y);
 
                         if max_dist > 1 && new_neighbor != i {
-                            non_local_web[i].insert(new_neighbor);
+                            cell_non_local_neighbors.insert(new_neighbor);
                         }
                     }
                 }
+            }
+        };
+
+        if let Some(pool) = &pool {
+            pool.install(|| {
+                non_local_web
+                    .par_iter_mut()
+                    .enumerate()
+                    .for_each(fill_nonlocal);
+            });
+        } else {
+            for (i, cell_non_local_neighbors) in non_local_web.iter_mut().enumerate() {
+                fill_nonlocal((i, cell_non_local_neighbors));
             }
         }
     }
@@ -451,22 +494,42 @@ pub fn generate_universe_wgpu(
     // =========================================================================
     if reciprocity_f > 0.0 {
         let threshold = (reciprocity_f * 1000.0) as u64;
-        let mut reciprocity_idx = 0;
 
-        for i in 0..total_cells {
+        let mut to_add: Vec<Vec<usize>> = vec![Vec::new(); total_cells];
+        let fill_reciprocity = |i: usize| {
+            let mut add = Vec::new();
             let neighbors: Vec<usize> = web[i].iter().copied().collect();
+            let base = i * local_k.max(nonlocal_k) * 2;
 
-            for neighbor_idx in neighbors {
-                if !web[neighbor_idx].contains(&i) {
-                    if reciprocity_idx < reciprocity_rng_values.len() {
-                        let rand_prob = reciprocity_rng_values[reciprocity_idx];
-                        reciprocity_idx += 1;
-
-                        if rand_prob <= threshold {
-                            web[neighbor_idx].insert(i);
-                        }
+            for (j, neighbor_idx) in neighbors.iter().enumerate() {
+                let idx = base + j;
+                if idx < reciprocity_rng_values.len() {
+                    let rand_prob = reciprocity_rng_values[idx];
+                    if rand_prob <= threshold && !web[*neighbor_idx].contains(&i) {
+                        add.push(*neighbor_idx);
                     }
                 }
+            }
+            (i, add)
+        };
+
+        if let Some(pool) = &pool {
+            let collected: Vec<(usize, Vec<usize>)> = pool.install(|| {
+                (0..total_cells).into_par_iter().map(fill_reciprocity).collect()
+            });
+            for (i, add) in collected {
+                to_add[i] = add;
+            }
+        } else {
+            for i in 0..total_cells {
+                let (_, add) = fill_reciprocity(i);
+                to_add[i] = add;
+            }
+        }
+
+        for i in 0..total_cells {
+            for &neighbor_idx in &to_add[i] {
+                web[neighbor_idx].insert(i);
             }
         }
     }

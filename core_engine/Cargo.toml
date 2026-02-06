@@ -14,6 +14,7 @@ crate-type = ["cdylib"]
 pyo3 = { version = "0.27.1", features = ["extension-module"] }
 # NumPy integration
 numpy = "0.27"
+rayon = "1.10"
 
 # Cryptography for RNG (required by rng.rs)
 sha2 = "0.10"

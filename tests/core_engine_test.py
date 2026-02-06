@@ -128,11 +128,43 @@ def test_compare_cpu_gpu_universe() -> None:
     - repeats: 5 повторений для усреднения времени
     """
     import time
+    import os
+    import sys
+    import subprocess
     from tqdm import tqdm
 
-    # Параметры генерации вселенной
-    size = 4096
-    repeats = 5
+    def read_int(prompt: str, default: int) -> int:
+        raw = input(f"{prompt} [по умолчанию {default}]: ").strip()
+        return int(raw) if raw else default
+
+    def macos_sysctl_int(name: str) -> int | None:
+        if sys.platform != "darwin":
+            return None
+        try:
+            out = subprocess.check_output(["sysctl", "-n", name], text=True).strip()
+            return int(out)
+        except Exception:
+            return None
+
+    if not sys.stdin.isatty():
+        raise RuntimeError("Тест требует интерактивного ввода параметров в терминале.")
+
+    logical_cpu = os.cpu_count() or 1
+    physical_cpu = macos_sysctl_int("hw.physicalcpu")
+    logical_cpu_sysctl = macos_sysctl_int("hw.logicalcpu")
+
+    print("Доступные CPU ресурсы:")
+    if physical_cpu is not None:
+        print(f"  Физические ядра: {physical_cpu}")
+    print(f"  Логические потоки: {logical_cpu_sysctl or logical_cpu}")
+    print("Доступные GPU ресурсы:")
+    print("  Количество GPU-ядер: недоступно через WGPU (нет API)")
+
+    # Параметры генерации вселенной (ввод в терминале перед запуском)
+    size = read_int("Размер сетки (size)", 4096)
+    repeats = read_int("Число повторов", 5)
+    cpu_threads = read_int("CPU потоки", logical_cpu_sysctl or logical_cpu)
+    gpu_stripe_height = read_int("Высота GPU полосы", 384)
     args = (
         "master_key",  # Детерминированный ключ для воспроизводимости
         size,
@@ -143,13 +175,23 @@ def test_compare_cpu_gpu_universe() -> None:
         False,  # is_clear - начальное состояние не пустое
     )
 
+    effective_threads = core_engine.py_effective_cpu_threads(cpu_threads)
+    print("Параметры теста (выбрано):")
+    print(f"  size={size}")
+    print(f"  repeats={repeats}")
+    print(f"  cpu_threads={cpu_threads}")
+    print(f"  gpu_stripe_height={gpu_stripe_height}")
+    print(f"CPU потоки (rayon): {effective_threads}")
+
     # === ЗАМЕР ВРЕМЕНИ НА CPU ===
     print("Запуск бенчмарка CPU...")
     cpu_time = 0.0
     for i in tqdm(range(repeats), desc="CPU итерации", unit="итер"):
         start_cpu = time.perf_counter()
         # Генерация вселенной на CPU
-        cpu_state, cpu_web_offsets, cpu_web_neighbors, cpu_nl_offsets, cpu_nl_neighbors = core_engine.py_generate_universe(*args)
+        cpu_state, cpu_web_offsets, cpu_web_neighbors, cpu_nl_offsets, cpu_nl_neighbors = core_engine.py_generate_universe_config(
+            *args, cpu_threads=cpu_threads
+        )
         iter_time = time.perf_counter() - start_cpu
         cpu_time += iter_time
     cpu_time /= repeats  # Среднее время по всем повторениям
@@ -158,13 +200,27 @@ def test_compare_cpu_gpu_universe() -> None:
     print("Запуск бенчмарка GPU...")
 
     # 1) Один честный прогон: получаем web для проверки идентичности
-    gpu_state, gpu_web_offsets, gpu_web_neighbors, gpu_nl_offsets, gpu_nl_neighbors = core_engine.py_generate_universe_gpu(*args, True, False)
+    gpu_state, gpu_web_offsets, gpu_web_neighbors, gpu_nl_offsets, gpu_nl_neighbors = core_engine.py_generate_universe_gpu_config(
+        *args,
+        True,
+        False,
+        cpu_threads=cpu_threads,
+        gpu_stripe_height=gpu_stripe_height,
+        prefer_gpu=True,
+    )
 
     # 2) Дальше меряем только compute (без readback) — benchmark_mode=True
     gpu_time = 0.0
     for _ in tqdm(range(repeats), desc="GPU итерации", unit="итер"):
         start_gpu = time.perf_counter()
-        core_engine.py_generate_universe_gpu(*args, True, True)
+        core_engine.py_generate_universe_gpu_config(
+            *args,
+            True,
+            True,
+            cpu_threads=cpu_threads,
+            gpu_stripe_height=gpu_stripe_height,
+            prefer_gpu=True,
+        )
         gpu_time += time.perf_counter() - start_gpu
     gpu_time /= repeats
 

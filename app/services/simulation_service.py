@@ -20,14 +20,26 @@ class LocalPythonSimulationService(ISimulationService):
         self.grid_size = None
         self.iteration = 0
 
+    @staticmethod
+    def _csr_to_list(offsets: np.ndarray, neighbors: np.ndarray) -> list[list[int]]:
+        """Преобразует CSR (offsets + neighbors) в список списков."""
+        offsets_list = offsets.tolist()
+        neighbors_list = neighbors.tolist()
+        web: list[list[int]] = []
+        for i in range(len(offsets_list) - 1):
+            start = offsets_list[i]
+            end = offsets_list[i + 1]
+            web.append(neighbors_list[start:end])
+        return web
+
     def setup_simulation(self, config: SimulationConfig) -> Universe:
         """
         Инициализирует Rust-движок и буферы.
         """
-        # 1. Генерируем вселенную через Rust
-        # Возвращает (initial_state_1d, web_list_of_lists, nl_web_list_of_lists)
+        # 1. Генерируем вселенную через Rust (CSR формат)
+        # Возвращает (initial_state_1d, web_offsets, web_neighbors, nl_offsets, nl_neighbors)
         # ВАЖНО: Rust возвращает состояние как 1D массив!
-        state_1d, web, non_local_web = core_engine.py_generate_universe(
+        state_1d, web_offsets, web_neighbors, nl_offsets, nl_neighbors = core_engine.py_generate_universe(
             master_key=config.key,
             size=config.grid_size,
             local_k=config.local_k,
@@ -36,6 +48,8 @@ class LocalPythonSimulationService(ISimulationService):
             reciprocity_f=config.reciprocity_f,
             is_clear=False,
         )
+        web = self._csr_to_list(web_offsets, web_neighbors)
+        non_local_web = self._csr_to_list(nl_offsets, nl_neighbors)
 
         self.grid_size = config.grid_size
 
@@ -48,9 +62,10 @@ class LocalPythonSimulationService(ISimulationService):
         self.prev_buffer = None
         self.iteration = 0
 
-        # 2. Инициализируем движок RustSimulationEngine
-        # Он внутри себя преобразует web в эффективный формат
-        self.engine = core_engine.RustSimulationEngine(web)
+        # 2. Инициализируем движок RustSimulationEngine из CSR
+        self.engine = core_engine.RustSimulationEngine.from_csr(
+            web_offsets, web_neighbors, config.grid_size
+        )
 
         return Universe(initial_state=state_2d, web_topology=web, non_local_web=non_local_web)
 

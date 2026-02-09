@@ -369,9 +369,6 @@ def test_compare_cpu_gpu_universe() -> None:
         except Exception:
             return None
 
-    if not sys.stdin.isatty():
-        raise RuntimeError("Тест требует интерактивного ввода параметров в терминале.")
-
     logical_cpu = os.cpu_count() or 1
     physical_cpu = macos_sysctl_int("hw.physicalcpu")
     logical_cpu_sysctl = macos_sysctl_int("hw.logicalcpu")
@@ -384,10 +381,22 @@ def test_compare_cpu_gpu_universe() -> None:
     print("  Количество GPU-ядер: недоступно через WGPU (нет API)")
 
     # Параметры генерации вселенной (ввод в терминале перед запуском)
-    size = read_int("Размер сетки (size)", 4096)
-    repeats = read_int("Число повторов", 5)
-    cpu_threads = read_int("CPU потоки", logical_cpu_sysctl or logical_cpu)
-    gpu_stripe_height = read_int("Высота GPU полосы", 384)
+    default_size = 4096
+    default_repeats = 5
+    default_cpu_threads = logical_cpu_sysctl or logical_cpu
+    default_gpu_stripe_height = 384
+
+    if sys.stdin.isatty():
+        size = read_int("Размер сетки (size)", default_size)
+        repeats = read_int("Число повторов", default_repeats)
+        cpu_threads = read_int("CPU потоки", default_cpu_threads)
+        gpu_stripe_height = read_int("Высота GPU полосы", default_gpu_stripe_height)
+    else:
+        print("Неинтерактивный режим: параметры берутся по умолчанию.")
+        size = default_size
+        repeats = default_repeats
+        cpu_threads = default_cpu_threads
+        gpu_stripe_height = default_gpu_stripe_height
     args = (
         "master_key",  # Детерминированный ключ для воспроизводимости
         size,

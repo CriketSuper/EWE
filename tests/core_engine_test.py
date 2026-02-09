@@ -221,11 +221,11 @@ def test_simulation_run_steps_metrics() -> None:
     assert 0.0 <= avg_changes <= 1.0
     print(
         "Метрики: "
-        f"elapsed={elapsed:.6f}s, "
-        f"avg_active={avg_active:.6f}, "
-        f"min_active={min_active:.6f}, "
-        f"max_active={max_active:.6f}, "
-        f"avg_changes={avg_changes:.6f}"
+        f"время={elapsed:.6f}с, "
+        f"ср_активность={avg_active:.6f}, "
+        f"мин_активность={min_active:.6f}, "
+        f"макс_активность={max_active:.6f}, "
+        f"ср_изменений={avg_changes:.6f}"
     )
 
 
@@ -274,9 +274,9 @@ def test_simulation_step_performance_compare() -> None:
     gpu = time.perf_counter() - start
 
     print(
-        f"Сравнение шагов: CPU(1)={cpu1:.6f}s, "
-        f"CPU(8)={cpu_par:.6f}s, "
-        f"GPU={gpu:.6f}s"
+        f"Сравнение шагов: CPU(1)={cpu1:.6f}с, "
+        f"CPU(8)={cpu_par:.6f}с, "
+        f"GPU={gpu:.6f}с"
     )
 
 
@@ -399,10 +399,10 @@ def test_compare_cpu_gpu_universe() -> None:
 
     effective_threads = core_engine.py_effective_cpu_threads(cpu_threads)
     print("Параметры теста (выбрано):")
-    print(f"  size={size}")
-    print(f"  repeats={repeats}")
-    print(f"  cpu_threads={cpu_threads}")
-    print(f"  gpu_stripe_height={gpu_stripe_height}")
+    print(f"  размер={size}")
+    print(f"  повторы={repeats}")
+    print(f"  cpu_потоки={cpu_threads}")
+    print(f"  gpu_полоса={gpu_stripe_height}")
     print(f"CPU потоки (rayon): {effective_threads}")
 
     # === ЗАМЕР ВРЕМЕНИ НА CPU ===

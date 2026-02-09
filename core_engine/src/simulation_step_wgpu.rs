@@ -3,6 +3,7 @@ use wgpu::util::DeviceExt;
 
 #[repr(C)]
 #[derive(Copy, Clone, Debug, bytemuck::Pod, bytemuck::Zeroable)]
+// Параметры шага для GPU
 struct StepParams {
     total: u32,
     survive_mask: u32,
@@ -13,6 +14,7 @@ struct StepParams {
 
 const SIM_STEP_SHADER: &str = include_str!("shaders/simulation_step.wgsl");
 
+// Контекст WGPU для шага симуляции
 struct GpuStepContext {
     device: wgpu::Device,
     queue: wgpu::Queue,
@@ -22,6 +24,7 @@ struct GpuStepContext {
 
 static GPU_STEP_CTX: OnceLock<GpuStepContext> = OnceLock::new();
 
+// Создаём WGPU контекст один раз
 fn gpu_step_ctx() -> &'static GpuStepContext {
     GPU_STEP_CTX.get_or_init(|| {
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
@@ -145,6 +148,7 @@ pub fn simulation_step_wgpu(
     let queue = &ctx.queue;
 
     let total = read_buffer.len() as u32;
+    // Конвертируем состояние в u32 для GPU
     let read_u32: Vec<u32> = read_buffer.iter().map(|&v| v as u32).collect();
 
     let params_buffer = device.create_buffer(&wgpu::BufferDescriptor {
@@ -154,12 +158,14 @@ pub fn simulation_step_wgpu(
         mapped_at_creation: false,
     });
 
+    // Буфер входного состояния
     let state_in = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
         label: Some("State In"),
         contents: bytemuck::cast_slice(&read_u32),
         usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
     });
 
+    // Буфер выходного состояния
     let state_out = device.create_buffer(&wgpu::BufferDescriptor {
         label: Some("State Out"),
         size: (read_u32.len() * std::mem::size_of::<u32>()) as u64,
@@ -167,6 +173,7 @@ pub fn simulation_step_wgpu(
         mapped_at_creation: false,
     });
 
+    // Размеры чанков по клеткам
     let workgroup_size = 256u32;
     let max_workgroups = 65535u32;
     let max_chunk = workgroup_size * max_workgroups;
@@ -182,6 +189,7 @@ pub fn simulation_step_wgpu(
         cs as u32
     };
 
+    // Кодировщик команд
     let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
         label: Some("Sim Step Encoder"),
     });
@@ -198,6 +206,7 @@ pub fn simulation_step_wgpu(
         let start = base as usize;
         let end = (base + chunk) as usize;
 
+        // Собираем CSR тайла для текущего чанка
         let mut tile_offsets: Vec<u32> = Vec::with_capacity((chunk as usize) + 1);
         let mut tile_neighbors: Vec<u32> = Vec::new();
         tile_offsets.push(0);

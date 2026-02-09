@@ -8,6 +8,7 @@ use pyo3::types::PyModule; // Для работы с модулями Python
 // Объявляем модули
 mod rng; // Модуль криптографического RNG
 mod simulation_step; // Модуль симуляции
+mod simulation_step_wgpu; // GPU шаг симуляции
 mod universe_gen; // Модуль генерации вселенных (CPU)
 mod universe_gen_wgpu; // Модуль генерации вселенных (GPU)
 mod execution_config;

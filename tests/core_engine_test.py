@@ -58,6 +58,228 @@ def test_simulation_step_blinker() -> None:
                                 "Паттерн Blinker должен превратиться из вертикальной линии в горизонтальную")
 
 
+def test_simulation_step_blinker_rayon() -> None:
+    """
+    Тест шага симуляции на CPU с Rayon (управление потоками).
+    """
+    state = np.array([0, 1, 0, 0, 1, 0, 0, 1, 0], dtype=np.uint8)
+
+    web = [
+        [1, 3, 4],
+        [0, 2, 3, 4, 5],
+        [1, 4, 5],
+        [0, 1, 4, 6, 7],
+        [0, 1, 2, 3, 5, 6, 7, 8],
+        [1, 2, 4, 7, 8],
+        [3, 4, 7],
+        [3, 4, 5, 6, 8],
+        [4, 5, 7],
+    ]
+
+    survive_rules = np.array([2, 3], dtype=np.uint8)
+    birth_nums = np.array([3], dtype=np.uint8)
+
+    engine = core_engine.RustSimulationEngine(web)
+    result = engine.step_cpu(state, survive_rules, birth_nums, cpu_threads=4)
+
+    expected = np.array([0, 0, 0, 1, 1, 1, 0, 0, 0], dtype=np.uint8)
+    np.testing.assert_array_equal(result, expected, "Rayon шаг должен совпасть с обычным шагом")
+
+
+def test_simulation_step_blinker_gpu() -> None:
+    """
+    Тест шага симуляции на GPU (WGPU) для паттерна Blinker.
+    """
+    state = np.array([0, 1, 0, 0, 1, 0, 0, 1, 0], dtype=np.uint8)
+
+    web = [
+        [1, 3, 4],
+        [0, 2, 3, 4, 5],
+        [1, 4, 5],
+        [0, 1, 4, 6, 7],
+        [0, 1, 2, 3, 5, 6, 7, 8],
+        [1, 2, 4, 7, 8],
+        [3, 4, 7],
+        [3, 4, 5, 6, 8],
+        [4, 5, 7],
+    ]
+
+    survive_rules = np.array([2, 3], dtype=np.uint8)
+    birth_nums = np.array([3], dtype=np.uint8)
+
+    engine = core_engine.RustSimulationEngine(web)
+    result = engine.step_gpu(state, survive_rules, birth_nums, gpu_chunk_height=128, verbose=False)
+
+    expected = np.array([0, 0, 0, 1, 1, 1, 0, 0, 0], dtype=np.uint8)
+    np.testing.assert_array_equal(result, expected, "GPU шаг должен совпасть с обычным шагом")
+
+
+def test_simulation_step_blinker_auto() -> None:
+    """
+    Тест авто-режима (prefer_gpu=True) на паттерне Blinker.
+    """
+    state = np.array([0, 1, 0, 0, 1, 0, 0, 1, 0], dtype=np.uint8)
+
+    web = [
+        [1, 3, 4],
+        [0, 2, 3, 4, 5],
+        [1, 4, 5],
+        [0, 1, 4, 6, 7],
+        [0, 1, 2, 3, 5, 6, 7, 8],
+        [1, 2, 4, 7, 8],
+        [3, 4, 7],
+        [3, 4, 5, 6, 8],
+        [4, 5, 7],
+    ]
+
+    survive_rules = np.array([2, 3], dtype=np.uint8)
+    birth_nums = np.array([3], dtype=np.uint8)
+
+    engine = core_engine.RustSimulationEngine(web)
+    result = engine.step_auto(
+        state,
+        survive_rules,
+        birth_nums,
+        cpu_threads=4,
+        gpu_chunk_height=128,
+        prefer_gpu=True,
+    )
+
+    expected = np.array([0, 0, 0, 1, 1, 1, 0, 0, 0], dtype=np.uint8)
+    np.testing.assert_array_equal(result, expected, "Auto шаг должен совпасть с обычным шагом")
+
+
+def test_simulation_step_blinker_cpu_gpu_consistency() -> None:
+    """
+    Проверяет, что CPU, Rayon и GPU дают одинаковый результат.
+    """
+    state = np.array([0, 1, 0, 0, 1, 0, 0, 1, 0], dtype=np.uint8)
+
+    web = [
+        [1, 3, 4],
+        [0, 2, 3, 4, 5],
+        [1, 4, 5],
+        [0, 1, 4, 6, 7],
+        [0, 1, 2, 3, 5, 6, 7, 8],
+        [1, 2, 4, 7, 8],
+        [3, 4, 7],
+        [3, 4, 5, 6, 8],
+        [4, 5, 7],
+    ]
+
+    survive_rules = np.array([2, 3], dtype=np.uint8)
+    birth_nums = np.array([3], dtype=np.uint8)
+
+    engine = core_engine.RustSimulationEngine(web)
+
+    out_cpu = engine.step(state, survive_rules, birth_nums)
+    out_rayon = engine.step_cpu(state, survive_rules, birth_nums, cpu_threads=4)
+    out_gpu = engine.step_gpu(state, survive_rules, birth_nums, gpu_chunk_height=128, verbose=False)
+
+    np.testing.assert_array_equal(out_cpu, out_rayon, "CPU и Rayon должны совпасть")
+    np.testing.assert_array_equal(out_cpu, out_gpu, "CPU и GPU должны совпасть")
+    print("Результат CPU/Rayon/GPU совпадает (Blinker).")
+
+
+def test_simulation_run_steps_metrics() -> None:
+    """
+    Проверяет метрики при запуске нескольких шагов внутри Rust.
+    """
+    state = np.array([0, 1, 0, 0, 1, 0, 0, 1, 0], dtype=np.uint8)
+
+    web = [
+        [1, 3, 4],
+        [0, 2, 3, 4, 5],
+        [1, 4, 5],
+        [0, 1, 4, 6, 7],
+        [0, 1, 2, 3, 5, 6, 7, 8],
+        [1, 2, 4, 7, 8],
+        [3, 4, 7],
+        [3, 4, 5, 6, 8],
+        [4, 5, 7],
+    ]
+
+    survive_rules = np.array([2, 3], dtype=np.uint8)
+    birth_nums = np.array([3], dtype=np.uint8)
+
+    engine = core_engine.RustSimulationEngine(web)
+    elapsed, avg_active, min_active, max_active, avg_changes = engine.run_steps_metrics(
+        state,
+        survive_rules,
+        birth_nums,
+        steps=10,
+        backend="cpu",
+        cpu_threads=4,
+        gpu_chunk_height=128,
+        prefer_gpu=True,
+    )
+
+    assert elapsed >= 0.0
+    assert 0.0 <= avg_active <= 1.0
+    assert 0.0 <= min_active <= 1.0
+    assert 0.0 <= max_active <= 1.0
+    assert 0.0 <= avg_changes <= 1.0
+    print(
+        "Метрики: "
+        f"elapsed={elapsed:.6f}s, "
+        f"avg_active={avg_active:.6f}, "
+        f"min_active={min_active:.6f}, "
+        f"max_active={max_active:.6f}, "
+        f"avg_changes={avg_changes:.6f}"
+    )
+
+
+def test_simulation_step_performance_compare() -> None:
+    """
+    Сравнение производительности CPU (1 поток), CPU (Rayon) и GPU на одинаковых данных.
+    """
+    import time
+    import os
+
+    size = int(os.environ.get("EWE_PERF_SIZE", "4096"))
+    state = np.random.randint(0, 2, size=size * size, dtype=np.uint8)
+
+    # Сгенерируем простую топологию Мура 8 соседей
+    web = []
+    for i in range(size * size):
+        y = i // size
+        x = i % size
+        neighbors = []
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                if dy == 0 and dx == 0:
+                    continue
+                ny = (y + dy) % size
+                nx = (x + dx) % size
+                neighbors.append(ny * size + nx)
+        web.append(neighbors)
+
+    survive_rules = np.array([2, 3], dtype=np.uint8)
+    birth_nums = np.array([3], dtype=np.uint8)
+    engine = core_engine.RustSimulationEngine(web)
+
+    # CPU 1 поток
+    start = time.perf_counter()
+    _ = engine.step_cpu(state, survive_rules, birth_nums, cpu_threads=1)
+    cpu1 = time.perf_counter() - start
+
+    # CPU Rayon
+    start = time.perf_counter()
+    _ = engine.step_cpu(state, survive_rules, birth_nums, cpu_threads=8)
+    cpu_par = time.perf_counter() - start
+
+    # GPU (если влезает в лимит размера буфера)
+    start = time.perf_counter()
+    _ = engine.step_gpu(state, survive_rules, birth_nums, gpu_chunk_height=256, verbose=True)
+    gpu = time.perf_counter() - start
+
+    print(
+        f"Сравнение шагов: CPU(1)={cpu1:.6f}s, "
+        f"CPU(8)={cpu_par:.6f}s, "
+        f"GPU={gpu:.6f}s"
+    )
+
+
 def test_rng_determinism() -> None:
     """Test that RNG produces consistent results"""
     # Generate two sequences with same seed

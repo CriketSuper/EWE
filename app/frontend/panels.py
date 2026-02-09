@@ -27,7 +27,7 @@ from PyQt6.QtWidgets import (
 )
 
 from app.frontend.controls import handle_terminal_command
-from contracts.data_models import SimulationConfig
+from contracts.data_models import MetricsConfig, SimulationConfig
 
 
 class MainWindowTerminal(QWidget):
@@ -833,6 +833,52 @@ class SettingsPanel(QWidget):
         form.addRow("", self.batch_use_all_cores)
 
         self.content_layout.insertWidget(self.content_layout.count() - 1, group)
+
+        runtime_group = QGroupBox("Batch Runtime")
+        runtime_group.setStyleSheet(group.styleSheet())
+        runtime_form = QFormLayout()
+        runtime_form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft)
+        runtime_form.setHorizontalSpacing(12)
+        runtime_form.setVerticalSpacing(10)
+        runtime_group.setLayout(runtime_form)
+
+        runtime_defaults = SimulationConfig().runtime
+
+        self.batch_max_iterations = QSpinBox()
+        self.batch_max_iterations.setRange(1, 10_000_000)
+        self.batch_max_iterations.setValue(int(runtime_defaults.max_iterations))
+        self.batch_max_iterations.setToolTip("Max iterations for batch run")
+
+        self.batch_max_history_size = QSpinBox()
+        self.batch_max_history_size.setRange(1, 10_000_000)
+        self.batch_max_history_size.setValue(int(runtime_defaults.max_history_size))
+        self.batch_max_history_size.setToolTip("MAX_HISTORY_SIZE for batch run")
+
+        self.batch_metrics_interval = QSpinBox()
+        self.batch_metrics_interval.setRange(1, 1_000_000)
+        self.batch_metrics_interval.setValue(int(runtime_defaults.metrics_interval))
+        self.batch_metrics_interval.setToolTip("METRICS_INTERVAL for batch run")
+
+        runtime_form.addRow("Max iterations", self.batch_max_iterations)
+        runtime_form.addRow("MAX_HISTORY_SIZE", self.batch_max_history_size)
+        runtime_form.addRow("METRICS_INTERVAL", self.batch_metrics_interval)
+
+        self.content_layout.insertWidget(self.content_layout.count() - 1, runtime_group)
+
+        metrics_group = QGroupBox("TRACK_METRICS")
+        metrics_group.setStyleSheet(group.styleSheet())
+        metrics_layout = QVBoxLayout(metrics_group)
+        metrics_layout.setContentsMargins(10, 6, 10, 6)
+        metrics_layout.setSpacing(6)
+
+        self.batch_metrics_checkboxes: list[tuple[str, QCheckBox]] = []
+        for metric_name in MetricsConfig().active_metrics:
+            checkbox = QCheckBox(metric_name)
+            checkbox.setChecked(True)
+            metrics_layout.addWidget(checkbox)
+            self.batch_metrics_checkboxes.append((metric_name, checkbox))
+
+        self.content_layout.insertWidget(self.content_layout.count() - 1, metrics_group)
 
     def _add_analysis_settings(self) -> None:
         group = QGroupBox("Analysis Tools")

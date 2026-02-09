@@ -3,7 +3,7 @@ import hashlib
 import multiprocessing
 import os
 from pathlib import Path
-from typing import Dict, Generator, List, Tuple
+from typing import Dict, Generator, List, Optional, Tuple
 
 import numpy as np
 from loguru import logger
@@ -12,7 +12,7 @@ from app.analysis_tools.engine import AnalyticsEngine
 from app.config import settings
 from app.services.project_service import LocalProjectService
 from app.services.simulation_service import LocalPythonSimulationService
-from contracts.data_models import SimulationConfig
+from contracts.data_models import MetricsConfig, SimulationConfig
 from contracts.service_interfaces import IBatchManager, IProjectService
 
 
@@ -38,8 +38,12 @@ def _worker_run_simulation(job_data: Tuple[SimulationConfig, str]) -> Dict:
     simulation_service = LocalPythonSimulationService()
 
     # Настройка метрик для отслеживания
-    TRACK_METRICS = ["density", "delta", "compression", "shannon_entropy", "fractal_dimension"]
-    analytics_engine = AnalyticsEngine(metrics_to_calculate=TRACK_METRICS)
+    metrics_cfg = getattr(getattr(config, "analysis", None), "metrics", None)
+    if metrics_cfg is not None and getattr(metrics_cfg, "active_metrics", None):
+        track_metrics = list(metrics_cfg.active_metrics)
+    else:
+        track_metrics = MetricsConfig().active_metrics
+    analytics_engine = AnalyticsEngine(metrics_to_calculate=track_metrics)
 
     try:
         universe = LocalProjectService.load_universe_from_file(universe_file, config.grid_size)
@@ -185,8 +189,30 @@ class BatchManager(IBatchManager):
 
         return str(universe_file)
 
+    def _apply_overrides(
+        self,
+        config: SimulationConfig,
+        runtime_overrides: Optional[Dict[str, int]] = None,
+        track_metrics: Optional[List[str]] = None,
+    ) -> SimulationConfig:
+        config_copy = config.model_copy(deep=True)
+        if runtime_overrides:
+            if "max_iterations" in runtime_overrides:
+                config_copy.runtime.max_iterations = int(runtime_overrides["max_iterations"])
+            if "max_history_size" in runtime_overrides:
+                config_copy.runtime.max_history_size = int(runtime_overrides["max_history_size"])
+            if "metrics_interval" in runtime_overrides:
+                config_copy.runtime.metrics_interval = int(runtime_overrides["metrics_interval"])
+        if track_metrics is not None:
+            config_copy.analysis.metrics.active_metrics = list(track_metrics)
+        return config_copy
+
     def run_batch(
-        self, configs: List[SimulationConfig], max_workers: int = 4
+        self,
+        configs: List[SimulationConfig],
+        max_workers: int = 4,
+        runtime_overrides: Optional[Dict[str, int]] = None,
+        track_metrics: Optional[List[str]] = None,
     ) -> Generator[Tuple[int, int, Dict], None, None]:
         """
         Запускает массовую симуляцию для списка конфигураций.
@@ -194,6 +220,8 @@ class BatchManager(IBatchManager):
         Args:
             configs: Список конфигураций для запуска
             max_workers: Количество параллельных процессов
+            runtime_overrides: Переопределения max_iterations/max_history_size/metrics_interval
+            track_metrics: Список метрик для AnalyticsEngine
 
         Yields:
             Кортежи (completed_count, total_count, result_dict)
@@ -209,8 +237,9 @@ class BatchManager(IBatchManager):
         logger.info("Phase 1: Preparing universes...")
         jobs = []
         for config in configs:
-            universe_file = self._prepare_universe(config)
-            jobs.append((config, universe_file))
+            config_for_run = self._apply_overrides(config, runtime_overrides, track_metrics)
+            universe_file = self._prepare_universe(config_for_run)
+            jobs.append((config_for_run, universe_file))
 
         logger.success(f"All {total_count} universes prepared")
 

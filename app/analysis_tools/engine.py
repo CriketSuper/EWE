@@ -2,8 +2,8 @@ import zlib
 
 import numpy as np
 import pandas as pd
-from scipy.stats import entropy
 from loguru import logger
+from scipy.stats import entropy
 
 
 class AnalyticsEngine:

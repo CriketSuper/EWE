@@ -5,6 +5,7 @@ from pathlib import Path
 
 import numpy as np
 import pyqtgraph as pg
+from loguru import logger
 from PyQt6.QtCore import QModelIndex, QObject, QSignalBlocker, Qt, QThread, QTimer, pyqtSignal, pyqtSlot
 from PyQt6.QtGui import QCloseEvent, QFileSystemModel, QKeyEvent, QMouseEvent, QPen
 from PyQt6.QtWidgets import (
@@ -38,9 +39,8 @@ from app.services.analysis_service import LocalPythonAnalysisService
 from app.services.batch_manager import BatchManager
 from app.services.project_service import LocalProjectService
 from app.services.simulation_service import LocalPythonSimulationService
-from contracts.data_models import SimulationConfig
 from batch_simulator import load_configs_with_groups
-from loguru import logger
+from contracts.data_models import SimulationConfig
 
 
 class BatchRunWorker(QObject):
@@ -48,16 +48,30 @@ class BatchRunWorker(QObject):
     finished = pyqtSignal()
     error = pyqtSignal(str)
 
-    def __init__(self, batch_manager: BatchManager, configs: list[SimulationConfig], max_workers: int) -> None:
+    def __init__(
+        self,
+        batch_manager: BatchManager,
+        configs: list[SimulationConfig],
+        max_workers: int,
+        runtime_overrides: dict[str, int] | None = None,
+        track_metrics: list[str] | None = None,
+    ) -> None:
         super().__init__()
         self.batch_manager = batch_manager
         self.configs = configs
         self.max_workers = max_workers
+        self.runtime_overrides = runtime_overrides
+        self.track_metrics = track_metrics
 
     @pyqtSlot()
     def run(self) -> None:
         try:
-            for completed, total, result in self.batch_manager.run_batch(self.configs, max_workers=self.max_workers):
+            for completed, total, result in self.batch_manager.run_batch(
+                self.configs,
+                max_workers=self.max_workers,
+                runtime_overrides=self.runtime_overrides,
+                track_metrics=self.track_metrics,
+            ):
                 self.progress.emit(completed, total, result)
             self.finished.emit()
         except Exception as exc:
@@ -493,6 +507,8 @@ class MainWindow(QMainWindow):
             return
 
         max_workers = self.get_batch_max_workers()
+        runtime_overrides = self.get_batch_runtime_overrides()
+        track_metrics = self.get_batch_track_metrics()
 
         self.batch_run_btn.setEnabled(False)
         self.batch_load_btn.setEnabled(False)
@@ -507,7 +523,13 @@ class MainWindow(QMainWindow):
         self.batch_status.setText("Running...")
 
         self.batch_thread = QThread()
-        self.batch_worker = BatchRunWorker(self.batch_manager, selected_configs, max_workers)
+        self.batch_worker = BatchRunWorker(
+            self.batch_manager,
+            selected_configs,
+            max_workers,
+            runtime_overrides=runtime_overrides,
+            track_metrics=track_metrics,
+        )
         self.batch_worker.moveToThread(self.batch_thread)
 
         self.batch_thread.started.connect(self.batch_worker.run)
@@ -520,9 +542,7 @@ class MainWindow(QMainWindow):
         self.batch_thread.finished.connect(self.batch_thread.deleteLater)
 
         self.batch_thread.start()
-        self._append_batch_log(
-            f"[INFO] Batch started: {total} configs, max_workers={max_workers}"
-        )
+        self._append_batch_log(f"[INFO] Batch started: {total} configs, max_workers={max_workers}")
 
     @pyqtSlot(int, int, dict)
     def _on_batch_progress(self, completed: int, total: int, result: dict) -> None:
@@ -567,6 +587,26 @@ class MainWindow(QMainWindow):
                 return int(getattr(panel, "_batch_cpu_count", panel.batch_max_workers.value()))
             return int(panel.batch_max_workers.value())
         return 1
+
+    def get_batch_runtime_overrides(self) -> dict[str, int] | None:
+        panel = getattr(self, "settings_panel", None)
+        if not panel:
+            return None
+        overrides: dict[str, int] = {}
+        if hasattr(panel, "batch_max_iterations") and panel.batch_max_iterations is not None:
+            overrides["max_iterations"] = int(panel.batch_max_iterations.value())
+        if hasattr(panel, "batch_max_history_size") and panel.batch_max_history_size is not None:
+            overrides["max_history_size"] = int(panel.batch_max_history_size.value())
+        if hasattr(panel, "batch_metrics_interval") and panel.batch_metrics_interval is not None:
+            overrides["metrics_interval"] = int(panel.batch_metrics_interval.value())
+        return overrides or None
+
+    def get_batch_track_metrics(self) -> list[str] | None:
+        panel = getattr(self, "settings_panel", None)
+        if not panel or not hasattr(panel, "batch_metrics_checkboxes"):
+            return None
+        metrics = [name for name, checkbox in panel.batch_metrics_checkboxes if checkbox.isChecked()]
+        return metrics
 
     @pyqtSlot(dict)
     def update_view(self, payload: dict) -> None:

@@ -143,6 +143,7 @@ def test_simulation_step_blinker_auto() -> None:
         cpu_threads=4,
         gpu_chunk_height=128,
         prefer_gpu=True,
+        verbose=False,
     )
 
     expected = np.array([0, 0, 0, 1, 1, 1, 0, 0, 0], dtype=np.uint8)

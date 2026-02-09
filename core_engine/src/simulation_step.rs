@@ -278,6 +278,7 @@ impl RustSimulationEngine {
     }
 
     /// Автовыбор CPU/GPU
+    #[pyo3(signature=(read_buffer, survive_rules, birth_nums, cpu_threads=None, gpu_chunk_height=None, prefer_gpu=true, verbose=None))]
     fn step_auto<'py>(
         &self,
         py: Python<'py>,

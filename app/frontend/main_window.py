@@ -245,6 +245,11 @@ class MainWindow(QMainWindow):
 
         pass
 
+    def _log_to_console(self, message: str) -> None:
+        console = getattr(self, "console", None)
+        if console is not None:
+            console.log_to_terminal(message)
+
     def _create_batch_simulator_page(self) -> QWidget:
         container = QWidget()
         container.setStyleSheet(
@@ -576,9 +581,7 @@ class MainWindow(QMainWindow):
         self._append_batch_log(f"[ERROR] Batch failed: {message}")
 
     def _append_batch_log(self, message: str) -> None:
-        console = getattr(self, "console", None)
-        if console is not None:
-            console.log_to_terminal(message)
+        self._log_to_console(message)
 
     def get_batch_max_workers(self) -> int:
         panel = getattr(self, "settings_panel", None)
@@ -840,11 +843,13 @@ class MainWindow(QMainWindow):
 
         self.orchestrator.toggle_pause(False)
         self.statusBar().showMessage(f"Started: {config.key} | grid={config.grid_size}")
+        self._log_to_console(f"[INFO] Started: {config.key} | grid={config.grid_size}")
 
     def stop_simulation(self) -> None:
         """Остановить (поставить на паузу) текущую симуляцию."""
         self.orchestrator.toggle_pause(True)
         self.statusBar().showMessage("Paused")
+        self._log_to_console("[INFO] Simulation paused")
 
     def resume_simulation(self) -> None:
         """Продолжить текущую симуляцию без пересоздания мира."""
@@ -858,6 +863,7 @@ class MainWindow(QMainWindow):
             pass
         current_key = getattr(getattr(self.orchestrator, "config", None), "key", "Simulation")
         self.statusBar().showMessage(f"Resumed: {current_key}")
+        self._log_to_console(f"[INFO] Resumed: {current_key}")
 
     def clear_simulation(self) -> None:
         """Полностью очистить текущую симуляцию (только в паузе)."""
@@ -895,6 +901,7 @@ class MainWindow(QMainWindow):
         if hasattr(self, "monitoring_panel") and hasattr(self.monitoring_panel, "reset"):
             self.monitoring_panel.reset()
         self.statusBar().showMessage("Cleared")
+        self._log_to_console("[INFO] Simulation cleared")
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
         """Handle keyboard shortcuts for simulation control."""

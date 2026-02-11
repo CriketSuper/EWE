@@ -8,7 +8,7 @@ from typing import Optional, Sequence
 from PyQt6.QtWidgets import QMainWindow
 
 
-def handle_terminal_command(main_window: QMainWindow, cmd: str) -> str:
+def handle_terminal_command(main_window: QMainWindow, cmd: str) -> Optional[str]:
     """Parse a terminal command string and dispatch it against
     the `main_window` API. Returns a textual response for the terminal.
 
@@ -34,7 +34,7 @@ def handle_terminal_command(main_window: QMainWindow, cmd: str) -> str:
             break
 
     if matched is None:
-        return f"Unknown command: {cmd}"
+        return None
 
     # Extract args (rest after command key)
     rest = cmd[len(matched) :].strip()

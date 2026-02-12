@@ -6,13 +6,13 @@ import pytest
 def test_simulation_step_blinker() -> None:
     """
     Тест шага симуляции с использованием паттерна "Blinker" (мигающий элемент).
-    
+
     Тест проверяет корректность работы Rust движка симуляции на классическом
     паттерне "Blinker" из игры "Жизнь" Conway:
     - Вертикальная линия из 3 живых клеток
     - После одного шага превращается в горизонтальную линию
     - После следующего шага возвращается к вертикальному состоянию
-    
+
     Параметры теста:
     - Размер сетки: 3x3 клетки
     - Правила выживания: [2, 3] (B/S нотация)
@@ -54,7 +54,7 @@ def test_simulation_step_blinker() -> None:
     expected = np.array([0, 0, 0, 1, 1, 1, 0, 0, 0], dtype=np.uint8)
 
     # Проверяем, что результат совпадает с ожидаемым
-    np.testing.assert_array_equal(result, expected, 
+    np.testing.assert_array_equal(result, expected,
                                 "Паттерн Blinker должен превратиться из вертикальной линии в горизонтальную")
 
 
@@ -234,8 +234,8 @@ def test_simulation_step_performance_compare() -> None:
     """
     Сравнение производительности CPU (1 поток), CPU (Rayon) и GPU на одинаковых данных.
     """
-    import time
     import os
+    import time
 
     size = int(os.environ.get("EWE_PERF_SIZE", "4096"))
     state = np.random.randint(0, 2, size=size * size, dtype=np.uint8)
@@ -299,12 +299,12 @@ def test_rng_determinism() -> None:
 def test_generate_universe() -> None:
     """
     Тест генерации вселенной через Rust биндинги с использованием GPU.
-    
+
     Тест проверяет:
     1. Корректность работы GPU-генерации вселенных
     2. Правильность размеров возвращаемых массивов
     3. Тип возвращаемого состояния (numpy array)
-    
+
     Параметры теста:
     - size: 2048x2048 клеток
     - local_k: 8 локальных связей на клетку
@@ -324,7 +324,7 @@ def test_generate_universe() -> None:
         0.0,  # reciprocity - вероятность взаимности связей
         False,  # is_clear - начальное состояние не пустое
         True,  # use_gpu - использовать GPU
-        False,  # benchmark_mode 
+        False,  # benchmark_mode
     )
 
     # Проверяем корректность размеров возвращаемых данных
@@ -337,23 +337,24 @@ def test_generate_universe() -> None:
 def test_compare_cpu_gpu_universe() -> None:
     """
     Сравнительный тест производительности CPU и GPU для генерации вселенных.
-    
+
     Тест выполняет следующие шаги:
     1. Генерирует вселенную на CPU с замером времени
     2. Генерирует ту же вселенную на GPU с замером времени
     3. Проверяет идентичность результатов
     4. Выводит сравнительную статистику производительности
-    
+
     Параметры теста:
     - size: 2048x2048 клеток (4 194 304 total cells)
     - local_k: 8 локальных связей на клетку
     - nonlocal_k: 0 (нелокальные связи отключены для чистого теста GPU)
     - repeats: 5 повторений для усреднения времени
     """
-    import time
     import os
-    import sys
     import subprocess
+    import sys
+    import time
+
     from tqdm import tqdm
 
     def read_int(prompt: str, default: int) -> int:
@@ -418,7 +419,7 @@ def test_compare_cpu_gpu_universe() -> None:
     # === ЗАМЕР ВРЕМЕНИ НА CPU ===
     print("Запуск бенчмарка CPU...")
     cpu_time = 0.0
-    for i in tqdm(range(repeats), desc="CPU итерации", unit="итер"):
+    for _i in tqdm(range(repeats), desc="CPU итерации", unit="итер"):
         start_cpu = time.perf_counter()
         # Генерация вселенной на CPU
         cpu_state, cpu_web_offsets, cpu_web_neighbors, cpu_nl_offsets, cpu_nl_neighbors = core_engine.py_generate_universe_config(
@@ -467,7 +468,7 @@ def test_compare_cpu_gpu_universe() -> None:
 
     # === ИТОГОВОЕ СРАВНЕНИЕ ПРОИЗВОДИТЕЛЬНОСТИ ===
     speedup = cpu_time / gpu_time if gpu_time > 0 else float("inf")
-    print(f"\n=== СРАВНЕНИЕ ПРОИЗВОДИТЕЛЬНОСТИ ===")
+    print("\n=== СРАВНЕНИЕ ПРОИЗВОДИТЕЛЬНОСТИ ===")
     print(f"Время CPU:  {cpu_time:.4f}с")
     print(f"Время GPU:  {gpu_time:.4f}с")
     print(f"Ускорение:  {speedup:.2f}x")

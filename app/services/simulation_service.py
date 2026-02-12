@@ -63,9 +63,7 @@ class LocalPythonSimulationService(ISimulationService):
         self.iteration = 0
 
         # 2. Инициализируем движок RustSimulationEngine из CSR
-        self.engine = core_engine.RustSimulationEngine.from_csr(
-            web_offsets, web_neighbors, config.grid_size
-        )
+        self.engine = core_engine.RustSimulationEngine.from_csr(web_offsets, web_neighbors, config.grid_size)
 
         return Universe(initial_state=state_2d, web_topology=web, non_local_web=non_local_web)
 

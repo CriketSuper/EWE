@@ -38,11 +38,7 @@ def valid_config_file(project_dirs: dict) -> Path:
     """Создает валидный YAML-файл конфигурации в experiments/."""
     config_path = project_dirs["experiments"] / "test_config.yaml"
     config_path.write_text(
-        "key: TestKey\n"
-        "grid_size: 32\n"
-        "rules:\n"
-        "  birth: [3]\n"
-        "  survive: [2, 3]\n",
+        "key: TestKey\ngrid_size: 32\nrules:\n  birth: [3]\n  survive: [2, 3]\n",
         encoding="utf-8",
     )
     return config_path

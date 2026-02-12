@@ -28,20 +28,20 @@ def test_simulation_step_blinker() -> None:
     # Топология связей для 3x3 сетки (окрестность Мура без тороидальности)
     # Номера клеток соответствуют их позициям в линейном массиве
     web = [
-        [1, 3, 4],        # 0 - соседи: верхний, центральный, левый
+        [1, 3, 4],  # 0 - соседи: верхний, центральный, левый
         [0, 2, 3, 4, 5],  # 1 - соседи: левый, правый, верхний, центральный, нижний
-        [1, 4, 5],        # 2 - соседи: левый, центральный, правый
+        [1, 4, 5],  # 2 - соседи: левый, центральный, правый
         [0, 1, 4, 6, 7],  # 3 - соседи: верхний, левый, центральный, нижний, левый-нижний
         [0, 1, 2, 3, 5, 6, 7, 8],  # 4 - центр: все 8 соседей
         [1, 2, 4, 7, 8],  # 5 - соседи: левый, правый, центральный, нижний, правый-нижний
-        [3, 4, 7],        # 6 - соседи: верхний, центральный, правый
+        [3, 4, 7],  # 6 - соседи: верхний, центральный, правый
         [3, 4, 5, 6, 8],  # 7 - соседи: верхний, левый, центральный, правый, нижний
-        [4, 5, 7],        # 8 - соседи: левый, центральный, верхний
+        [4, 5, 7],  # 8 - соседи: левый, центральный, верхний
     ]
 
     # Правила клеточного автомата (B/S нотация)
     survive_rules = np.array([2, 3], dtype=np.uint8)  # Выживают клетки с 2 или 3 соседями
-    birth_nums = np.array([3], dtype=np.uint8)       # Рождаются клетки с ровно 3 соседями
+    birth_nums = np.array([3], dtype=np.uint8)  # Рождаются клетки с ровно 3 соседями
 
     # Инициализация Rust движка симуляции
     engine = core_engine.RustSimulationEngine(web)
@@ -54,8 +54,9 @@ def test_simulation_step_blinker() -> None:
     expected = np.array([0, 0, 0, 1, 1, 1, 0, 0, 0], dtype=np.uint8)
 
     # Проверяем, что результат совпадает с ожидаемым
-    np.testing.assert_array_equal(result, expected,
-                                "Паттерн Blinker должен превратиться из вертикальной линии в горизонтальную")
+    np.testing.assert_array_equal(
+        result, expected, "Паттерн Blinker должен превратиться из вертикальной линии в горизонтальную"
+    )
 
 
 def test_simulation_step_blinker_rayon() -> None:
@@ -274,11 +275,7 @@ def test_simulation_step_performance_compare() -> None:
     _ = engine.step_gpu(state, survive_rules, birth_nums, gpu_chunk_height=256, verbose=True)
     gpu = time.perf_counter() - start
 
-    print(
-        f"Сравнение шагов: CPU(1)={cpu1:.6f}с, "
-        f"CPU(8)={cpu_par:.6f}с, "
-        f"GPU={gpu:.6f}с"
-    )
+    print(f"Сравнение шагов: CPU(1)={cpu1:.6f}с, CPU(8)={cpu_par:.6f}с, GPU={gpu:.6f}с")
 
 
 def test_rng_determinism() -> None:
@@ -328,9 +325,13 @@ def test_generate_universe() -> None:
     )
 
     # Проверяем корректность размеров возвращаемых данных
-    assert len(state) == size * size, f"Ожидается {size*size} элементов в state, получено {len(state)}"
-    assert len(web_offsets) == size * size + 1, f"Ожидается {size*size + 1} элементов в web_offsets, получено {len(web_offsets)}"
-    assert len(nl_offsets) == size * size + 1, f"Ожидается {size*size + 1} элементов в nl_offsets, получено {len(nl_offsets)}"
+    assert len(state) == size * size, f"Ожидается {size * size} элементов в state, получено {len(state)}"
+    assert len(web_offsets) == size * size + 1, (
+        f"Ожидается {size * size + 1} элементов в web_offsets, получено {len(web_offsets)}"
+    )
+    assert len(nl_offsets) == size * size + 1, (
+        f"Ожидается {size * size + 1} элементов в nl_offsets, получено {len(nl_offsets)}"
+    )
     assert isinstance(state, np.ndarray), "State должен быть numpy массивом"
 
 
@@ -422,8 +423,8 @@ def test_compare_cpu_gpu_universe() -> None:
     for _i in tqdm(range(repeats), desc="CPU итерации", unit="итер"):
         start_cpu = time.perf_counter()
         # Генерация вселенной на CPU
-        cpu_state, cpu_web_offsets, cpu_web_neighbors, cpu_nl_offsets, cpu_nl_neighbors = core_engine.py_generate_universe_config(
-            *args, cpu_threads=cpu_threads
+        cpu_state, cpu_web_offsets, cpu_web_neighbors, cpu_nl_offsets, cpu_nl_neighbors = (
+            core_engine.py_generate_universe_config(*args, cpu_threads=cpu_threads)
         )
         iter_time = time.perf_counter() - start_cpu
         cpu_time += iter_time
@@ -433,13 +434,15 @@ def test_compare_cpu_gpu_universe() -> None:
     print("Запуск бенчмарка GPU...")
 
     # 1) Один честный прогон: получаем web для проверки идентичности
-    gpu_state, gpu_web_offsets, gpu_web_neighbors, gpu_nl_offsets, gpu_nl_neighbors = core_engine.py_generate_universe_gpu_config(
-        *args,
-        True,
-        False,
-        cpu_threads=cpu_threads,
-        gpu_stripe_height=gpu_stripe_height,
-        prefer_gpu=True,
+    gpu_state, gpu_web_offsets, gpu_web_neighbors, gpu_nl_offsets, gpu_nl_neighbors = (
+        core_engine.py_generate_universe_gpu_config(
+            *args,
+            True,
+            False,
+            cpu_threads=cpu_threads,
+            gpu_stripe_height=gpu_stripe_height,
+            prefer_gpu=True,
+        )
     )
 
     # 2) Дальше меряем только compute (без readback) — benchmark_mode=True
@@ -456,7 +459,6 @@ def test_compare_cpu_gpu_universe() -> None:
         )
         gpu_time += time.perf_counter() - start_gpu
     gpu_time /= repeats
-
 
     # === ПРОВЕРКА ИДЕНТИЧНОСТИ РЕЗУЛЬТАТОВ ===
     # Убеждаемся, что CPU и GPU генерируют абсолютно одинаковые результаты

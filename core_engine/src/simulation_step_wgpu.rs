@@ -133,6 +133,7 @@ fn gpu_step_ctx() -> &'static GpuStepContext {
     })
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn simulation_step_wgpu(
     read_buffer: &[u8],
     offsets: &[u32],
@@ -200,7 +201,7 @@ pub fn simulation_step_wgpu(
 
     let mut base: u32 = 0;
     let mut chunk_idx: u32 = 0;
-    let total_chunks = (total + chunk_size - 1) / chunk_size;
+    let total_chunks = total.div_ceil(chunk_size);
     let progress_step = if total_chunks <= 100 {
         1
     } else {
@@ -209,7 +210,7 @@ pub fn simulation_step_wgpu(
     while base < total {
         let remaining = total - base;
         let chunk = remaining.min(chunk_size);
-        let groups = (chunk + workgroup_size - 1) / workgroup_size;
+        let groups = chunk.div_ceil(workgroup_size);
 
         let start = base as usize;
         let end = (base + chunk) as usize;
@@ -283,7 +284,9 @@ pub fn simulation_step_wgpu(
             pass.dispatch_workgroups(groups, 1, 1);
         }
 
-        if verbose && ((chunk_idx + 1) % progress_step == 0 || (chunk_idx + 1) == total_chunks) {
+        if verbose
+            && ((chunk_idx + 1).is_multiple_of(progress_step) || (chunk_idx + 1) == total_chunks)
+        {
             println!("GPU прогресс: {}/{}", chunk_idx + 1, total_chunks);
         }
 

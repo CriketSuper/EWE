@@ -169,6 +169,7 @@ fn gpu_ctx() -> &'static GpuContext {
     })
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn generate_universe_wgpu(
     master_key: &str,
     size: usize,
@@ -193,6 +194,7 @@ pub fn generate_universe_wgpu(
     )
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn generate_universe_wgpu_with_config(
     master_key: &str,
     size: usize,
@@ -270,7 +272,7 @@ pub fn generate_universe_wgpu_with_config(
         // --- 2D dispatch под @workgroup_size(16,16) ---
         let wg_x = 16u32;
         let wg_y = 16u32;
-        let x_groups = ((size as u32) + wg_x - 1) / wg_x;
+        let x_groups = (size as u32).div_ceil(wg_x);
 
         let max_workgroups_y = 65535u32;
         let max_stripe_height = max_workgroups_y * wg_y;
@@ -336,7 +338,7 @@ pub fn generate_universe_wgpu_with_config(
         // Диспатчим полосами по Y (совместимо с WGSL @workgroup_size(16,16))
         for y_offset in (0u32..(size as u32)).step_by(stripe_height_cap as usize) {
             let stripe_height = ((size as u32) - y_offset).min(stripe_height_cap);
-            let y_groups = (stripe_height + wg_y - 1) / wg_y;
+            let y_groups = stripe_height.div_ceil(wg_y);
 
             // обновляем параметры под текущую полосу
             let params = ShaderParams {
@@ -533,14 +535,13 @@ pub fn generate_universe_wgpu_with_config(
                 to_add[i] = add;
             }
         } else {
-            for i in 0..total_cells {
+            for (i, slot) in to_add.iter_mut().enumerate().take(total_cells) {
                 let (_, add) = fill_reciprocity(i);
-                to_add[i] = add;
+                *slot = add;
             }
         }
-
-        for i in 0..total_cells {
-            for &neighbor_idx in &to_add[i] {
+        for (i, neighbors_to_add) in to_add.iter().enumerate().take(total_cells) {
+            for &neighbor_idx in neighbors_to_add {
                 web[neighbor_idx].insert(i);
             }
         }

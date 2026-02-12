@@ -43,12 +43,10 @@ fn apply_rules_mask(
         } else {
             0
         }
+    } else if (birth_mask & bit) != 0 {
+        1
     } else {
-        if (birth_mask & bit) != 0 {
-            1
-        } else {
-            0
-        }
+        0
     }
 }
 
@@ -77,8 +75,8 @@ pub fn simulation_step_csr(
         let start = offsets[i] as usize;
         let end = offsets[i + 1] as usize;
         let mut neighbor_sum: u8 = 0;
-        for idx in start..end {
-            let n = neighbors[idx] as usize;
+        for &n_u32 in neighbors.iter().take(end).skip(start) {
+            let n = n_u32 as usize;
             neighbor_sum += read_buffer[n];
         }
         out_buffer[i] = apply_rules_mask(read_buffer[i], neighbor_sum, survive_mask, birth_mask);
@@ -112,8 +110,8 @@ pub fn simulation_step_csr_parallel(
         let start = offsets[i] as usize;
         let end = offsets[i + 1] as usize;
         let mut neighbor_sum: u8 = 0;
-        for idx in start..end {
-            let n = neighbors[idx] as usize;
+        for &n_u32 in neighbors.iter().take(end).skip(start) {
+            let n = n_u32 as usize;
             neighbor_sum += read_buffer[n];
         }
         *out = apply_rules_mask(read_buffer[i], neighbor_sum, survive_mask, birth_mask);
@@ -307,6 +305,7 @@ impl RustSimulationEngine {
     }
 
     /// Автовыбор CPU/GPU
+    #[allow(clippy::too_many_arguments)]
     #[pyo3(signature=(read_buffer, survive_rules, birth_nums, cpu_threads=None, gpu_chunk_height=None, prefer_gpu=true, verbose=None))]
     fn step_auto<'py>(
         &self,
@@ -334,6 +333,7 @@ impl RustSimulationEngine {
     }
 
     /// Запуск симуляции на несколько шагов внутри Rust и возврат метрик
+    #[allow(clippy::too_many_arguments)]
     fn run_steps_metrics(
         &self,
         read_buffer: PyReadonlyArray1<u8>,

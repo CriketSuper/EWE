@@ -243,6 +243,7 @@ pub fn generate_universe(
     (initial_state_1d, final_web, final_non_local_web)
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn generate_universe_with_config(
     master_key: &str,
     size: usize,

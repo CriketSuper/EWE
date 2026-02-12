@@ -6,17 +6,17 @@ use pyo3::prelude::*; // Основные типы PyO3
 use pyo3::types::PyModule; // Для работы с модулями Python
 
 // Объявляем модули
+mod execution_config;
 mod rng; // Модуль криптографического RNG
 mod simulation_step; // Модуль симуляции
 mod simulation_step_wgpu; // GPU шаг симуляции
 mod universe_gen; // Модуль генерации вселенных (CPU)
 mod universe_gen_wgpu; // Модуль генерации вселенных (GPU)
-mod execution_config;
 
 // Re-экспортируем для использования в биндингах
+use execution_config::{build_thread_pool, effective_threads, ExecutionConfig};
 use rng::CryptoRNG;
 use simulation_step::RustSimulationEngine; // Импортируем класс
-use execution_config::{ExecutionConfig, build_thread_pool, effective_threads};
 use universe_gen::generate_universe;
 
 // --------------------------------------------------------------------------
@@ -71,7 +71,13 @@ fn py_generate_universe<'py>(
     let np_nl_offsets = PyArray1::from_vec(py, nl_offsets);
     let np_nl_neighbors = PyArray1::from_vec(py, nl_neighbors);
 
-    Ok((np_state, np_web_offsets, np_web_neighbors, np_nl_offsets, np_nl_neighbors))
+    Ok((
+        np_state,
+        np_web_offsets,
+        np_web_neighbors,
+        np_nl_offsets,
+        np_nl_neighbors,
+    ))
 }
 
 /// Python обертка для generate_universe с конфигом распараллеливания CPU
@@ -120,7 +126,13 @@ fn py_generate_universe_config<'py>(
     let np_nl_offsets = PyArray1::from_vec(py, nl_offsets);
     let np_nl_neighbors = PyArray1::from_vec(py, nl_neighbors);
 
-    Ok((np_state, np_web_offsets, np_web_neighbors, np_nl_offsets, np_nl_neighbors))
+    Ok((
+        np_state,
+        np_web_offsets,
+        np_web_neighbors,
+        np_nl_offsets,
+        np_nl_neighbors,
+    ))
 }
 
 /// Возвращает фактическое число потоков Rayon при заданной конфигурации
@@ -153,7 +165,6 @@ fn py_generate_universe_gpu<'py>(
     Bound<'py, PyArray1<u32>>,
     Bound<'py, PyArray1<u32>>,
 )> {
-
     let (initial_state, web, nl_web) = if use_gpu {
         // Используем GPU версию (может упасть если GPU недоступен)
         universe_gen_wgpu::generate_universe_wgpu(
@@ -165,7 +176,7 @@ fn py_generate_universe_gpu<'py>(
             reciprocity_f,
             is_clear,
             benchmark_mode,
-        )        
+        )
     } else {
         // Используем CPU версию
         generate_universe(
@@ -189,7 +200,13 @@ fn py_generate_universe_gpu<'py>(
     let np_nl_offsets = PyArray1::from_vec(py, nl_offsets);
     let np_nl_neighbors = PyArray1::from_vec(py, nl_neighbors);
 
-    Ok((np_state, np_web_offsets, np_web_neighbors, np_nl_offsets, np_nl_neighbors))
+    Ok((
+        np_state,
+        np_web_offsets,
+        np_web_neighbors,
+        np_nl_offsets,
+        np_nl_neighbors,
+    ))
 }
 
 /// Python обертка для generate_universe с поддержкой GPU и конфигом планировщика
@@ -258,7 +275,13 @@ fn py_generate_universe_gpu_config<'py>(
     let np_nl_offsets = PyArray1::from_vec(py, nl_offsets);
     let np_nl_neighbors = PyArray1::from_vec(py, nl_neighbors);
 
-    Ok((np_state, np_web_offsets, np_web_neighbors, np_nl_offsets, np_nl_neighbors))
+    Ok((
+        np_state,
+        np_web_offsets,
+        np_web_neighbors,
+        np_nl_offsets,
+        np_nl_neighbors,
+    ))
 }
 // --------------------------------------------------------------------------
 //                      Определение Python модуля

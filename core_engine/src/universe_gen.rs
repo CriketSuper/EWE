@@ -1,10 +1,10 @@
 // Модуль для генерации "вселенных" - начальных состояний и топологий клеточных автоматов
 // Использует криптографический RNG для детерминированной генерации
 
+use crate::execution_config::{build_thread_pool, ExecutionConfig};
 use crate::rng::CryptoRNG; // Импортируем наш RNG модуль
-use std::collections::HashSet; // Для работы с множествами (избегаем дубликатов)
 use rayon::prelude::*;
-use crate::execution_config::{ExecutionConfig, build_thread_pool};
+use std::collections::HashSet; // Для работы с множествами (избегаем дубликатов)
 
 /// Публичная функция для генерации полной вселенной
 /// Аналог Python функции generate_universe
@@ -333,10 +333,7 @@ pub fn generate_universe_with_config(
 
         if let Some(pool) = &pool {
             pool.install(|| {
-                local_web
-                    .par_iter_mut()
-                    .enumerate()
-                    .for_each(fill_local);
+                local_web.par_iter_mut().enumerate().for_each(fill_local);
             });
         } else {
             for (i, cell_neighbors) in local_web.iter_mut().enumerate() {
@@ -361,8 +358,7 @@ pub fn generate_universe_with_config(
                 let rand_prob = chaos_rng.randint(1, 1000);
                 if rand_prob <= threshold {
                     loop {
-                        let new_neighbor =
-                            chaos_rng.randint(0, (total_cells - 1) as u64) as usize;
+                        let new_neighbor = chaos_rng.randint(0, (total_cells - 1) as u64) as usize;
                         let y_new = new_neighbor / size;
                         let x_new = new_neighbor % size;
                         let dist_x = ((x as i32 - x_new as i32).abs())
@@ -409,7 +405,9 @@ pub fn generate_universe_with_config(
         }
 
         let final_non_local_web: Vec<Vec<usize>> = if let Some(nl) = non_local_web {
-            nl.into_iter().map(|set| set.into_iter().collect()).collect()
+            nl.into_iter()
+                .map(|set| set.into_iter().collect())
+                .collect()
         } else {
             vec![Vec::new(); total_cells]
         };
@@ -448,7 +446,9 @@ pub fn generate_universe_with_config(
         .collect();
 
     let final_non_local_web: Vec<Vec<usize>> = if let Some(nl) = non_local_web {
-        nl.into_iter().map(|set| set.into_iter().collect()).collect()
+        nl.into_iter()
+            .map(|set| set.into_iter().collect())
+            .collect()
     } else {
         vec![Vec::new(); total_cells]
     };

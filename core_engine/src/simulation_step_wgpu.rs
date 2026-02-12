@@ -181,11 +181,15 @@ pub fn simulation_step_wgpu(
     let chunk_size = if size > 0 {
         let stripe_cells = (stripe_height as u64) * (size as u64);
         let mut cs = stripe_cells.min(max_chunk as u64);
-        if cs == 0 { cs = 1; }
+        if cs == 0 {
+            cs = 1;
+        }
         cs as u32
     } else {
         let mut cs = (gpu_chunk_height.unwrap_or(1_048_576) as u64).min(max_chunk as u64);
-        if cs == 0 { cs = 1; }
+        if cs == 0 {
+            cs = 1;
+        }
         cs as u32
     };
 
@@ -197,7 +201,11 @@ pub fn simulation_step_wgpu(
     let mut base: u32 = 0;
     let mut chunk_idx: u32 = 0;
     let total_chunks = (total + chunk_size - 1) / chunk_size;
-    let progress_step = if total_chunks <= 100 { 1 } else { (total_chunks / 100).max(1) };
+    let progress_step = if total_chunks <= 100 {
+        1
+    } else {
+        (total_chunks / 100).max(1)
+    };
     while base < total {
         let remaining = total - base;
         let chunk = remaining.min(chunk_size);
@@ -233,11 +241,26 @@ pub fn simulation_step_wgpu(
             label: Some("Sim Step Bind Group"),
             layout: &ctx.bind_group_layout,
             entries: &[
-                wgpu::BindGroupEntry { binding: 0, resource: params_buffer.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 1, resource: state_in.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 2, resource: state_out.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 3, resource: offsets_buffer.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 4, resource: neighbors_buffer.as_entire_binding() },
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: params_buffer.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: state_in.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: state_out.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 3,
+                    resource: offsets_buffer.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 4,
+                    resource: neighbors_buffer.as_entire_binding(),
+                },
             ],
         });
 

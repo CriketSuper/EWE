@@ -1,12 +1,12 @@
 // Модуль для выполнения шага симуляции клеточного автомата
 // Реализует правила в нотации B/S (Birth/Survive)
 
+use crate::execution_config::{build_thread_pool, effective_threads, ExecutionConfig};
+use crate::simulation_step_wgpu::simulation_step_wgpu;
 use numpy::{PyArray1, PyReadonlyArray1};
 use pyo3::prelude::*;
 use pyo3::types::PyList;
 use rayon::prelude::*;
-use crate::execution_config::{ExecutionConfig, build_thread_pool, effective_threads};
-use crate::simulation_step_wgpu::simulation_step_wgpu;
 
 #[inline]
 fn build_rule_mask(values: &[u8], is_range_allowed: bool) -> u16 {
@@ -30,12 +30,25 @@ fn build_rule_mask(values: &[u8], is_range_allowed: bool) -> u16 {
 }
 
 #[inline]
-fn apply_rules_mask(current_cell_state: u8, neighbor_sum: u8, survive_mask: u16, birth_mask: u16) -> u8 {
+fn apply_rules_mask(
+    current_cell_state: u8,
+    neighbor_sum: u8,
+    survive_mask: u16,
+    birth_mask: u16,
+) -> u8 {
     let bit = 1u16 << neighbor_sum;
     if current_cell_state == 1 {
-        if (survive_mask & bit) != 0 { 1 } else { 0 }
+        if (survive_mask & bit) != 0 {
+            1
+        } else {
+            0
+        }
     } else {
-        if (birth_mask & bit) != 0 { 1 } else { 0 }
+        if (birth_mask & bit) != 0 {
+            1
+        } else {
+            0
+        }
     }
 }
 
@@ -49,8 +62,16 @@ pub fn simulation_step_csr(
     birth_mask: u16,
 ) {
     let num_cells = read_buffer.len();
-    assert_eq!(out_buffer.len(), num_cells, "out_buffer и read_buffer должны быть одинакового размера");
-    assert_eq!(offsets.len(), num_cells + 1, "offsets должен быть длиной num_cells+1");
+    assert_eq!(
+        out_buffer.len(),
+        num_cells,
+        "out_buffer и read_buffer должны быть одинакового размера"
+    );
+    assert_eq!(
+        offsets.len(),
+        num_cells + 1,
+        "offsets должен быть длиной num_cells+1"
+    );
 
     for i in 0..num_cells {
         let start = offsets[i] as usize;
@@ -75,8 +96,16 @@ pub fn simulation_step_csr_parallel(
     config: &ExecutionConfig,
 ) {
     let num_cells = read_buffer.len();
-    assert_eq!(out_buffer.len(), num_cells, "out_buffer и read_buffer должны быть одинакового размера");
-    assert_eq!(offsets.len(), num_cells + 1, "offsets должен быть длиной num_cells+1");
+    assert_eq!(
+        out_buffer.len(),
+        num_cells,
+        "out_buffer и read_buffer должны быть одинакового размера"
+    );
+    assert_eq!(
+        offsets.len(),
+        num_cells + 1,
+        "offsets должен быть длиной num_cells+1"
+    );
 
     let pool = build_thread_pool(config.cpu_threads);
     let work = |i: usize, out: &mut u8| {
@@ -291,7 +320,14 @@ impl RustSimulationEngine {
         verbose: Option<bool>,
     ) -> PyResult<Bound<'py, PyArray1<u8>>> {
         if prefer_gpu {
-            self.step_gpu(py, read_buffer, survive_rules, birth_nums, gpu_chunk_height, verbose)
+            self.step_gpu(
+                py,
+                read_buffer,
+                survive_rules,
+                birth_nums,
+                gpu_chunk_height,
+                verbose,
+            )
         } else {
             self.step_cpu(py, read_buffer, survive_rules, birth_nums, cpu_threads)
         }
@@ -361,7 +397,10 @@ impl RustSimulationEngine {
                         );
                         next.copy_from_slice(&out);
                     } else {
-                        let config = ExecutionConfig { cpu_threads, ..ExecutionConfig::default() };
+                        let config = ExecutionConfig {
+                            cpu_threads,
+                            ..ExecutionConfig::default()
+                        };
                         simulation_step_csr_parallel(
                             &mut next,
                             &current,
@@ -374,7 +413,10 @@ impl RustSimulationEngine {
                     }
                 }
                 _ => {
-                    let config = ExecutionConfig { cpu_threads, ..ExecutionConfig::default() };
+                    let config = ExecutionConfig {
+                        cpu_threads,
+                        ..ExecutionConfig::default()
+                    };
                     simulation_step_csr_parallel(
                         &mut next,
                         &current,
@@ -423,7 +465,13 @@ impl RustSimulationEngine {
             0.0
         };
 
-        Ok((elapsed, avg_active, min_active_ratio, max_active_ratio, avg_changes_ratio))
+        Ok((
+            elapsed,
+            avg_active,
+            min_active_ratio,
+            max_active_ratio,
+            avg_changes_ratio,
+        ))
     }
 
     /// Возвращает фактическое число потоков Rayon
@@ -436,5 +484,9 @@ impl RustSimulationEngine {
 
 fn infer_grid_size(total: usize) -> usize {
     let s = (total as f64).sqrt() as usize;
-    if s * s == total { s } else { 0 }
+    if s * s == total {
+        s
+    } else {
+        0
+    }
 }

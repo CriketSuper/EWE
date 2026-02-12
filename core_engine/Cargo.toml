@@ -14,10 +14,17 @@ crate-type = ["cdylib"]
 pyo3 = { version = "0.27.1", features = ["extension-module"] }
 # NumPy integration
 numpy = "0.27"
+rayon = "1.10"
 
 # Cryptography for RNG (required by rng.rs)
 sha2 = "0.10"
 chacha20 = "0.9"
+
+# WGPU for GPU compute
+wgpu = "0.20"
+bytemuck = { version = "1.14", features = ["derive"] }
+pollster = "0.3"
+futures = "0.3"
 
 [build-dependencies]
 pyo3-build-config = "0.27.1"

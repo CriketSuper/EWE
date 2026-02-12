@@ -1,6 +1,11 @@
+import os
+
 import core_engine_rs as core_engine
 import numpy as np
 import pytest
+
+RUN_GPU_TESTS = os.environ.get("EWE_RUN_GPU_TESTS", "0") == "1"
+RUN_BENCHMARK_TESTS = os.environ.get("EWE_RUN_BENCHMARK_TESTS", "0") == "1"
 
 
 def test_simulation_step_blinker() -> None:
@@ -91,6 +96,9 @@ def test_simulation_step_blinker_gpu() -> None:
     """
     Тест шага симуляции на GPU (WGPU) для паттерна Blinker.
     """
+    if not RUN_GPU_TESTS:
+        pytest.skip("GPU tests are disabled. Set EWE_RUN_GPU_TESTS=1 to enable.")
+
     state = np.array([0, 1, 0, 0, 1, 0, 0, 1, 0], dtype=np.uint8)
 
     web = [
@@ -119,6 +127,9 @@ def test_simulation_step_blinker_auto() -> None:
     """
     Тест авто-режима (prefer_gpu=True) на паттерне Blinker.
     """
+    if not RUN_GPU_TESTS:
+        pytest.skip("GPU tests are disabled. Set EWE_RUN_GPU_TESTS=1 to enable.")
+
     state = np.array([0, 1, 0, 0, 1, 0, 0, 1, 0], dtype=np.uint8)
 
     web = [
@@ -155,6 +166,9 @@ def test_simulation_step_blinker_cpu_gpu_consistency() -> None:
     """
     Проверяет, что CPU, Rayon и GPU дают одинаковый результат.
     """
+    if not RUN_GPU_TESTS:
+        pytest.skip("GPU tests are disabled. Set EWE_RUN_GPU_TESTS=1 to enable.")
+
     state = np.array([0, 1, 0, 0, 1, 0, 0, 1, 0], dtype=np.uint8)
 
     web = [
@@ -235,7 +249,11 @@ def test_simulation_step_performance_compare() -> None:
     """
     Сравнение производительности CPU (1 поток), CPU (Rayon) и GPU на одинаковых данных.
     """
-    import os
+    if not RUN_BENCHMARK_TESTS:
+        pytest.skip("Benchmark tests are disabled. Set EWE_RUN_BENCHMARK_TESTS=1 to enable.")
+    if not RUN_GPU_TESTS:
+        pytest.skip("GPU benchmarks are disabled. Set EWE_RUN_GPU_TESTS=1 to enable.")
+
     import time
 
     size = int(os.environ.get("EWE_PERF_SIZE", "4096"))
@@ -308,6 +326,9 @@ def test_generate_universe() -> None:
     - nonlocal_k: 0 (нелокальные связи отключены)
     - use_gpu: true (использовать GPU)
     """
+    if not RUN_GPU_TESTS:
+        pytest.skip("GPU tests are disabled. Set EWE_RUN_GPU_TESTS=1 to enable.")
+
     # Примечание: py_generate_universe_gpu возвращает (state, web, nonlocal_web)
     # State - это 1D массив из Rust
 
@@ -351,7 +372,11 @@ def test_compare_cpu_gpu_universe() -> None:
     - nonlocal_k: 0 (нелокальные связи отключены для чистого теста GPU)
     - repeats: 5 повторений для усреднения времени
     """
-    import os
+    if not RUN_BENCHMARK_TESTS:
+        pytest.skip("Benchmark tests are disabled. Set EWE_RUN_BENCHMARK_TESTS=1 to enable.")
+    if not RUN_GPU_TESTS:
+        pytest.skip("GPU benchmarks are disabled. Set EWE_RUN_GPU_TESTS=1 to enable.")
+
     import subprocess
     import sys
     import time

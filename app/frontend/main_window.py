@@ -4,25 +4,20 @@ import traceback
 from pathlib import Path
 
 import numpy as np
-import pyqtgraph as pg
 from loguru import logger
-from PyQt6.QtCore import QModelIndex, QObject, QSignalBlocker, Qt, QThread, QTimer, pyqtSignal, pyqtSlot
-from PyQt6.QtGui import QCloseEvent, QFileSystemModel, QKeyEvent, QMouseEvent, QPen
+from PyQt6.QtCore import QModelIndex, QSignalBlocker, Qt, QThread, QTimer, pyqtSlot
+from PyQt6.QtGui import QCloseEvent, QFileSystemModel, QKeyEvent, QMouseEvent
 from PyQt6.QtWidgets import (
     QApplication,
-    QCheckBox,
     QComboBox,
     QFileDialog,
     QFrame,
     QGroupBox,
     QHBoxLayout,
     QLabel,
-    QLineEdit,
     QMainWindow,
     QPlainTextEdit,
-    QProgressBar,
     QPushButton,
-    QScrollArea,
     QSplitter,
     QStackedWidget,
     QTreeView,
@@ -34,48 +29,14 @@ from app.backend.orchestrator import SimulationOrchestrator
 from app.backend.worker import SimulationWorker
 from app.config import settings
 from app.frontend import layout as frontend_layout
-from app.frontend.panels import MonitoringPanel, SettingsPanel
+from app.frontend.panels import DeepAnalysisView, MonitoringPanel, SettingsPanel
+from app.frontend.widgets import SimulationView
+from app.frontend.widgets.batch_simulator_view import BatchSimulatorView
 from app.services.analysis_service import LocalPythonAnalysisService
 from app.services.batch_manager import BatchManager
 from app.services.project_service import LocalProjectService
 from app.services.simulation_service import LocalPythonSimulationService
-from batch_simulator import load_configs_with_groups
 from contracts.data_models import SimulationConfig
-
-
-class BatchRunWorker(QObject):
-    progress = pyqtSignal(int, int, dict)  # completed, total, result
-    finished = pyqtSignal()
-    error = pyqtSignal(str)
-
-    def __init__(
-        self,
-        batch_manager: BatchManager,
-        configs: list[SimulationConfig],
-        max_workers: int,
-        runtime_overrides: dict[str, int] | None = None,
-        track_metrics: list[str] | None = None,
-    ) -> None:
-        super().__init__()
-        self.batch_manager = batch_manager
-        self.configs = configs
-        self.max_workers = max_workers
-        self.runtime_overrides = runtime_overrides
-        self.track_metrics = track_metrics
-
-    @pyqtSlot()
-    def run(self) -> None:
-        try:
-            for completed, total, result in self.batch_manager.run_batch(
-                self.configs,
-                max_workers=self.max_workers,
-                runtime_overrides=self.runtime_overrides,
-                track_metrics=self.track_metrics,
-            ):
-                self.progress.emit(completed, total, result)
-            self.finished.emit()
-        except Exception as exc:
-            self.error.emit(str(exc))
 
 
 class MainWindow(QMainWindow):
@@ -155,38 +116,27 @@ class MainWindow(QMainWindow):
         self.central_stack = QStackedWidget()
 
         # Page 1: Visual Simulator
-        layout = pg.GraphicsLayoutWidget()
-        view = layout.addViewBox()
-        self.view_box = view
-        view.setAspectLocked(True)  # Клетки всегда квадратные
-        self.img_item = pg.ImageItem()
-        view.addItem(self.img_item)
-
-        # Overlay layers (links/probes)
-        self.links_item = pg.PlotDataItem()
-        self.links_item.setZValue(10)
-        view.addItem(self.links_item)
-
-        self.probes_item = pg.ScatterPlotItem(size=6, brush=pg.mkBrush(255, 0, 255, 180), pen=None)
-        self.probes_item.setZValue(11)
-        view.addItem(self.probes_item)
-
-        self.web_overlay_item = pg.PlotDataItem()
-        self.web_overlay_item.setZValue(9)
-        view.addItem(self.web_overlay_item)
-        self.view_box.scene().sigMouseClicked.connect(self._on_view_mouse_clicked)
-
-        self.view_area = layout  # Добавляем в central_stack этот виджет
-        self.central_stack.addWidget(self.view_area)
+        self.sim_view = SimulationView(orchestrator=self.orchestrator, allow_edit=True)
+        self.sim_view.view_box.scene().sigMouseClicked.connect(self._on_view_mouse_clicked)
+        self.central_stack.addWidget(self.sim_view)
 
         # Page 2: Batch Simulator
-        self.batch_page = self._create_batch_simulator_page()
+        self.batch_page = BatchSimulatorView(
+            batch_manager=self.batch_manager,
+            log_fn=self._log_to_console,
+            get_max_workers=self.get_batch_max_workers,
+            get_runtime_overrides=self.get_batch_runtime_overrides,
+            get_track_metrics=self.get_batch_track_metrics,
+        )
         self.central_stack.addWidget(self.batch_page)
 
         # Page 3: Deep Analysis
-        analysis_label = QLabel("Deep Analysis Area")
-        analysis_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.central_stack.addWidget(analysis_label)
+        self.deep_analysis_view = DeepAnalysisView(
+            orchestrator=self.orchestrator,
+            sim_service=self.sim_service,
+            main_window=self,
+        )
+        self.central_stack.addWidget(self.deep_analysis_view)
 
         # Page 4: Yaml Editor
         self.yaml_editor = QPlainTextEdit()
@@ -250,339 +200,6 @@ class MainWindow(QMainWindow):
         if console is not None:
             console.log_to_terminal(message)
 
-    def _create_batch_simulator_page(self) -> QWidget:
-        container = QWidget()
-        container.setStyleSheet(
-            """
-            QLabel { color: #cccccc; }
-            QLineEdit {
-                background: rgba(255,255,255,0.06);
-                border: 1px solid rgba(255,255,255,0.10);
-                border-radius: 6px;
-                padding: 6px 8px;
-                min-height: 26px;
-                color: #e6e6e6;
-            }
-            QPushButton {
-                background: rgba(92, 185, 255, 0.18);
-                border: 1px solid rgba(92, 185, 255, 0.35);
-                border-radius: 8px;
-                padding: 8px 12px;
-                color: #e6e6e6;
-                font-weight: 600;
-                min-height: 28px;
-            }
-            QPushButton:hover { background: rgba(92, 185, 255, 0.26); }
-            QPushButton:pressed { background: rgba(92, 185, 255, 0.34); }
-            QCheckBox { padding: 2px 0; }
-            QGroupBox {
-                color: #cccccc;
-                font-weight: 600;
-                border: 1px solid rgba(255,255,255,0.10);
-                border-radius: 8px;
-                margin-top: 10px;
-                padding: 10px;
-            }
-            QGroupBox::title {
-                subcontrol-origin: margin;
-                left: 10px;
-                padding: 0 6px;
-            }
-            QProgressBar {
-                border: 1px solid rgba(255,255,255,0.12);
-                border-radius: 6px;
-                background: rgba(255,255,255,0.04);
-                color: #e6e6e6;
-                text-align: center;
-            }
-            QProgressBar::chunk {
-                background: rgba(92, 185, 255, 0.45);
-                border-radius: 6px;
-            }
-            """
-        )
-        layout = QVBoxLayout(container)
-        layout.setContentsMargins(10, 10, 10, 10)
-        layout.setSpacing(10)
-
-        # --- YAML selection row ---
-        path_row = QHBoxLayout()
-        path_label = QLabel("Experiments YAML")
-        path_label.setFixedWidth(120)
-        self.batch_yaml_path = QLineEdit()
-        default_yaml = settings.paths.EXPERIMENTS_DIR / "experiments2.yaml"
-        if default_yaml.exists():
-            self.batch_yaml_path.setText(str(default_yaml))
-        self.batch_yaml_path.setPlaceholderText("Path to experiments YAML...")
-        self.batch_yaml_path.setMinimumWidth(380)
-
-        self.batch_browse_btn = QPushButton("Browse")
-        self.batch_browse_btn.clicked.connect(self._on_batch_browse_clicked)
-
-        self.batch_load_btn = QPushButton("Load")
-        self.batch_load_btn.clicked.connect(self._on_batch_load_clicked)
-
-        path_row.addWidget(path_label)
-        path_row.addWidget(self.batch_yaml_path, stretch=1)
-        path_row.addWidget(self.batch_browse_btn)
-        path_row.addWidget(self.batch_load_btn)
-        layout.addLayout(path_row)
-
-        # --- Selection controls ---
-        selection_row = QHBoxLayout()
-        self.batch_select_all_btn = QPushButton("Select all")
-        self.batch_select_all_btn.clicked.connect(lambda: self._set_all_batch_checkboxes(True))
-        self.batch_select_none_btn = QPushButton("Select none")
-        self.batch_select_none_btn.clicked.connect(lambda: self._set_all_batch_checkboxes(False))
-        selection_row.addWidget(self.batch_select_all_btn)
-        selection_row.addWidget(self.batch_select_none_btn)
-        selection_row.addStretch()
-        layout.addLayout(selection_row)
-
-        # --- Configs list ---
-        self.batch_configs_scroll = QScrollArea()
-        self.batch_configs_scroll.setWidgetResizable(True)
-        self.batch_configs_scroll.setFrameShape(QScrollArea.Shape.NoFrame)
-
-        self.batch_configs_container = QWidget()
-        self.batch_configs_layout = QVBoxLayout(self.batch_configs_container)
-        self.batch_configs_layout.setContentsMargins(0, 0, 0, 0)
-        self.batch_configs_layout.setSpacing(8)
-        self.batch_configs_layout.addStretch()
-
-        self.batch_configs_scroll.setWidget(self.batch_configs_container)
-        layout.addWidget(self.batch_configs_scroll, stretch=1)
-
-        # --- Run controls ---
-        run_row = QHBoxLayout()
-        self.batch_run_btn = QPushButton("Run selected")
-        self.batch_run_btn.clicked.connect(self._on_batch_run_clicked)
-
-        self.batch_progress = QProgressBar()
-        self.batch_progress.setRange(0, 1)
-        self.batch_progress.setValue(0)
-        self.batch_progress.setTextVisible(True)
-        self.batch_progress.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.batch_progress.setFixedHeight(22)
-        self.batch_progress.setFormat("%v / %m")
-
-        self.batch_status = QLabel("Idle")
-        self.batch_status.setStyleSheet("color: #777;")
-
-        run_row.addWidget(self.batch_run_btn)
-        run_row.addWidget(self.batch_progress, stretch=1)
-        run_row.addWidget(self.batch_status)
-        layout.addLayout(run_row)
-
-        self._batch_running = False
-        self.batch_config_checkboxes: list[tuple[QCheckBox, SimulationConfig]] = []
-
-        return container
-
-    def closeEvent(self, event: QCloseEvent) -> None:
-        self.render_timer.stop()
-        self.worker.stop()
-        self.worker_thread.quit()
-        self.worker_thread.wait()
-        event.accept()
-
-    def _on_batch_browse_clicked(self) -> None:
-        file_path, _ = QFileDialog.getOpenFileName(
-            self,
-            "Select Experiments YAML",
-            str(settings.paths.EXPERIMENTS_DIR),
-            "YAML files (*.yaml *.yml)",
-        )
-        if file_path:
-            self.batch_yaml_path.setText(file_path)
-
-    def _on_batch_load_clicked(self) -> None:
-        yaml_path = self.batch_yaml_path.text().strip()
-        if not yaml_path:
-            self._append_batch_log("[ERROR] YAML path is empty")
-            return
-        path_obj = Path(yaml_path)
-        if not path_obj.exists():
-            self._append_batch_log(f"[ERROR] YAML not found: {yaml_path}")
-            return
-
-        try:
-            configs = load_configs_with_groups(path_obj)
-        except Exception as exc:
-            self._append_batch_log(f"[ERROR] Failed to load YAML: {exc}")
-            return
-
-        if not configs:
-            self._append_batch_log("[WARN] No valid configs found")
-            return
-
-        self._render_batch_configs(configs)
-        self._append_batch_log(f"[INFO] Loaded {len(configs)} configs from {path_obj.name}")
-
-    def _clear_batch_configs_ui(self) -> None:
-        self.batch_config_checkboxes.clear()
-        while self.batch_configs_layout.count() > 1:
-            item = self.batch_configs_layout.takeAt(0)
-            if item.widget():
-                item.widget().deleteLater()
-
-    def _render_batch_configs(self, configs: list[tuple[str, dict, SimulationConfig]]) -> None:
-        self._clear_batch_configs_ui()
-
-        grouped: dict[str, list[tuple[dict, SimulationConfig]]] = {}
-        for group_name, exp, config in configs:
-            grouped.setdefault(group_name, []).append((exp, config))
-
-        for group_name, group_items in grouped.items():
-            group_box = QGroupBox()
-            group_layout = QVBoxLayout(group_box)
-            group_layout.setContentsMargins(10, 8, 10, 8)
-            group_layout.setSpacing(6)
-
-            header_row = QHBoxLayout()
-            group_checkbox = QCheckBox(f"{group_name} ({len(group_items)})")
-            group_checkbox.setChecked(True)
-            group_checkbox.setStyleSheet("font-weight: 600;")
-            header_row.addWidget(group_checkbox)
-            header_row.addStretch()
-            group_layout.addLayout(header_row)
-
-            group_item_checkboxes: list[QCheckBox] = []
-            for exp, config in group_items:
-                exp_id = exp.get("id", config.key)
-                label = (
-                    f"{exp_id} | key={config.key} | grid={config.grid_size} | "
-                    f"local_k={config.local_k} | nonlocal_k={config.nonlocal_k} | "
-                    f"p={config.nonlocal_prob:.2f} | r={config.reciprocity_f:.2f}"
-                )
-                checkbox = QCheckBox(label)
-                checkbox.setChecked(True)
-                checkbox.setMinimumHeight(22)
-                group_layout.addWidget(checkbox)
-                group_item_checkboxes.append(checkbox)
-                self.batch_config_checkboxes.append((checkbox, config))
-
-            def _toggle_group(checked: bool, items: list[QCheckBox], group_cb: QCheckBox) -> None:
-                for item in items:
-                    with QSignalBlocker(item):
-                        item.setChecked(checked)
-                _update_group_state(checked, group_cb, items)
-
-            group_checkbox.toggled.connect(
-                lambda checked, items=group_item_checkboxes, group_cb=group_checkbox: _toggle_group(
-                    checked, items, group_cb
-                )
-            )
-
-            def _update_group_state(_: bool, group_cb: QCheckBox, items: list[QCheckBox]) -> None:
-                if not items:
-                    return
-                all_checked = all(item.isChecked() for item in items)
-                any_checked = any(item.isChecked() for item in items)
-                with QSignalBlocker(group_cb):
-                    if all_checked:
-                        group_cb.setCheckState(Qt.CheckState.Checked)
-                    elif any_checked:
-                        group_cb.setCheckState(Qt.CheckState.PartiallyChecked)
-                    else:
-                        group_cb.setCheckState(Qt.CheckState.Unchecked)
-
-            group_checkbox.setTristate(True)
-            for item in group_item_checkboxes:
-                item.toggled.connect(
-                    lambda checked, group_cb=group_checkbox, items=group_item_checkboxes: _update_group_state(
-                        checked, group_cb, items
-                    )
-                )
-            _update_group_state(True, group_checkbox, group_item_checkboxes)
-
-            self.batch_configs_layout.insertWidget(self.batch_configs_layout.count() - 1, group_box)
-
-    def _set_all_batch_checkboxes(self, checked: bool) -> None:
-        for checkbox, _ in self.batch_config_checkboxes:
-            checkbox.setChecked(checked)
-
-    def _on_batch_run_clicked(self) -> None:
-        if self._batch_running:
-            return
-
-        selected_configs = [cfg for checkbox, cfg in self.batch_config_checkboxes if checkbox.isChecked()]
-        if not selected_configs:
-            self._append_batch_log("[WARN] No configs selected")
-            return
-
-        max_workers = self.get_batch_max_workers()
-        runtime_overrides = self.get_batch_runtime_overrides()
-        track_metrics = self.get_batch_track_metrics()
-
-        self.batch_run_btn.setEnabled(False)
-        self.batch_load_btn.setEnabled(False)
-        self.batch_browse_btn.setEnabled(False)
-        self.batch_select_all_btn.setEnabled(False)
-        self.batch_select_none_btn.setEnabled(False)
-        self._batch_running = True
-
-        total = len(selected_configs)
-        self.batch_progress.setRange(0, total)
-        self.batch_progress.setValue(0)
-        self.batch_status.setText("Running...")
-
-        self.batch_thread = QThread()
-        self.batch_worker = BatchRunWorker(
-            self.batch_manager,
-            selected_configs,
-            max_workers,
-            runtime_overrides=runtime_overrides,
-            track_metrics=track_metrics,
-        )
-        self.batch_worker.moveToThread(self.batch_thread)
-
-        self.batch_thread.started.connect(self.batch_worker.run)
-        self.batch_worker.progress.connect(self._on_batch_progress)
-        self.batch_worker.finished.connect(self._on_batch_finished)
-        self.batch_worker.error.connect(self._on_batch_error)
-
-        self.batch_worker.finished.connect(self.batch_thread.quit)
-        self.batch_worker.finished.connect(self.batch_worker.deleteLater)
-        self.batch_thread.finished.connect(self.batch_thread.deleteLater)
-
-        self.batch_thread.start()
-        self._append_batch_log(f"[INFO] Batch started: {total} configs, max_workers={max_workers}")
-
-    @pyqtSlot(int, int, dict)
-    def _on_batch_progress(self, completed: int, total: int, result: dict) -> None:
-        self.batch_progress.setRange(0, total)
-        self.batch_progress.setValue(completed)
-        key = result.get("key", "unknown")
-        status = result.get("final_status", "Unknown")
-        self.batch_status.setText(f"{completed}/{total}")
-        self._append_batch_log(f"[OK] {completed}/{total} {key} -> {status}")
-
-    @pyqtSlot()
-    def _on_batch_finished(self) -> None:
-        self._batch_running = False
-        self.batch_run_btn.setEnabled(True)
-        self.batch_load_btn.setEnabled(True)
-        self.batch_browse_btn.setEnabled(True)
-        self.batch_select_all_btn.setEnabled(True)
-        self.batch_select_none_btn.setEnabled(True)
-        self.batch_status.setText("Done")
-        self._append_batch_log("[INFO] Batch finished. Results saved to CSV by BatchManager.")
-
-    @pyqtSlot(str)
-    def _on_batch_error(self, message: str) -> None:
-        self._batch_running = False
-        self.batch_run_btn.setEnabled(True)
-        self.batch_load_btn.setEnabled(True)
-        self.batch_browse_btn.setEnabled(True)
-        self.batch_select_all_btn.setEnabled(True)
-        self.batch_select_none_btn.setEnabled(True)
-        self.batch_status.setText("Error")
-        self._append_batch_log(f"[ERROR] Batch failed: {message}")
-
-    def _append_batch_log(self, message: str) -> None:
-        self._log_to_console(message)
-
     def get_batch_max_workers(self) -> int:
         panel = getattr(self, "settings_panel", None)
         if panel and hasattr(panel, "batch_max_workers"):
@@ -611,92 +228,16 @@ class MainWindow(QMainWindow):
         metrics = [name for name, checkbox in panel.batch_metrics_checkboxes if checkbox.isChecked()]
         return metrics
 
-    @pyqtSlot(dict)
     def update_view(self, payload: dict) -> None:
         """Store payload for rendering. Called from worker thread via signal."""
         self.last_payload = payload
+        if hasattr(self, "sim_view"):
+            self.sim_view.set_payload(payload)
 
     def render_frame(self) -> None:
         """Render frame asynchronously using QTimer."""
-        if self.last_payload is None:
-            return
-
-        try:
-            payload = self.last_payload
-            state = payload.get("state")
-            if state is None:
-                return
-
-            view_mode = payload.get("view_mode", "state")
-
-            # --- Base image depending on view mode ---
-            if view_mode == "stability":
-                # Color stability view similar to old main.py
-                stability_map = payload.get("stability_map")
-                if stability_map is not None and getattr(self.orchestrator, "config", None) is not None:
-                    threshold = getattr(self.orchestrator.config.analysis.stability, "threshold", 3)
-
-                    alive_mask = state == 1
-                    color_map = np.zeros((state.shape[0], state.shape[1], 3), dtype=np.float32)
-
-                    static_alive = alive_mask & (stability_map <= threshold)
-                    active_alive = alive_mask & (stability_map > threshold)
-                    color_map[static_alive] = [0.0, 0.0, 1.0]  # blue
-
-                    if np.any(active_alive):
-                        active_vals = stability_map[active_alive].astype(np.float32)
-                        max_v = float(np.max(active_vals)) if active_vals.size else 1.0
-                        if max_v <= 0:
-                            max_v = 1.0
-                        t = np.clip(active_vals / max_v, 0.0, 1.0)
-                        # "hot" colormap approximation: black->red->yellow->white
-                        r = np.clip(3.0 * t, 0.0, 1.0)
-                        g = np.clip(3.0 * t - 1.0, 0.0, 1.0)
-                        b = np.clip(3.0 * t - 2.0, 0.0, 1.0)
-                        color_map[active_alive] = np.stack([r, g, b], axis=1)
-
-                    self.img_item.setImage(color_map, autoLevels=False, levels=(0, 1))
-                else:
-                    # Fallback
-                    self.img_item.setImage(state, autoLevels=False, levels=(0, 1))
-            else:
-                # Default state view (0/1)
-                self.img_item.setImage(state, autoLevels=False, levels=(0, 1))
-
-            # --- Overlays (links) ---
-            self._clear_overlays()
-            grid_size = state.shape[0]
-
-            # Choose links source similar to main.py
-            links_data = None
-            pen = None
-
-            if view_mode == "mi":
-                links_data = payload.get("mi_links")
-                pen = pg.mkPen((0, 255, 255, 180), width=1)  # cyan
-            elif view_mode == "structural":
-                links_data = payload.get("structural_links")
-                pen = pg.mkPen((0, 255, 0, 180), width=1)  # lime
-            elif view_mode in ("web", "web_topology"):
-                # For explicit web view (if ever used)
-                links_data = payload.get("non_local_web_links")
-                pen = pg.mkPen((255, 165, 0, 120), width=0.6)  # orange
-
-            if links_data:
-                self._set_links_overlay(self.links_item, self.probes_item, links_data, grid_size, pen)
-
-            # Non-local web overlay is drawn on top in any mode if enabled
-            if payload.get("show_web_overlay") and payload.get("non_local_web_links"):
-                self._set_lines_only_overlay(
-                    self.web_overlay_item,
-                    payload["non_local_web_links"],
-                    grid_size,
-                    pg.mkPen((255, 165, 0, 90), width=0.5),
-                )
-
-        except Exception as e:
-            logger.error(f"Error in render_frame: {e}")
-            logger.error(traceback.format_exc())
+        if hasattr(self, "sim_view"):
+            self.sim_view.render_frame()
 
     def _on_view_mouse_clicked(self, event: QMouseEvent) -> None:
         """Handle mouse clicks on the simulation view."""
@@ -706,18 +247,18 @@ class MainWindow(QMainWindow):
             return
 
         scene_pos = event.scenePos()
-        item_pos = self.img_item.mapFromScene(scene_pos)
+        item_pos = self.sim_view.img_item.mapFromScene(scene_pos)
         self._flip_cell_at_item_pos(item_pos.x(), item_pos.y())
 
     def _flip_cell_at_item_pos(self, x: float, y: float) -> None:
         """Flip a cell based on ImageItem coordinates."""
-        image = self.img_item.image
+        image = self.sim_view.img_item.image
         if image is None:
             return
 
-        axis_order = getattr(self.img_item, "axisOrder", None)
+        axis_order = getattr(self.sim_view.img_item, "axisOrder", None)
         if axis_order is None:
-            axis_order = getattr(self.img_item, "opts", {}).get("axisOrder")
+            axis_order = getattr(self.sim_view.img_item, "opts", {}).get("axisOrder")
 
         if axis_order == "col-major":
             width = int(image.shape[0])
@@ -729,7 +270,7 @@ class MainWindow(QMainWindow):
         if width <= 0 or height <= 0:
             return
 
-        t = self.img_item.transform()
+        t = self.sim_view.img_item.transform()
         if t.m11() < 0:
             x = (width - 1) - x
         if t.m22() < 0:
@@ -750,81 +291,6 @@ class MainWindow(QMainWindow):
 
         self.orchestrator.flip_cell(col, row)
 
-    def _clear_overlays(self) -> None:
-        # PlotDataItem
-        with contextlib.suppress(Exception):
-            self.links_item.setData([], [])
-            self.web_overlay_item.setData([], [])
-        # ScatterPlotItem
-        with contextlib.suppress(Exception):
-            self.probes_item.setData([])
-
-    def _set_links_overlay(
-        self,
-        lines_item: pg.PlotDataItem,
-        probes_item: pg.ScatterPlotItem,
-        links_data: dict,
-        grid_size: int,
-        pen: QPen,
-    ) -> None:
-        """Draw probes + links like draw_links() from old main.py."""
-        xs: list[float] = []
-        ys: list[float] = []
-        points = []
-
-        for probe_idx, targets in links_data.items():
-            try:
-                py, px = divmod(int(probe_idx), int(grid_size))
-            except Exception:
-                continue
-            plot_py = grid_size - 1 - py
-            points.append({"pos": (px, plot_py)})
-
-            for target_info in targets or []:
-                try:
-                    tidx = int(target_info.get("target_idx"))
-                except Exception:
-                    continue
-                ty, tx = divmod(tidx, grid_size)
-                plot_ty = grid_size - 1 - ty
-                xs.extend([px, tx, np.nan])
-                ys.extend([plot_py, plot_ty, np.nan])
-
-        lines_item.setPen(pen)
-        lines_item.setData(xs, ys)
-        probes_item.setData(points)
-
-    def _set_lines_only_overlay(
-        self,
-        lines_item: pg.PlotDataItem,
-        links_data: dict,
-        grid_size: int,
-        pen: QPen,
-    ) -> None:
-        """Draw only line segments (used for web overlay)."""
-        xs: list[float] = []
-        ys: list[float] = []
-
-        for probe_idx, targets in links_data.items():
-            try:
-                py, px = divmod(int(probe_idx), int(grid_size))
-            except Exception:
-                continue
-            plot_py = grid_size - 1 - py
-
-            for target_info in targets or []:
-                try:
-                    tidx = int(target_info.get("target_idx"))
-                except Exception:
-                    continue
-                ty, tx = divmod(tidx, grid_size)
-                plot_ty = grid_size - 1 - ty
-                xs.extend([px, tx, np.nan])
-                ys.extend([plot_py, plot_ty, np.nan])
-
-        lines_item.setPen(pen)
-        lines_item.setData(xs, ys)
-
     def start_simulation_from_config(self, config: SimulationConfig) -> None:
         """Запуск симуляции из UI-формы (без YAML)."""
         # Сбрасываем графики и метрики перед новым запуском
@@ -837,7 +303,7 @@ class MainWindow(QMainWindow):
         try:
             state = self.sim_service.get_current_state_view()
             if state is not None:
-                self.img_item.setImage(state, autoLevels=False, levels=(0, 1))
+                self.sim_view.img_item.setImage(state, autoLevels=False, levels=(0, 1))
         except Exception:
             pass
 
@@ -858,7 +324,7 @@ class MainWindow(QMainWindow):
         try:
             state = self.sim_service.get_current_state_view()
             if state is not None:
-                self.img_item.setImage(state, autoLevels=False, levels=(0, 1))
+                self.sim_view.img_item.setImage(state, autoLevels=False, levels=(0, 1))
         except Exception:
             pass
         current_key = getattr(getattr(self.orchestrator, "config", None), "key", "Simulation")
@@ -896,7 +362,7 @@ class MainWindow(QMainWindow):
         # Сброс UI/рендера
         self.last_payload = None
         with contextlib.suppress(Exception):
-            self.img_item.setImage(np.zeros((1, 1), dtype=np.uint8), autoLevels=False, levels=(0, 1))
+            self.sim_view.img_item.setImage(np.zeros((1, 1), dtype=np.uint8), autoLevels=False, levels=(0, 1))
         # Сброс панели метрик / графиков
         if hasattr(self, "monitoring_panel") and hasattr(self.monitoring_panel, "reset"):
             self.monitoring_panel.reset()
@@ -1177,7 +643,7 @@ class MainWindow(QMainWindow):
                 data = np.random.choice([0, 1], size=grid_size, p=[0.8, 0.2]).astype(np.int8)
 
                 # For update area
-                self.img_item.setImage(data)
+                self.sim_view.img_item.setImage(data)
                 # -----------------------
                 self.orchestrator.setup_simulation(config)  # Загружаем в setup simulation
                 self.orchestrator.toggle_pause(False)

@@ -421,9 +421,7 @@ pub fn generate_universe_wgpu_with_config(
             device.poll(wgpu::Maintain::Wait);
 
             // локальные связи не тащим на CPU в режиме бенча
-            let empty_web: Vec<Vec<usize>> = vec![Vec::new(); total_cells];
-            let empty_nl: Vec<Vec<usize>> = vec![Vec::new(); total_cells];
-            return (initial_state_1d, empty_web, empty_nl);
+            return (initial_state_1d, Vec::new(), Vec::new());
         }
     }
 

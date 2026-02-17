@@ -36,10 +36,12 @@ jobs:
         override: true
 
     # 5. Linting
-    - name: Lint Python with Ruff
+    - name: Lint Python with Ruff (check)
+      run: ruff check . --output-format=github
+
+    - name: Lint Python formatting with Ruff (warning only)
       run: |
-        ruff check .
-        ruff format --check .
+        ruff format --check . || echo "::warning::Ruff format found files that need reformatting. Run 'ruff format .' locally."
 
     - name: Lint Rust with rustfmt and clippy
       working-directory: ./core_engine

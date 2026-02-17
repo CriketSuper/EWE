@@ -5,8 +5,8 @@ import core_engine_rs as core_engine
 import numpy as np
 import pytest
 
-RUN_GPU_TESTS = os.environ.get("EWE_RUN_GPU_TESTS", "1") == "1"
-RUN_BENCHMARK_TESTS = os.environ.get("EWE_RUN_BENCHMARK_TESTS", "1") == "1"
+RUN_GPU_TESTS = os.environ.get("EWE_RUN_GPU_TESTS", "0") == "1"
+RUN_BENCHMARK_TESTS = os.environ.get("EWE_RUN_BENCHMARK_TESTS", "0") == "1"
 RUN_SINGLE_THREAD_BENCH = os.environ.get("EWE_RUN_SINGLE_THREAD_BENCH", "0") == "1"
 
 

@@ -12,7 +12,14 @@ jobs:
 
     steps:
     # 1. Check out
-    - name: Check out repository
+    - name: Check out repository (PR head only)
+      if: github.event_name == 'pull_request'
+      uses: actions/checkout@v3
+      with:
+        ref: ${{ github.event.pull_request.head.sha }}
+
+    - name: Check out repository (push)
+      if: github.event_name != 'pull_request'
       uses: actions/checkout@v3
 
     # 2. Python setup

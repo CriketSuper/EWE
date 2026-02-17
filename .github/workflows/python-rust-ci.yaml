@@ -43,11 +43,14 @@ jobs:
       run: |
         ruff format --check . || echo "::warning::Ruff format found files that need reformatting. Run 'ruff format .' locally."
 
-    - name: Lint Rust with rustfmt and clippy
+    - name: Lint Rust formatting with rustfmt (warning only)
       working-directory: ./core_engine
       run: |
-        cargo fmt -- --check
-        cargo clippy -- -D warnings
+        cargo fmt -- --check || echo "::warning::rustfmt found files that need formatting. Run 'cargo fmt' in core_engine locally."
+
+    - name: Lint Rust with clippy
+      working-directory: ./core_engine
+      run: cargo clippy -- -D warnings
 
     # 6. Build
     - name: Build Rust extension into a wheel

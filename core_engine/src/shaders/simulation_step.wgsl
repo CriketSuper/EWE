@@ -6,7 +6,7 @@ struct Params {
     survive_mask: u32,
     birth_mask: u32,
     base_offset: u32,
-    tile_cells: u32,
+    chunk_cells: u32,
 }
 
 @group(0) @binding(0) var<uniform> params: Params;
@@ -18,11 +18,13 @@ struct Params {
 @compute @workgroup_size(256)
 fn step(@builtin(global_invocation_id) gid: vec3<u32>) {
     let local_idx = gid.x;
-    let idx = params.base_offset + local_idx;
-    if (local_idx >= params.tile_cells || idx >= params.total) { return; }
+    if (local_idx >= params.chunk_cells) { return; }
 
-    let start = offsets[local_idx];
-    let end = offsets[local_idx + 1u];
+    let idx = params.base_offset + local_idx;
+    if (idx >= params.total) { return; }
+
+    let start = offsets[idx];
+    let end = offsets[idx + 1u];
 
     var sum: u32 = 0u;
     var j: u32 = start;

@@ -1,9 +1,9 @@
 // Модуль для генерации "вселенных" с использованием WGPU (GPU compute)
-// 
+//
 // НАЗНАЧЕНИЕ:
-// Этот модуль предоставляет GPU-ускоренную версию генерации вселенных для 
-// исследовательского фреймворка Emergent Worlds Engine (EWE). Основная цель - 
-// использование параллельной вычислительной мощности современных GPU для 
+// Этот модуль предоставляет GPU-ускоренную версию генерации вселенных для
+// исследовательского фреймворка Emergent Worlds Engine (EWE). Основная цель -
+// использование параллельной вычислительной мощности современных GPU для
 // генерации сложных графовых топологий клеточных автоматов.
 //
 // АРХИТЕКТУРА:
@@ -23,12 +23,12 @@
 // - PyO3: биндинги Python для Rust
 // - bytemuck: безопасное преобразование структур в байты
 
+use crate::execution_config::{build_thread_pool, ExecutionConfig};
 use crate::rng::CryptoRNG;
-use crate::execution_config::{ExecutionConfig, build_thread_pool};
-use std::collections::HashSet;
-use wgpu::util::DeviceExt;
-use std::sync::OnceLock;
 use rayon::prelude::*;
+use std::collections::HashSet;
+use std::sync::OnceLock;
+use wgpu::util::DeviceExt;
 
 // Структура параметров для передачи в GPU compute shader
 // Все поля выровнены для совместимости с WGSL
@@ -47,7 +47,7 @@ struct ShaderParams {
 const LOCAL_CONNECTIONS_SHADER: &str = include_str!("shaders/local_connections.wgsl");
 
 /// Основная функция генерации вселенной с использованием GPU
-/// 
+///
 /// # Параметры:
 /// - master_key: детерминированный ключ для генерации
 /// - size: размер сетки (size x size клеток)
@@ -56,13 +56,13 @@ const LOCAL_CONNECTIONS_SHADER: &str = include_str!("shaders/local_connections.w
 /// - nonlocal_prob: вероятность нелокальных связей (0.0 - 1.0)
 /// - reciprocity_f: вероятность взаимности связей
 /// - is_clear: флаг пустого начального состояния
-/// 
+///
 /// # Возвращает:
 /// Кортеж из трех элементов:
 /// 1. Vec<u8>: начальное состояние клеток (0 или 1)
 /// 2. Vec<Vec<usize>>: полная топология связей
 /// 3. Vec<Vec<usize>>: только нелокальные связи
-/// 
+///
 /// # Особенности реализации:
 /// - Начальное состояние генерируется на CPU для детерминированности
 /// - Локальные связи обрабатываются на GPU через compute shader
@@ -169,6 +169,7 @@ fn gpu_ctx() -> &'static GpuContext {
     })
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn generate_universe_wgpu(
     master_key: &str,
     size: usize,
@@ -193,6 +194,7 @@ pub fn generate_universe_wgpu(
     )
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn generate_universe_wgpu_with_config(
     master_key: &str,
     size: usize,
@@ -223,7 +225,7 @@ pub fn generate_universe_wgpu_with_config(
     // =========================================================================
     // Генерируем все необходимые случайные числа заранее для детерминированности
     let mut rng_values = Vec::new();
-    
+
     if nonlocal_k > 0 && nonlocal_prob > 0.0 {
         for i in 0..total_cells {
             let salt = format!("chaos_connections_{}", i);
@@ -260,14 +262,18 @@ pub fn generate_universe_wgpu_with_config(
     if local_k > 0 {
         // Определение типа соседства и количества связей
         let use_moore = if local_k > 4 { 1u32 } else { 0u32 };
-        let pipeline = if use_moore == 1 { &ctx.pipeline_moore } else { &ctx.pipeline_vn };
+        let pipeline = if use_moore == 1 {
+            &ctx.pipeline_moore
+        } else {
+            &ctx.pipeline_vn
+        };
         let k_to_connect = (local_k as u32).min(if use_moore == 1 { 8 } else { 4 });
-    
+
         // --- 2D dispatch под @workgroup_size(16,16) ---
         let wg_x = 16u32;
         let wg_y = 16u32;
-        let x_groups = ((size as u32) + wg_x - 1) / wg_x;
-    
+        let x_groups = (size as u32).div_ceil(wg_x);
+
         let max_workgroups_y = 65535u32;
         let max_stripe_height = max_workgroups_y * wg_y;
         let stripe_height_cap = config
@@ -293,8 +299,7 @@ pub fn generate_universe_wgpu_with_config(
 
         // Создание storage буфера для результатов полосы (8 индексов на клетку)
         let stripe_cells_cap = (stripe_height_cap as usize) * size;
-        let connections_buffer_size =
-            (stripe_cells_cap * 8 * std::mem::size_of::<u32>()) as u64;
+        let connections_buffer_size = (stripe_cells_cap * 8 * std::mem::size_of::<u32>()) as u64;
         let connections_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("Connections Buffer"),
             size: connections_buffer_size,
@@ -307,11 +312,16 @@ pub fn generate_universe_wgpu_with_config(
             label: Some("Bind Group"),
             layout: &ctx.bind_group_layout,
             entries: &[
-                wgpu::BindGroupEntry { binding: 0, resource: params_buffer.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 1, resource: connections_buffer.as_entire_binding() },
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: params_buffer.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: connections_buffer.as_entire_binding(),
+                },
             ],
         });
-        
 
         // Создание staging buffer для чтения результатов с GPU (только если нужно)
         let staging_buffer = if benchmark_mode {
@@ -328,7 +338,7 @@ pub fn generate_universe_wgpu_with_config(
         // Диспатчим полосами по Y (совместимо с WGSL @workgroup_size(16,16))
         for y_offset in (0u32..(size as u32)).step_by(stripe_height_cap as usize) {
             let stripe_height = ((size as u32) - y_offset).min(stripe_height_cap);
-            let y_groups = (stripe_height + wg_y - 1) / wg_y;
+            let y_groups = stripe_height.div_ceil(wg_y);
 
             // обновляем параметры под текущую полосу
             let params = ShaderParams {
@@ -354,8 +364,7 @@ pub fn generate_universe_wgpu_with_config(
             }
 
             let stripe_cells = (stripe_height as usize) * size;
-            let stripe_bytes =
-                (stripe_cells * 8 * std::mem::size_of::<u32>()) as u64;
+            let stripe_bytes = (stripe_cells * 8 * std::mem::size_of::<u32>()) as u64;
 
             if let Some(staging_buffer) = &staging_buffer {
                 // Копирование результатов с GPU на CPU только для текущей полосы
@@ -412,9 +421,7 @@ pub fn generate_universe_wgpu_with_config(
             device.poll(wgpu::Maintain::Wait);
 
             // локальные связи не тащим на CPU в режиме бенча
-            let empty_web: Vec<Vec<usize>> = vec![Vec::new(); total_cells];
-            let empty_nl: Vec<Vec<usize>> = vec![Vec::new(); total_cells];
-            return (initial_state_1d, empty_web, empty_nl);
+            return (initial_state_1d, Vec::new(), Vec::new());
         }
     }
 
@@ -447,9 +454,11 @@ pub fn generate_universe_wgpu_with_config(
                         let x_new = new_neighbor % size;
 
                         let dist_x = ((x as i32 - x_new as i32).abs())
-                            .min(size as i32 - (x as i32 - x_new as i32).abs()) as usize;
+                            .min(size as i32 - (x as i32 - x_new as i32).abs())
+                            as usize;
                         let dist_y = ((y as i32 - y_new as i32).abs())
-                            .min(size as i32 - (y as i32 - y_new as i32).abs()) as usize;
+                            .min(size as i32 - (y as i32 - y_new as i32).abs())
+                            as usize;
                         let max_dist = dist_x.max(dist_y);
 
                         if max_dist > 1 && new_neighbor != i {
@@ -515,20 +524,22 @@ pub fn generate_universe_wgpu_with_config(
 
         if let Some(pool) = &pool {
             let collected: Vec<(usize, Vec<usize>)> = pool.install(|| {
-                (0..total_cells).into_par_iter().map(fill_reciprocity).collect()
+                (0..total_cells)
+                    .into_par_iter()
+                    .map(fill_reciprocity)
+                    .collect()
             });
             for (i, add) in collected {
                 to_add[i] = add;
             }
         } else {
-            for i in 0..total_cells {
+            for (i, slot) in to_add.iter_mut().enumerate().take(total_cells) {
                 let (_, add) = fill_reciprocity(i);
-                to_add[i] = add;
+                *slot = add;
             }
         }
-
-        for i in 0..total_cells {
-            for &neighbor_idx in &to_add[i] {
+        for (i, neighbors_to_add) in to_add.iter().enumerate().take(total_cells) {
+            for &neighbor_idx in neighbors_to_add {
                 web[neighbor_idx].insert(i);
             }
         }

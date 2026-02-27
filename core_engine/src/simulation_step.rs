@@ -1,12 +1,12 @@
 // Модуль для выполнения шага симуляции клеточного автомата
 // Реализует правила в нотации B/S (Birth/Survive)
 
+use crate::execution_config::{build_thread_pool, effective_threads, ExecutionConfig};
+use crate::simulation_step_wgpu::{simulation_step_wgpu, simulation_steps_wgpu};
 use numpy::{PyArray1, PyReadonlyArray1};
 use pyo3::prelude::*;
 use pyo3::types::PyList;
 use rayon::prelude::*;
-use crate::execution_config::{ExecutionConfig, build_thread_pool, effective_threads};
-use crate::simulation_step_wgpu::simulation_step_wgpu;
 
 #[inline]
 fn build_rule_mask(values: &[u8], is_range_allowed: bool) -> u16 {
@@ -30,12 +30,23 @@ fn build_rule_mask(values: &[u8], is_range_allowed: bool) -> u16 {
 }
 
 #[inline]
-fn apply_rules_mask(current_cell_state: u8, neighbor_sum: u8, survive_mask: u16, birth_mask: u16) -> u8 {
+fn apply_rules_mask(
+    current_cell_state: u8,
+    neighbor_sum: u8,
+    survive_mask: u16,
+    birth_mask: u16,
+) -> u8 {
     let bit = 1u16 << neighbor_sum;
     if current_cell_state == 1 {
-        if (survive_mask & bit) != 0 { 1 } else { 0 }
+        if (survive_mask & bit) != 0 {
+            1
+        } else {
+            0
+        }
+    } else if (birth_mask & bit) != 0 {
+        1
     } else {
-        if (birth_mask & bit) != 0 { 1 } else { 0 }
+        0
     }
 }
 
@@ -49,15 +60,23 @@ pub fn simulation_step_csr(
     birth_mask: u16,
 ) {
     let num_cells = read_buffer.len();
-    assert_eq!(out_buffer.len(), num_cells, "out_buffer и read_buffer должны быть одинакового размера");
-    assert_eq!(offsets.len(), num_cells + 1, "offsets должен быть длиной num_cells+1");
+    assert_eq!(
+        out_buffer.len(),
+        num_cells,
+        "out_buffer и read_buffer должны быть одинакового размера"
+    );
+    assert_eq!(
+        offsets.len(),
+        num_cells + 1,
+        "offsets должен быть длиной num_cells+1"
+    );
 
     for i in 0..num_cells {
         let start = offsets[i] as usize;
         let end = offsets[i + 1] as usize;
         let mut neighbor_sum: u8 = 0;
-        for idx in start..end {
-            let n = neighbors[idx] as usize;
+        for &n_u32 in neighbors.iter().take(end).skip(start) {
+            let n = n_u32 as usize;
             neighbor_sum += read_buffer[n];
         }
         out_buffer[i] = apply_rules_mask(read_buffer[i], neighbor_sum, survive_mask, birth_mask);
@@ -75,16 +94,24 @@ pub fn simulation_step_csr_parallel(
     config: &ExecutionConfig,
 ) {
     let num_cells = read_buffer.len();
-    assert_eq!(out_buffer.len(), num_cells, "out_buffer и read_buffer должны быть одинакового размера");
-    assert_eq!(offsets.len(), num_cells + 1, "offsets должен быть длиной num_cells+1");
+    assert_eq!(
+        out_buffer.len(),
+        num_cells,
+        "out_buffer и read_buffer должны быть одинакового размера"
+    );
+    assert_eq!(
+        offsets.len(),
+        num_cells + 1,
+        "offsets должен быть длиной num_cells+1"
+    );
 
     let pool = build_thread_pool(config.cpu_threads);
     let work = |i: usize, out: &mut u8| {
         let start = offsets[i] as usize;
         let end = offsets[i + 1] as usize;
         let mut neighbor_sum: u8 = 0;
-        for idx in start..end {
-            let n = neighbors[idx] as usize;
+        for &n_u32 in neighbors.iter().take(end).skip(start) {
+            let n = n_u32 as usize;
             neighbor_sum += read_buffer[n];
         }
         *out = apply_rules_mask(read_buffer[i], neighbor_sum, survive_mask, birth_mask);
@@ -277,7 +304,51 @@ impl RustSimulationEngine {
         Ok(PyArray1::from_vec(py, result))
     }
 
+    /// Multi-step GPU execution with one readback at the end.
+    #[allow(clippy::too_many_arguments)]
+    #[pyo3(signature=(read_buffer, survive_rules, birth_nums, steps, gpu_chunk_height=None, verbose=None))]
+    fn step_gpu_many<'py>(
+        &self,
+        py: Python<'py>,
+        read_buffer: PyReadonlyArray1<u8>,
+        survive_rules: PyReadonlyArray1<u8>,
+        birth_nums: PyReadonlyArray1<u8>,
+        steps: usize,
+        gpu_chunk_height: Option<u32>,
+        verbose: Option<bool>,
+    ) -> PyResult<Bound<'py, PyArray1<u8>>> {
+        let read_slice = read_buffer.as_slice()?;
+        let survive_slice = survive_rules.as_slice()?;
+        let birth_slice = birth_nums.as_slice()?;
+
+        if read_slice.len() != self.total_cells {
+            return Err(pyo3::exceptions::PyValueError::new_err(format!(
+                "Buffer size ({}) does not match topology size ({})",
+                read_slice.len(),
+                self.total_cells
+            )));
+        }
+
+        let survive_mask = build_rule_mask(survive_slice, true);
+        let birth_mask = build_rule_mask(birth_slice, false);
+
+        let result = simulation_steps_wgpu(
+            read_slice,
+            &self.offsets,
+            &self.neighbors,
+            self.grid_size,
+            survive_mask,
+            birth_mask,
+            steps,
+            gpu_chunk_height,
+            verbose.unwrap_or(false),
+        );
+
+        Ok(PyArray1::from_vec(py, result))
+    }
+
     /// Автовыбор CPU/GPU
+    #[allow(clippy::too_many_arguments)]
     #[pyo3(signature=(read_buffer, survive_rules, birth_nums, cpu_threads=None, gpu_chunk_height=None, prefer_gpu=true, verbose=None))]
     fn step_auto<'py>(
         &self,
@@ -291,13 +362,21 @@ impl RustSimulationEngine {
         verbose: Option<bool>,
     ) -> PyResult<Bound<'py, PyArray1<u8>>> {
         if prefer_gpu {
-            self.step_gpu(py, read_buffer, survive_rules, birth_nums, gpu_chunk_height, verbose)
+            self.step_gpu(
+                py,
+                read_buffer,
+                survive_rules,
+                birth_nums,
+                gpu_chunk_height,
+                verbose,
+            )
         } else {
             self.step_cpu(py, read_buffer, survive_rules, birth_nums, cpu_threads)
         }
     }
 
     /// Запуск симуляции на несколько шагов внутри Rust и возврат метрик
+    #[allow(clippy::too_many_arguments)]
     fn run_steps_metrics(
         &self,
         read_buffer: PyReadonlyArray1<u8>,
@@ -361,7 +440,10 @@ impl RustSimulationEngine {
                         );
                         next.copy_from_slice(&out);
                     } else {
-                        let config = ExecutionConfig { cpu_threads, ..ExecutionConfig::default() };
+                        let config = ExecutionConfig {
+                            cpu_threads,
+                            ..ExecutionConfig::default()
+                        };
                         simulation_step_csr_parallel(
                             &mut next,
                             &current,
@@ -374,7 +456,10 @@ impl RustSimulationEngine {
                     }
                 }
                 _ => {
-                    let config = ExecutionConfig { cpu_threads, ..ExecutionConfig::default() };
+                    let config = ExecutionConfig {
+                        cpu_threads,
+                        ..ExecutionConfig::default()
+                    };
                     simulation_step_csr_parallel(
                         &mut next,
                         &current,
@@ -423,10 +508,99 @@ impl RustSimulationEngine {
             0.0
         };
 
-        Ok((elapsed, avg_active, min_active_ratio, max_active_ratio, avg_changes_ratio))
+        Ok((
+            elapsed,
+            avg_active,
+            min_active_ratio,
+            max_active_ratio,
+            avg_changes_ratio,
+        ))
     }
 
     /// Возвращает фактическое число потоков Rayon
+    /// Run many steps and return final state and elapsed time.
+    #[allow(clippy::too_many_arguments)]
+    #[pyo3(signature=(read_buffer, survive_rules, birth_nums, steps, backend="auto", cpu_threads=None, gpu_chunk_height=None, prefer_gpu=true, verbose=None))]
+    fn run_steps_benchmark<'py>(
+        &self,
+        py: Python<'py>,
+        read_buffer: PyReadonlyArray1<u8>,
+        survive_rules: PyReadonlyArray1<u8>,
+        birth_nums: PyReadonlyArray1<u8>,
+        steps: usize,
+        backend: &str,
+        cpu_threads: Option<usize>,
+        gpu_chunk_height: Option<u32>,
+        prefer_gpu: bool,
+        verbose: Option<bool>,
+    ) -> PyResult<(Bound<'py, PyArray1<u8>>, f64)> {
+        let read_slice = read_buffer.as_slice()?;
+        let survive_slice = survive_rules.as_slice()?;
+        let birth_slice = birth_nums.as_slice()?;
+
+        if read_slice.len() != self.total_cells {
+            return Err(pyo3::exceptions::PyValueError::new_err(format!(
+                "Buffer size ({}) does not match topology size ({})",
+                read_slice.len(),
+                self.total_cells
+            )));
+        }
+
+        let survive_mask = build_rule_mask(survive_slice, true);
+        let birth_mask = build_rule_mask(birth_slice, false);
+        let start = std::time::Instant::now();
+
+        let final_state = match backend {
+            "gpu" => simulation_steps_wgpu(
+                read_slice,
+                &self.offsets,
+                &self.neighbors,
+                self.grid_size,
+                survive_mask,
+                birth_mask,
+                steps,
+                gpu_chunk_height,
+                verbose.unwrap_or(false),
+            ),
+            "auto" if prefer_gpu => simulation_steps_wgpu(
+                read_slice,
+                &self.offsets,
+                &self.neighbors,
+                self.grid_size,
+                survive_mask,
+                birth_mask,
+                steps,
+                gpu_chunk_height,
+                verbose.unwrap_or(false),
+            ),
+            _ => {
+                let mut current = read_slice.to_vec();
+                let mut next = vec![0u8; current.len()];
+                let config = ExecutionConfig {
+                    cpu_threads,
+                    ..ExecutionConfig::default()
+                };
+
+                for _ in 0..steps {
+                    simulation_step_csr_parallel(
+                        &mut next,
+                        &current,
+                        &self.offsets,
+                        &self.neighbors,
+                        survive_mask,
+                        birth_mask,
+                        &config,
+                    );
+                    std::mem::swap(&mut current, &mut next);
+                }
+                current
+            }
+        };
+
+        let elapsed = start.elapsed().as_secs_f64();
+        Ok((PyArray1::from_vec(py, final_state), elapsed))
+    }
+
     #[staticmethod]
     fn effective_cpu_threads(cpu_threads: Option<usize>) -> PyResult<usize> {
         let pool = build_thread_pool(cpu_threads);
@@ -436,5 +610,9 @@ impl RustSimulationEngine {
 
 fn infer_grid_size(total: usize) -> usize {
     let s = (total as f64).sqrt() as usize;
-    if s * s == total { s } else { 0 }
+    if s * s == total {
+        s
+    } else {
+        0
+    }
 }

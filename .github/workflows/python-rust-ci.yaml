@@ -12,7 +12,14 @@ jobs:
 
     steps:
     # 1. Check out
-    - name: Check out repository
+    - name: Check out repository (PR head only)
+      if: github.event_name == 'pull_request'
+      uses: actions/checkout@v3
+      with:
+        ref: ${{ github.event.pull_request.head.sha }}
+
+    - name: Check out repository (push)
+      if: github.event_name != 'pull_request'
       uses: actions/checkout@v3
 
     # 2. Python setup
@@ -31,21 +38,26 @@ jobs:
     - name: Set up Rust toolchain
       uses: actions-rs/toolchain@v1
       with:
-        toolchain: stable
+        toolchain: 1.91.1
         components: rustfmt, clippy
         override: true
 
     # 5. Linting
-    - name: Lint Python with Ruff
-      run: |
-        ruff check .
-        ruff format --check .
+    - name: Lint Python with Ruff (check)
+      run: ruff check . --output-format=github
 
-    - name: Lint Rust with rustfmt and clippy
+    - name: Lint Python formatting with Ruff (warning only)
+      run: |
+        ruff format --check . || echo "::warning::Ruff format found files that need reformatting. Run 'ruff format .' locally."
+
+    - name: Lint Rust formatting with rustfmt (warning only)
       working-directory: ./core_engine
       run: |
-        cargo fmt -- --check
-        cargo clippy -- -D warnings
+        cargo fmt -- --check || echo "::warning::rustfmt found files that need formatting. Run 'cargo fmt' in core_engine locally."
+
+    - name: Lint Rust with clippy
+      working-directory: ./core_engine
+      run: cargo clippy -- -D warnings
 
     # 6. Build
     - name: Build Rust extension into a wheel

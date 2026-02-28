@@ -52,7 +52,7 @@ def test_rng_determinism() -> None:
     # Generate with different seed
     val3 = core_engine.crypto_randint("other_seed", "salt", 0, 100)
     # Probability of collision is low but non-zero, but practically different
-    # This check assumes no collision for this specific case.
+    # This check assumes no collision for this specific case
     assert val3 != val1  # Simple check, although strictly speaking chance collision is possible
 
 

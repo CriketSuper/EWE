@@ -135,7 +135,6 @@ celerybeat.pid
 *.sage.py
 
 # Environments
-.env
 .envrc
 .venv
 env/
@@ -211,3 +210,4 @@ metrics_logs/
 universe_cache/
 results/*
 cache/*
+.DS_Store

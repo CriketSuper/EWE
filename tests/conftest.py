@@ -1,33 +1,44 @@
 from pathlib import Path
 
 import pytest
-import yaml
 
 
-# Эта фикстура будет автоматически создавать временную директорию для каждого теста
-# и удалять ее после завершения, обеспечивая чистоту.
+@pytest.fixture(autouse=True)
+def _suppress_error_logs() -> None:
+    """
+    Подавляет ERROR-логи во время тестов.
+    Тесты, которые ожидают ошибки, не должны засорять консоль.
+    """
+    try:
+        from loguru import logger
+    except Exception:
+        return
+
+    logger.remove()
+    logger.add(lambda msg: print(msg, end=""), filter=lambda r: r["level"].name != "ERROR")
+
+
 @pytest.fixture
 def project_dirs(tmp_path: Path) -> dict:
     """Создает временную структуру директорий проекта."""
     base = tmp_path
-    dirs = {"experiments": base / "experiments", "presets": base / "presets", "results": base / "results"}
+    dirs = {
+        "experiments": base / "experiments",
+        "presets": base / "presets",
+        "results": base / "results",
+        "cache": base / "cache",
+    }
     for d in dirs.values():
-        d.mkdir()
+        d.mkdir(parents=True, exist_ok=True)
     return dirs
 
 
-# Эта фикстура создает один валидный YAML-файл для тестов
 @pytest.fixture
 def valid_config_file(project_dirs: dict) -> Path:
-    config_data = {
-        "key": "TestKey",
-        "grid_size": 32,
-        "rules": {"birth": [3], "survive": [2, 3]},
-        # Остальные поля будут взяты из значений по умолчанию в SimulationConfig
-    }
+    """Создает валидный YAML-файл конфигурации в experiments/."""
     config_path = project_dirs["experiments"] / "test_config.yaml"
-
-    with open(config_path, "w") as f:
-        yaml.dump(config_data, f)
-
+    config_path.write_text(
+        "key: TestKey\ngrid_size: 32\nrules:\n  birth: [3]\n  survive: [2, 3]\n",
+        encoding="utf-8",
+    )
     return config_path

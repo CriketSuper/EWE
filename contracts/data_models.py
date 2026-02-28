@@ -1,4 +1,4 @@
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Iterator, List, Optional, Tuple
 
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -58,7 +58,7 @@ class SimulationConfig(BaseModel):
     local_k: int = Field(default=8, ge=0)
     nonlocal_k: int = Field(default=0, ge=0)
     nonlocal_prob: float = Field(default=0.0, ge=0.0, le=1.0)
-    reciprocity_f: float = Field(default=1.0, ge=0.0, le=1.0)
+    reciprocity_f: float = Field(default=0.0, ge=0.0, le=1.0)
 
     rules: Dict[str, Tuple[int, ...]] = Field(default_factory=lambda: {"birth": (3,), "survive": (2, 3)})
 
@@ -116,6 +116,13 @@ class RenderPayload(BaseModel):
     structural_links: Optional[Dict[int, List[dict]]] = None
     show_web_overlay: bool = False
     non_local_web_links: Optional[Dict[int, List[dict]]] = None
+
+    def __iter__(self) -> Iterator[Tuple[str, Any]]:
+        # Allow dict(RenderPayload(...)) to produce a plain dict.
+        return iter(self.model_dump().items())
+
+    def __getitem__(self, key: str) -> object:
+        return self.model_dump()[key]
 
 
 class StepResult(BaseModel):

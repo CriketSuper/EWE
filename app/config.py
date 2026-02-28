@@ -60,6 +60,7 @@ class GuiConfig:
 
     DEFAULT_WINDOW_SIZE: Tuple[int, int] = (1920, 1080)
     TIMER_INTERVAL_MS: PositiveInt = 33  # PositiveInt из pydantic — >0
+    BASE_THEME: str = "dark_theme"
 
 
 @dataclass(config=ConfigDict(frozen=True))

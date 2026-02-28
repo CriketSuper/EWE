@@ -1,0 +1,17 @@
+QPushButton {
+    background-color: transparent;
+    color: #cccccc;
+    border: none;
+    padding: 8px 15px;
+    font-weight: bold;
+    border-bottom: 3px solid transparent;
+}
+QPushButton:hover {
+    background-color: #3e3e42;
+    color: white;
+}
+QPushButton:checked {
+    color: $color;
+    border-bottom: 3px solid $color;
+    background-color: #252526;
+}

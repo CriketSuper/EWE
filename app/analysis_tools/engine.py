@@ -2,6 +2,7 @@ import zlib
 
 import numpy as np
 import pandas as pd
+from loguru import logger
 from scipy.stats import entropy
 
 
@@ -20,7 +21,7 @@ class AnalyticsEngine:
         self._total_cells = -1  # Будет инициализирован при первом вызове
         self._grid_shape = None
 
-        print(f"AnalyticsEngine initialized with metrics: {sorted(self.active_metrics)}")
+        logger.info(f"AnalyticsEngine initialized with metrics: {sorted(self.active_metrics)}")
 
     # --- Приватные методы для вычисления каждой метрики ---
 
@@ -139,17 +140,17 @@ class AnalyticsEngine:
         Сохраняет полный лог метрик в CSV файл.
         """
         if not self.log:
-            print("Warning: Log is empty. Nothing to save.")
+            logger.warning("Log is empty. Nothing to save.")
             return
 
         df = pd.DataFrame(self.log)
         df.to_csv(filepath, index=False)
-        print(f"Metrics log saved to '{filepath}'")
+        logger.success(f"Metrics log saved to '{filepath}'")
 
 
 # --- Пример использования класса (для тестирования) ---
 if __name__ == "__main__":
-    print("--- Testing AnalyticsEngine ---")
+    logger.info("--- Testing AnalyticsEngine ---")
 
     # Инициализируем движок, чтобы он считал все метрики
     engine = AnalyticsEngine(
@@ -166,15 +167,15 @@ if __name__ == "__main__":
     engine.step(prev_state, None, iteration=0)
     metrics_t1 = engine.step(current_state, prev_state, iteration=1)
 
-    print("\nMetrics at iteration 1:")
+    logger.info("\nMetrics at iteration 1:")
     for key, value in metrics_t1.items():
-        print(f"  - {key}: {value:.4f}")
+        logger.info(f"  - {key}: {value:.4f}")
 
     # Получаем средние значения
     avg_metrics = engine.get_averages()
-    print("\nAverage metrics over 2 iterations:")
+    logger.info("\nAverage metrics over 2 iterations:")
     for key, value in avg_metrics.items():
-        print(f"  - {key}: {value:.4f}")
+        logger.info(f"  - {key}: {value:.4f}")
 
     # Сохраняем лог
     engine.save_log_to_csv("test_log.csv")

@@ -1,0 +1,10 @@
+QComboBox {
+    background-color: #3c3f41;
+    border: 1px solid #555;
+    padding: 4px;
+    min-width: 100px;
+}
+
+QComboBox::drop-down { 
+    border: none; 
+}

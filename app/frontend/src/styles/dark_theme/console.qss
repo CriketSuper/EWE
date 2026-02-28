@@ -1,0 +1,8 @@
+QTextEdit {
+    background-color: #1e1e1e;
+    color: #dcdcdc;
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 12px;
+    border: none;
+    border-top: 1px solid #3e3e42;
+}

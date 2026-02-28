@@ -32,7 +32,9 @@ class LocalPythonAnalysisService(IAnalysisService):
 
         # Инициализация движков
         # TODO: Список метрик можно вынести в конфиг
-        self.analytics_engine = AnalyticsEngine(metrics_to_calculate=["density", "delta"])
+        self.analytics_engine = AnalyticsEngine(
+            metrics_to_calculate=["density", "delta", "shannon_entropy", "compression", "fractal_dimension"]
+        )
         self.mi_analyzer = MutualInformationAnalyzer(grid_size=grid_size, history_depth=config.mi.history_depth)
 
         self.stability_params = {

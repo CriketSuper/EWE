@@ -12,6 +12,39 @@ from app.services.project_service import LocalProjectService
 from contracts.data_models import SimulationConfig
 
 
+def _parse_experiment_to_config(exp: dict) -> SimulationConfig | None:
+    try:
+        birth_nums = exp.get("birth_nums", [3])
+
+        if "survive_nums" in exp:
+            survive_nums = exp["survive_nums"]
+        elif "survive_min" in exp and "survive_max" in exp:
+            survive_nums = list(range(exp["survive_min"], exp["survive_max"] + 1))
+        else:
+            survive_nums = [2, 3]
+
+        config_dict = {
+            "key": exp.get("key", "unknown"),
+            "grid_size": exp.get("grid_size", 128),
+            "local_k": exp.get("local_k", 8),
+            "nonlocal_k": exp.get("nonlocal_k", 0),
+            "nonlocal_prob": exp.get("nonlocal_prob", 0.0),
+            "reciprocity_f": exp.get("reciprocity_f", 1.0),
+            "rules": {"birth": tuple(birth_nums), "survive": tuple(survive_nums)},
+        }
+
+        # Добавляем runtime/analysis параметры, если они указаны в YAML
+        if "runtime" in exp:
+            config_dict["runtime"] = exp["runtime"]
+        if "analysis" in exp:
+            config_dict["analysis"] = exp["analysis"]
+
+        return SimulationConfig(**config_dict)
+    except Exception as e:
+        logger.error(f"Failed to parse experiment config: {e}")
+        logger.debug(f"Problematic data: {exp}")
+        return None
+
 def load_configs_from_yaml(yaml_file: Path) -> list[SimulationConfig]:
     """
     Загружает YAML с группами экспериментов и преобразует в список SimulationConfig.
@@ -28,37 +61,42 @@ def load_configs_from_yaml(yaml_file: Path) -> list[SimulationConfig]:
 
     configs: list[SimulationConfig] = []
     for exp in experiments_raw:
-        try:
-            birth_nums = exp.get("birth_nums", [3])
-
-            if "survive_nums" in exp:
-                survive_nums = exp["survive_nums"]
-            elif "survive_min" in exp and "survive_max" in exp:
-                survive_nums = list(range(exp["survive_min"], exp["survive_max"] + 1))
-            else:
-                survive_nums = [2, 3]
-
-            config_dict = {
-                "key": exp.get("key", "unknown"),
-                "grid_size": exp.get("grid_size", 128),
-                "local_k": exp.get("local_k", 8),
-                "nonlocal_k": exp.get("nonlocal_k", 0),
-                "nonlocal_prob": exp.get("nonlocal_prob", 0.0),
-                "reciprocity_f": exp.get("reciprocity_f", 1.0),
-                "rules": {"birth": tuple(birth_nums), "survive": tuple(survive_nums)},
-            }
-
-            # Добавляем runtime параметры, если они указаны в YAML
-            if "runtime" in exp:
-                config_dict["runtime"] = exp["runtime"]
-
-            configs.append(SimulationConfig(**config_dict))
-        except Exception as e:
-            logger.error(f"Failed to parse experiment config: {e}")
-            logger.debug(f"Problematic data: {exp}")
+        config = _parse_experiment_to_config(exp)
+        if config is not None:
+            configs.append(config)
 
     logger.success(f"Loaded {len(configs)} valid configurations")
     return configs
+
+
+def load_configs_with_groups(yaml_file: Path) -> list[tuple[str, dict, SimulationConfig]]:
+    """
+    Загружает YAML и возвращает список (group_name, raw_experiment_dict, SimulationConfig).
+    Используется в GUI для отображения групп и метаданных.
+    """
+    logger.info(f"Loading experiments (with groups) from {yaml_file}...")
+
+    with open(yaml_file, "r", encoding="utf-8") as f:
+        raw = yaml.safe_load(f) or {}
+
+    group_map = raw.get("experiment_groups")
+    if group_map is None:
+        if isinstance(raw, list):
+            group_map = {"Default": raw}
+        elif isinstance(raw, dict):
+            group_map = {"Default": [raw]}
+        else:
+            group_map = {}
+
+    grouped_configs: list[tuple[str, dict, SimulationConfig]] = []
+    for group_name, experiments in group_map.items():
+        for exp in experiments or []:
+            config = _parse_experiment_to_config(exp)
+            if config is not None:
+                grouped_configs.append((group_name, exp, config))
+
+    logger.success(f"Loaded {len(grouped_configs)} valid configurations (grouped)")
+    return grouped_configs
 
 
 def save_results_excel(results: list[dict], filepath: Path) -> None:

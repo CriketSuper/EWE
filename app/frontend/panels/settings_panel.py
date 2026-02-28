@@ -424,7 +424,7 @@ class SettingsPanel(QWidget):
         self.input_reciprocity.setRange(0.0, 1.0)
         self.input_reciprocity.setSingleStep(0.05)
         self.input_reciprocity.setDecimals(3)
-        self.input_reciprocity.setValue(0.8)
+        self.input_reciprocity.setValue(0.0)
         self.input_reciprocity.setToolTip("Reciprocity factor (0..1)")
 
         self.input_birth_nums = QLineEdit("3")

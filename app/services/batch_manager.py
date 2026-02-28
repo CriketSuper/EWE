@@ -1,7 +1,10 @@
 import collections
+import contextlib
 import hashlib
 import multiprocessing
 import os
+import threading
+import time
 from pathlib import Path
 from typing import Dict, Generator, List, Optional, Tuple
 
@@ -16,7 +19,7 @@ from contracts.data_models import MetricsConfig, SimulationConfig
 from contracts.service_interfaces import IBatchManager, IProjectService
 
 
-def _worker_run_simulation(job_data: Tuple[SimulationConfig, str]) -> Dict:
+def _worker_run_simulation(job_data: Tuple[SimulationConfig, str, object] | Tuple[SimulationConfig, str]) -> Dict:
     """
     Воркер-функция для выполнения одной симуляции в отдельном процессе.
     Полностью изолирована - создает собственные экземпляры сервисов.
@@ -27,7 +30,11 @@ def _worker_run_simulation(job_data: Tuple[SimulationConfig, str]) -> Dict:
     Returns:
         Словарь с результатами эксперимента
     """
-    config, universe_file = job_data
+    stop_event = None
+    if len(job_data) == 3:
+        config, universe_file, stop_event = job_data
+    else:
+        config, universe_file = job_data
 
     # Параметры симуляции из конфига
     MAX_ITERATIONS = config.runtime.max_iterations
@@ -58,6 +65,7 @@ def _worker_run_simulation(job_data: Tuple[SimulationConfig, str]) -> Dict:
     final_iteration = MAX_ITERATIONS
     cycle_length = 0
     prev_state_1d = None
+    stopped_by_user = False
 
     # Преобразование правил из SimulationConfig
     rules = {
@@ -69,7 +77,12 @@ def _worker_run_simulation(job_data: Tuple[SimulationConfig, str]) -> Dict:
 
     # Основной цикл симуляции
     for iteration in range(MAX_ITERATIONS):
-        # Получаем текущее состояние через сервис
+        if stop_event is not None and stop_event.is_set():
+            final_status = "Stopped"
+            final_iteration = iteration
+            stopped_by_user = True
+            break
+
         current_state_1d = simulation_service.get_current_state_1d()
 
         # Проверка на "смерть" вселенной
@@ -125,6 +138,7 @@ def _worker_run_simulation(job_data: Tuple[SimulationConfig, str]) -> Dict:
         "final_status": final_status,
         "end_iteration": final_iteration,
         "cycle_length": cycle_length,
+        "stopped_by_user": stopped_by_user,
     }
 
     # Добавление средних метрик
@@ -150,7 +164,23 @@ class BatchManager(IBatchManager):
         """
         self.project_service = project_service
         self.cache_dir: Path = Path(cache_dir) if cache_dir is not None else settings.paths.CACHE_DIR
+        self._stop_requested = threading.Event()
+        self._mp_stop_event = None
+        self._last_run_stopped = False
         logger.info(f"BatchManager initialized with cache_dir: {self.cache_dir}")
+
+    def request_stop(self) -> None:
+        self._stop_requested.set()
+        if self._mp_stop_event is not None:
+            with contextlib.suppress(Exception):
+                self._mp_stop_event.set()
+
+    def _reset_stop_state(self) -> None:
+        self._stop_requested.clear()
+        self._last_run_stopped = False
+
+    def was_stopped(self) -> bool:
+        return bool(self._last_run_stopped)
 
     def _prepare_universe(self, config: SimulationConfig) -> str:
         """

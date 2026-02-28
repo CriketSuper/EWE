@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Callable
 
-from PyQt6.QtCore import QObject, Qt, QThread, pyqtSignal, pyqtSlot
+from PyQt6.QtCore import QObject, QSignalBlocker, Qt, QThread, pyqtSignal, pyqtSlot
 from PyQt6.QtWidgets import (
     QCheckBox,
     QFileDialog,
@@ -56,6 +56,20 @@ class BatchRunWorker(QObject):
             self.finished.emit()
         except Exception as exc:
             self.error.emit(str(exc))
+
+    def stop(self) -> None:
+        self.batch_manager.request_stop()
+
+
+class GroupCheckBox(QCheckBox):
+    """Tri-state visual indicator with two-state user interaction."""
+
+    def nextCheckState(self) -> None:
+        # User click should never cycle into PartiallyChecked.
+        if self.checkState() == Qt.CheckState.Checked:
+            self.setCheckState(Qt.CheckState.Unchecked)
+        else:
+            self.setCheckState(Qt.CheckState.Checked)
 
 
 class BatchSimulatorView(QWidget):
@@ -182,6 +196,9 @@ class BatchSimulatorView(QWidget):
         run_row = QHBoxLayout()
         self.batch_run_btn = QPushButton("Run selected")
         self.batch_run_btn.clicked.connect(self._on_batch_run_clicked)
+        self.batch_stop_btn = QPushButton("Stop")
+        self.batch_stop_btn.clicked.connect(self._on_batch_stop_clicked)
+        self.batch_stop_btn.setEnabled(False)
 
         self.batch_progress = QProgressBar()
         self.batch_progress.setRange(0, 1)
@@ -195,6 +212,7 @@ class BatchSimulatorView(QWidget):
         self.batch_status.setStyleSheet("color: #777;")
 
         run_row.addWidget(self.batch_run_btn)
+        run_row.addWidget(self.batch_stop_btn)
         run_row.addWidget(self.batch_progress, stretch=1)
         run_row.addWidget(self.batch_status)
         layout.addLayout(run_row)
@@ -255,7 +273,7 @@ class BatchSimulatorView(QWidget):
             group_layout.setSpacing(6)
 
             header_row = QHBoxLayout()
-            group_checkbox = QCheckBox(f"{group_name} ({len(group_items)})")
+            group_checkbox = GroupCheckBox(f"{group_name} ({len(group_items)})")
             group_checkbox.setChecked(True)
             group_checkbox.setStyleSheet("font-weight: 600;")
             header_row.addWidget(group_checkbox)
@@ -277,37 +295,43 @@ class BatchSimulatorView(QWidget):
                 group_item_checkboxes.append(checkbox)
                 self.batch_config_checkboxes.append((checkbox, config))
 
-            def _toggle_group(checked: bool, items: list[QCheckBox], group_cb: QCheckBox) -> None:
-                for item in items:
-                    item.setChecked(checked)
-                _update_group_state(checked, group_cb, items)
-
-            group_checkbox.toggled.connect(
-                lambda checked, items=group_item_checkboxes, group_cb=group_checkbox: _toggle_group(
-                    checked, items, group_cb
-                )
-            )
-
-            def _update_group_state(_: bool, group_cb: QCheckBox, items: list[QCheckBox]) -> None:
+            def _update_group_state(group_cb: QCheckBox, items: list[QCheckBox]) -> None:
                 if not items:
                     return
                 all_checked = all(item.isChecked() for item in items)
                 any_checked = any(item.isChecked() for item in items)
-                if all_checked:
-                    group_cb.setCheckState(Qt.CheckState.Checked)
-                elif any_checked:
-                    group_cb.setCheckState(Qt.CheckState.PartiallyChecked)
-                else:
-                    group_cb.setCheckState(Qt.CheckState.Unchecked)
+                with QSignalBlocker(group_cb):
+                    if all_checked:
+                        group_cb.setCheckState(Qt.CheckState.Checked)
+                    elif any_checked:
+                        group_cb.setCheckState(Qt.CheckState.PartiallyChecked)
+                    else:
+                        group_cb.setCheckState(Qt.CheckState.Unchecked)
+
+            def _toggle_group(state: int, items: list[QCheckBox], group_cb: QCheckBox) -> None:
+                # Ignore programmatic "PartiallyChecked" updates; react only to explicit Checked/Unchecked.
+                state_enum = Qt.CheckState(state)
+                if state_enum == Qt.CheckState.PartiallyChecked:
+                    return
+                checked = state_enum == Qt.CheckState.Checked
+                for item in items:
+                    with QSignalBlocker(item):
+                        item.setChecked(checked)
+                _update_group_state(group_cb, items)
 
             group_checkbox.setTristate(True)
+            group_checkbox.stateChanged.connect(
+                lambda state, items=group_item_checkboxes, group_cb=group_checkbox: _toggle_group(
+                    state, items, group_cb
+                )
+            )
             for item in group_item_checkboxes:
                 item.toggled.connect(
-                    lambda checked, group_cb=group_checkbox, items=group_item_checkboxes: _update_group_state(
-                        checked, group_cb, items
+                    lambda _checked, group_cb=group_checkbox, items=group_item_checkboxes: _update_group_state(
+                        group_cb, items
                     )
                 )
-            _update_group_state(True, group_checkbox, group_item_checkboxes)
+            _update_group_state(group_checkbox, group_item_checkboxes)
 
             self.batch_configs_layout.insertWidget(self.batch_configs_layout.count() - 1, group_box)
 
@@ -329,6 +353,7 @@ class BatchSimulatorView(QWidget):
         track_metrics = self._get_track_metrics()
 
         self.batch_run_btn.setEnabled(False)
+        self.batch_stop_btn.setEnabled(True)
         self.batch_load_btn.setEnabled(False)
         self.batch_browse_btn.setEnabled(False)
         self.batch_select_all_btn.setEnabled(False)
@@ -362,6 +387,17 @@ class BatchSimulatorView(QWidget):
         self.batch_thread.start()
         self._append_batch_log(f"[INFO] Batch started: {total} configs, max_workers={max_workers}")
 
+    def _on_batch_stop_clicked(self) -> None:
+        if not self._batch_running:
+            return
+        self.batch_stop_btn.setEnabled(False)
+        self.batch_status.setText("Stopping...")
+        if hasattr(self, "batch_worker") and self.batch_worker is not None:
+            self.batch_worker.stop()
+        self._append_batch_log(
+            "[INFO] Stop requested. Waiting active simulations to finish and saving partial results..."
+        )
+
     @pyqtSlot(int, int, dict)
     def _on_batch_progress(self, completed: int, total: int, result: dict) -> None:
         self.batch_progress.setRange(0, total)
@@ -375,17 +411,23 @@ class BatchSimulatorView(QWidget):
     def _on_batch_finished(self) -> None:
         self._batch_running = False
         self.batch_run_btn.setEnabled(True)
+        self.batch_stop_btn.setEnabled(False)
         self.batch_load_btn.setEnabled(True)
         self.batch_browse_btn.setEnabled(True)
         self.batch_select_all_btn.setEnabled(True)
         self.batch_select_none_btn.setEnabled(True)
-        self.batch_status.setText("Done")
-        self._append_batch_log("[INFO] Batch finished. Results saved to CSV by BatchManager.")
+        if self.batch_manager.was_stopped():
+            self.batch_status.setText("Stopped")
+            self._append_batch_log("[INFO] Batch stopped. Partial results saved to CSV by BatchManager.")
+        else:
+            self.batch_status.setText("Done")
+            self._append_batch_log("[INFO] Batch finished. Results saved to CSV by BatchManager.")
 
     @pyqtSlot(str)
     def _on_batch_error(self, message: str) -> None:
         self._batch_running = False
         self.batch_run_btn.setEnabled(True)
+        self.batch_stop_btn.setEnabled(False)
         self.batch_load_btn.setEnabled(True)
         self.batch_browse_btn.setEnabled(True)
         self.batch_select_all_btn.setEnabled(True)

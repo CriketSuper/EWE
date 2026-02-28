@@ -1,5 +1,6 @@
 import locale
 import os
+import platform
 import shlex
 from pathlib import Path
 
@@ -44,6 +45,7 @@ class TerminalWidget(QTextEdit):
         self._process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
         self._process.readyReadStandardOutput.connect(self._on_process_output)
         self._process.finished.connect(self._on_process_finished)
+        self._shell_program, self._shell_args_prefix = self._resolve_shell()
         preferred = locale.getpreferredencoding(False)
         self._encoding = preferred if preferred and "utf" in preferred.lower() else "cp866"
         self.setStyleSheet(
@@ -171,7 +173,7 @@ class TerminalWidget(QTextEdit):
         self._start_system_command(cmd)
 
     def _try_handle_cd(self, cmd: str) -> bool:
-        parts = shlex.split(cmd, posix=False)
+        parts = shlex.split(cmd, posix=(os.name != "nt"))
         if not parts:
             return False
         if parts[0].lower() != "cd":
@@ -201,4 +203,21 @@ class TerminalWidget(QTextEdit):
         if not self.toPlainText().endswith("\n"):
             self.insertPlainText("\n")
         self._process.setWorkingDirectory(self.cwd)
-        self._process.start("cmd.exe", ["/c", cmd])
+        self._process.start(self._shell_program, [*self._shell_args_prefix, cmd])
+
+    def _resolve_shell(self) -> tuple[str, list[str]]:
+        system_name = platform.system().lower()
+
+        if system_name == "windows":
+            if Path(
+                os.environ.get("WINDIR", "C:\\Windows"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe"
+            ).exists():
+                return "powershell.exe", ["-NoProfile", "-Command"]
+            return "pwsh", ["-NoProfile", "-Command"]
+
+        if system_name == "linux":
+            if Path("/bin/bash").exists():
+                return "/bin/bash", ["-lc"]
+            return "/bin/sh", ["-lc"]
+
+        return "/bin/sh", ["-lc"]

@@ -58,7 +58,7 @@ class SimulationConfig(BaseModel):
     local_k: int = Field(default=8, ge=0)
     nonlocal_k: int = Field(default=0, ge=0)
     nonlocal_prob: float = Field(default=0.0, ge=0.0, le=1.0)
-    reciprocity_f: float = Field(default=1.0, ge=0.0, le=1.0)
+    reciprocity_f: float = Field(default=0.0, ge=0.0, le=1.0)
 
     rules: Dict[str, Tuple[int, ...]] = Field(default_factory=lambda: {"birth": (3,), "survive": (2, 3)})
 

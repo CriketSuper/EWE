@@ -32,6 +32,7 @@ from app.frontend import layout as frontend_layout
 from app.frontend.panels import DeepAnalysisView, MonitoringPanel, SettingsPanel
 from app.frontend.widgets import SimulationView
 from app.frontend.widgets.batch_simulator_view import BatchSimulatorView
+from app.frontend.widgets.yaml_editor import YamlSyntaxHighlighter
 from app.services.analysis_service import LocalPythonAnalysisService
 from app.services.batch_manager import BatchManager
 from app.services.project_service import LocalProjectService
@@ -143,6 +144,7 @@ class MainWindow(QMainWindow):
         self.yaml_editor.setPlaceholderText("Open a YAML file to edit...")
         self.yaml_editor.setReadOnly(True)
         self.yaml_editor.setStyleSheet(self.load_style("console.qss"))
+        self.yaml_highlighter = YamlSyntaxHighlighter(self.yaml_editor.document())
         self.current_yaml_opened = None
         self.central_stack.addWidget(self.yaml_editor)
 
@@ -178,8 +180,8 @@ class MainWindow(QMainWindow):
         self.right_splitter.setSizes([460, 140])
         self.h_splitter.addWidget(self.right_splitter)
 
-        self.h_splitter.setSizes([300, 1200, 0])
-        self.settings_toggled = False
+        self.h_splitter.setSizes([300, 900, 300])
+        self.settings_toggled = True
 
         main_layout.addWidget(self.h_splitter)
 
@@ -475,6 +477,20 @@ class MainWindow(QMainWindow):
 
         orchestrator_mode = mode_mapping.get(mode, "state")
         self.orchestrator.set_view_mode(orchestrator_mode)
+        self.refresh_simulation_view()
+
+    def refresh_simulation_view(self) -> None:
+        """Force immediate redraw for current view mode/state without restarting simulation."""
+        try:
+            if getattr(self.orchestrator, "config", None) is None:
+                return
+            payload = self.orchestrator.get_current_payload()
+            if payload:
+                payload_dict = dict(payload)
+                self.update_view(payload_dict)
+                self.render_frame()
+        except Exception as e:
+            logger.debug(f"View refresh skipped: {e}")
 
     def close_current_yaml(self, args: list[str]) -> str:
         if self.current_yaml_opened is not None:

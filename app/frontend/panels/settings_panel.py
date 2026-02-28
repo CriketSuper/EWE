@@ -78,6 +78,9 @@ class SettingsPanel(QWidget):
             "input_birth_nums",
             "input_survive_min",
             "input_survive_max",
+            "sim_exec_backend",
+            "sim_exec_cpu_threads",
+            "sim_exec_gpu_chunk_height",
         ]
 
         # Periodically sync buttons with orchestrator state (pause/run)
@@ -310,6 +313,21 @@ class SettingsPanel(QWidget):
                 # Widget already deleted by Qt; ignore stale reference.
                 continue
 
+        # Keep backend-specific controls state consistent.
+        if (
+            hasattr(self, "sim_exec_backend")
+            and hasattr(self, "sim_exec_cpu_threads")
+            and hasattr(self, "sim_exec_gpu_chunk_height")
+            and self.sim_exec_backend is not None
+            and self.sim_exec_cpu_threads is not None
+            and self.sim_exec_gpu_chunk_height is not None
+        ):
+            mode = str(self.sim_exec_backend.currentData() or "single")
+            with contextlib.suppress(RuntimeError):
+                self.sim_exec_cpu_threads.setEnabled(self._allow_config_edit and mode == "multi")
+            with contextlib.suppress(RuntimeError):
+                self.sim_exec_gpu_chunk_height.setEnabled(self._allow_config_edit and mode == "gpu")
+
         # Clear доступен только если симуляция есть и она на паузе
         if hasattr(self, "btn_clear") and self.btn_clear is not None and not sip.isdeleted(self.btn_clear):
             with contextlib.suppress(RuntimeError):
@@ -441,6 +459,31 @@ class SettingsPanel(QWidget):
         self.input_survive_max.setValue(3)
         self.input_survive_max.setToolTip("Survive range end (inclusive)")
 
+        cpu_count = max(1, multiprocessing.cpu_count())
+        self.sim_exec_backend = QComboBox()
+        self.sim_exec_backend.addItem("Single-thread (CPU)", "single")
+        self.sim_exec_backend.addItem("Multi-thread (CPU)", "multi")
+        self.sim_exec_backend.addItem("GPU (WGPU)", "gpu")
+        self.sim_exec_backend.setCurrentIndex(0)
+        self.sim_exec_backend.setToolTip("Backend used for each simulation step")
+
+        self.sim_exec_cpu_threads = QSpinBox()
+        self.sim_exec_cpu_threads.setRange(1, cpu_count)
+        self.sim_exec_cpu_threads.setValue(min(cpu_count, 8))
+        self.sim_exec_cpu_threads.setToolTip("CPU threads for Multi-thread mode")
+
+        self.sim_exec_gpu_chunk_height = QSpinBox()
+        self.sim_exec_gpu_chunk_height.setRange(1, 4096)
+        self.sim_exec_gpu_chunk_height.setValue(128)
+        self.sim_exec_gpu_chunk_height.setToolTip("GPU stripe/chunk height for WGPU mode")
+
+        def _sync_exec_widgets() -> None:
+            mode = self.sim_exec_backend.currentData()
+            self.sim_exec_cpu_threads.setEnabled(mode == "multi" and self._allow_config_edit)
+            self.sim_exec_gpu_chunk_height.setEnabled(mode == "gpu" and self._allow_config_edit)
+
+        self.sim_exec_backend.currentIndexChanged.connect(lambda _idx: _sync_exec_widgets())
+
         # Make inputs align nicely
         for w in (
             self.mode_selector,
@@ -453,6 +496,9 @@ class SettingsPanel(QWidget):
             self.input_birth_nums,
             self.input_survive_min,
             self.input_survive_max,
+            self.sim_exec_backend,
+            self.sim_exec_cpu_threads,
+            self.sim_exec_gpu_chunk_height,
         ):
             w.setMinimumWidth(180)
 
@@ -476,6 +522,13 @@ class SettingsPanel(QWidget):
         form.addRow("Survive min", self.input_survive_min)
         form.addRow("Survive max", self.input_survive_max)
 
+        lbl_runtime = QLabel("Execution")
+        lbl_runtime.setStyleSheet("color: #9ad1ff; font-weight: 600; padding-top: 10px;")
+        form.addRow(lbl_runtime, QLabel(""))
+        form.addRow("Backend", self.sim_exec_backend)
+        form.addRow("CPU threads", self.sim_exec_cpu_threads)
+        form.addRow("GPU chunk height", self.sim_exec_gpu_chunk_height)
+
         self.btn_start_stop = QPushButton("Start")
         self.btn_start_stop.clicked.connect(self._on_start_simulation_clicked)
         self.btn_start_stop.setToolTip("Setup + start simulation with current parameters")
@@ -491,11 +544,32 @@ class SettingsPanel(QWidget):
         self.sim_status.setStyleSheet("color: #777;")
         form.addRow(self.sim_status)
 
+        _sync_exec_widgets()
+
         # Initial sync once widgets exist
         self._sync_sim_controls_state()
 
         # Вставляем группу перед растяжителем
         self.content_layout.insertWidget(self.content_layout.count() - 1, group)
+
+    def get_visual_execution_options(self) -> dict:
+        backend = "single"
+        cpu_threads = None
+        gpu_chunk_height = 128
+
+        if hasattr(self, "sim_exec_backend") and self.sim_exec_backend is not None:
+            backend = str(self.sim_exec_backend.currentData() or "single")
+        if hasattr(self, "sim_exec_cpu_threads") and self.sim_exec_cpu_threads is not None:
+            cpu_threads = int(self.sim_exec_cpu_threads.value())
+        if hasattr(self, "sim_exec_gpu_chunk_height") and self.sim_exec_gpu_chunk_height is not None:
+            gpu_chunk_height = int(self.sim_exec_gpu_chunk_height.value())
+
+        return {
+            "backend": backend,
+            "cpu_threads": cpu_threads,
+            "gpu_chunk_height": gpu_chunk_height,
+            "gpu_verbose": False,
+        }
 
     def _add_batch_settings(self) -> None:
         group = QGroupBox("Batch Performance")

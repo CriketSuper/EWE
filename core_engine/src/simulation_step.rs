@@ -1,12 +1,13 @@
 // Модуль для выполнения шага симуляции клеточного автомата
 // Реализует правила в нотации B/S (Birth/Survive)
 
-use crate::execution_config::{build_thread_pool, effective_threads, ExecutionConfig};
+use crate::execution_config::{build_thread_pool, effective_threads};
 use crate::simulation_step_wgpu::{simulation_step_wgpu, simulation_steps_wgpu};
 use numpy::{PyArray1, PyReadonlyArray1};
 use pyo3::prelude::*;
 use pyo3::types::PyList;
-use rayon::prelude::*;
+use rayon::{prelude::*, ThreadPool, ThreadPoolBuilder};
+use std::sync::Mutex;
 
 #[inline]
 fn build_rule_mask(values: &[u8], is_range_allowed: bool) -> u16 {
@@ -96,7 +97,7 @@ pub fn simulation_step_csr_parallel(
     neighbors: &[u32],
     survive_mask: u16,
     birth_mask: u16,
-    config: &ExecutionConfig,
+    pool: Option<&ThreadPool>,
 ) {
     let num_cells = read_buffer.len();
     assert_eq!(
@@ -110,7 +111,6 @@ pub fn simulation_step_csr_parallel(
         "offsets должен быть длиной num_cells+1"
     );
 
-    let pool = build_thread_pool(config.cpu_threads);
     let work = |i: usize, out: &mut u8| {
         let start = offsets[i] as usize;
         let end = offsets[i + 1] as usize;
@@ -122,7 +122,7 @@ pub fn simulation_step_csr_parallel(
         *out = apply_rules_mask(read_buffer[i], neighbor_sum, survive_mask, birth_mask);
     };
 
-    if let Some(pool) = &pool {
+    if let Some(pool) = pool {
         pool.install(|| {
             out_buffer
                 .par_iter_mut()
@@ -130,9 +130,10 @@ pub fn simulation_step_csr_parallel(
                 .for_each(|(i, out)| work(i, out));
         });
     } else {
-        for (i, out) in out_buffer.iter_mut().enumerate() {
-            work(i, out);
-        }
+        out_buffer
+            .par_iter_mut()
+            .enumerate()
+            .for_each(|(i, out)| work(i, out));
     }
 }
 
@@ -144,6 +145,33 @@ pub struct RustSimulationEngine {
     neighbors: Vec<u32>,
     grid_size: usize,
     total_cells: usize,
+    cpu_pool: Mutex<Option<(usize, ThreadPool)>>,
+}
+
+impl RustSimulationEngine {
+    fn with_cpu_pool<T>(&self, cpu_threads: Option<usize>, f: impl FnOnce(Option<&ThreadPool>) -> T) -> T {
+        if let Some(threads) = cpu_threads.map(|v| v.max(1)) {
+            let mut guard = self
+                .cpu_pool
+                .lock()
+                .expect("Failed to lock CPU thread pool cache");
+            let needs_rebuild = guard
+                .as_ref()
+                .map(|(cached_threads, _)| *cached_threads != threads)
+                .unwrap_or(true);
+            if needs_rebuild {
+                let pool = ThreadPoolBuilder::new()
+                    .num_threads(threads)
+                    .build()
+                    .expect("Failed to build rayon thread pool");
+                *guard = Some((threads, pool));
+            }
+            let pool_ref = guard.as_ref().map(|(_, p)| p);
+            f(pool_ref)
+        } else {
+            f(None)
+        }
+    }
 }
 
 #[pymethods]
@@ -169,6 +197,7 @@ impl RustSimulationEngine {
             neighbors,
             grid_size,
             total_cells: total,
+            cpu_pool: Mutex::new(None),
         })
     }
 
@@ -187,6 +216,7 @@ impl RustSimulationEngine {
             neighbors: neighbors_vec,
             grid_size: size,
             total_cells,
+            cpu_pool: Mutex::new(None),
         })
     }
 
@@ -252,20 +282,17 @@ impl RustSimulationEngine {
         let mut out_buffer = vec![0u8; read_slice.len()];
         let survive_mask = build_rule_mask(survive_slice, true);
         let birth_mask = build_rule_mask(birth_slice, false);
-        let config = ExecutionConfig {
-            cpu_threads,
-            ..ExecutionConfig::default()
-        };
-
-        simulation_step_csr_parallel(
-            &mut out_buffer,
-            read_slice,
-            &self.offsets,
-            &self.neighbors,
-            survive_mask,
-            birth_mask,
-            &config,
-        );
+        self.with_cpu_pool(cpu_threads, |pool| {
+            simulation_step_csr_parallel(
+                &mut out_buffer,
+                read_slice,
+                &self.offsets,
+                &self.neighbors,
+                survive_mask,
+                birth_mask,
+                pool,
+            );
+        });
 
         Ok(PyArray1::from_vec(py, out_buffer))
     }
@@ -416,55 +443,37 @@ impl RustSimulationEngine {
         let mut total_changes: u64 = 0;
 
         let start = std::time::Instant::now();
-        for _ in 0..steps {
-            match backend {
-                "gpu" => {
-                    let out = simulation_step_wgpu(
-                        &current,
-                        &self.offsets,
-                        &self.neighbors,
-                        self.grid_size,
-                        survive_mask,
-                        birth_mask,
-                        gpu_chunk_height,
-                        false,
-                    );
-                    next.copy_from_slice(&out);
-                }
-                "auto" => {
-                    if prefer_gpu {
-                        let out = simulation_step_wgpu(
-                            &current,
-                            &self.offsets,
-                            &self.neighbors,
-                            self.grid_size,
-                            survive_mask,
-                            birth_mask,
-                            gpu_chunk_height,
-                            false,
-                        );
-                        next.copy_from_slice(&out);
-                    } else {
-                        let config = ExecutionConfig {
-                            cpu_threads,
-                            ..ExecutionConfig::default()
-                        };
-                        simulation_step_csr_parallel(
-                            &mut next,
-                            &current,
-                            &self.offsets,
-                            &self.neighbors,
-                            survive_mask,
-                            birth_mask,
-                            &config,
-                        );
-                    }
-                }
-                _ => {
-                    let config = ExecutionConfig {
-                        cpu_threads,
-                        ..ExecutionConfig::default()
-                    };
+        let use_gpu = backend == "gpu" || (backend == "auto" && prefer_gpu);
+        if use_gpu {
+            for _ in 0..steps {
+                let out = simulation_step_wgpu(
+                    &current,
+                    &self.offsets,
+                    &self.neighbors,
+                    self.grid_size,
+                    survive_mask,
+                    birth_mask,
+                    gpu_chunk_height,
+                    false,
+                );
+                next.copy_from_slice(&out);
+
+                let active = next.iter().map(|&v| v as u64).sum::<u64>();
+                total_active += active;
+                min_active = min_active.min(active);
+                max_active = max_active.max(active);
+
+                let changes = next
+                    .iter()
+                    .zip(current.iter())
+                    .filter(|(a, b)| a != b)
+                    .count() as u64;
+                total_changes += changes;
+                std::mem::swap(&mut current, &mut next);
+            }
+        } else {
+            self.with_cpu_pool(cpu_threads, |pool| {
+                for _ in 0..steps {
                     simulation_step_csr_parallel(
                         &mut next,
                         &current,
@@ -472,23 +481,23 @@ impl RustSimulationEngine {
                         &self.neighbors,
                         survive_mask,
                         birth_mask,
-                        &config,
+                        pool,
                     );
+
+                    let active = next.iter().map(|&v| v as u64).sum::<u64>();
+                    total_active += active;
+                    min_active = min_active.min(active);
+                    max_active = max_active.max(active);
+
+                    let changes = next
+                        .iter()
+                        .zip(current.iter())
+                        .filter(|(a, b)| a != b)
+                        .count() as u64;
+                    total_changes += changes;
+                    std::mem::swap(&mut current, &mut next);
                 }
-            }
-
-            let active = next.iter().map(|&v| v as u64).sum::<u64>();
-            total_active += active;
-            min_active = min_active.min(active);
-            max_active = max_active.max(active);
-
-            let changes = next
-                .iter()
-                .zip(current.iter())
-                .filter(|(a, b)| a != b)
-                .count() as u64;
-            total_changes += changes;
-            std::mem::swap(&mut current, &mut next);
+            });
         }
 
         let elapsed = start.elapsed().as_secs_f64();
@@ -581,23 +590,20 @@ impl RustSimulationEngine {
             _ => {
                 let mut current = read_slice.to_vec();
                 let mut next = vec![0u8; current.len()];
-                let config = ExecutionConfig {
-                    cpu_threads,
-                    ..ExecutionConfig::default()
-                };
-
-                for _ in 0..steps {
-                    simulation_step_csr_parallel(
-                        &mut next,
-                        &current,
-                        &self.offsets,
-                        &self.neighbors,
-                        survive_mask,
-                        birth_mask,
-                        &config,
-                    );
-                    std::mem::swap(&mut current, &mut next);
-                }
+                self.with_cpu_pool(cpu_threads, |pool| {
+                    for _ in 0..steps {
+                        simulation_step_csr_parallel(
+                            &mut next,
+                            &current,
+                            &self.offsets,
+                            &self.neighbors,
+                            survive_mask,
+                            birth_mask,
+                            pool,
+                        );
+                        std::mem::swap(&mut current, &mut next);
+                    }
+                });
                 current
             }
         };

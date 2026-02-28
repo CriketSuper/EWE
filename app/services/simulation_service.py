@@ -1,5 +1,6 @@
 import core_engine_rs as core_engine
 import numpy as np
+from loguru import logger
 
 from contracts.data_models import SimulationConfig, StepResult, Universe
 from contracts.service_interfaces import ISimulationService
@@ -19,6 +20,33 @@ class LocalPythonSimulationService(ISimulationService):
         self.prev_buffer = None
         self.grid_size = None
         self.iteration = 0
+        self.step_backend = "single"
+        self.cpu_threads = None
+        self.gpu_chunk_height = 128
+        self.gpu_verbose = False
+
+    def set_execution_options(
+        self,
+        backend: str = "single",
+        cpu_threads: int | None = None,
+        gpu_chunk_height: int | None = 128,
+        gpu_verbose: bool = False,
+    ) -> None:
+        allowed = {"single", "multi", "gpu"}
+        backend_value = backend.lower().strip()
+        if backend_value not in allowed:
+            raise ValueError(f"Unsupported backend '{backend}'. Allowed: {sorted(allowed)}")
+        self.step_backend = backend_value
+        self.cpu_threads = int(cpu_threads) if cpu_threads is not None else None
+        self.gpu_chunk_height = int(gpu_chunk_height) if gpu_chunk_height is not None else None
+        self.gpu_verbose = bool(gpu_verbose)
+        logger.info(
+            "Simulation backend set: backend={} cpu_threads={} gpu_chunk_height={} gpu_verbose={}",
+            self.step_backend,
+            self.cpu_threads,
+            self.gpu_chunk_height,
+            self.gpu_verbose,
+        )
 
     @staticmethod
     def _csr_to_list(offsets: np.ndarray, neighbors: np.ndarray) -> list[list[int]]:
@@ -113,9 +141,29 @@ class LocalPythonSimulationService(ISimulationService):
         # Выполняем шаг через Rust
         # step(self, py, read_buffer, survive_rules, birth_nums) -> PyResult<Bound<'py, PyArray1<u8>>>
         # ВАЖНО: Rust ожидает numpy arrays, поэтому конвертируем tuple -> np.array
-        new_state = self.engine.step(
-            read_buffer, np.array(rules["survive"], dtype=np.uint8), np.array(rules["birth"], dtype=np.uint8)
-        )
+        survive_rules = np.array(rules["survive"], dtype=np.uint8)
+        birth_nums = np.array(rules["birth"], dtype=np.uint8)
+
+        if self.step_backend == "single":
+            new_state = self.engine.step(read_buffer, survive_rules, birth_nums)
+        elif self.step_backend == "multi":
+            if hasattr(self.engine, "step_cpu"):
+                new_state = self.engine.step_cpu(read_buffer, survive_rules, birth_nums, self.cpu_threads)
+            else:
+                new_state = self.engine.step(read_buffer, survive_rules, birth_nums)
+        elif self.step_backend == "gpu":
+            if hasattr(self.engine, "step_gpu"):
+                new_state = self.engine.step_gpu(
+                    read_buffer,
+                    survive_rules,
+                    birth_nums,
+                    self.gpu_chunk_height,
+                    self.gpu_verbose,
+                )
+            else:
+                raise RuntimeError("GPU backend is not available in this core_engine_rs build.")
+        else:
+            raise RuntimeError(f"Unsupported step backend: {self.step_backend}")
 
         # Обновляем
         self.prev_buffer = read_buffer

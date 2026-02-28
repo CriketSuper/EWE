@@ -230,6 +230,27 @@ class MainWindow(QMainWindow):
         metrics = [name for name, checkbox in panel.batch_metrics_checkboxes if checkbox.isChecked()]
         return metrics
 
+    def get_visual_execution_options(self) -> dict:
+        panel = getattr(self, "settings_panel", None)
+        if panel and hasattr(panel, "get_visual_execution_options"):
+            return dict(panel.get_visual_execution_options())
+        return {
+            "backend": "single",
+            "cpu_threads": None,
+            "gpu_chunk_height": 128,
+            "gpu_verbose": False,
+        }
+
+    def _apply_visual_execution_options(self) -> None:
+        options = self.get_visual_execution_options()
+        if hasattr(self.sim_service, "set_execution_options"):
+            self.sim_service.set_execution_options(
+                backend=str(options.get("backend", "single")),
+                cpu_threads=options.get("cpu_threads"),
+                gpu_chunk_height=options.get("gpu_chunk_height"),
+                gpu_verbose=bool(options.get("gpu_verbose", False)),
+            )
+
     def update_view(self, payload: dict) -> None:
         """Store payload for rendering. Called from worker thread via signal."""
         self.last_payload = payload
@@ -299,6 +320,7 @@ class MainWindow(QMainWindow):
         if hasattr(self, "monitoring_panel") and hasattr(self.monitoring_panel, "reset"):
             self.monitoring_panel.reset()
 
+        self._apply_visual_execution_options()
         self.orchestrator.setup_simulation(config)
 
         # Показать стартовое состояние сразу, даже до первого шага воркера
@@ -321,7 +343,7 @@ class MainWindow(QMainWindow):
 
     def resume_simulation(self) -> None:
         """Продолжить текущую симуляцию без пересоздания мира."""
-        # Важно: НЕ вызываем setup_simulation повторно
+        self._apply_visual_execution_options()
         self.orchestrator.toggle_pause(False)
         try:
             state = self.sim_service.get_current_state_view()

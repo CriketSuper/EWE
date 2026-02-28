@@ -36,10 +36,7 @@ class LocalPythonSimulationService(ISimulationService):
         """
         Инициализирует Rust-движок и буферы.
         """
-        # 1. Генерируем вселенную через Rust (CSR формат)
-        # Возвращает (initial_state_1d, web_offsets, web_neighbors, nl_offsets, nl_neighbors)
-        # ВАЖНО: Rust возвращает состояние как 1D массив!
-        state_1d, web_offsets, web_neighbors, nl_offsets, nl_neighbors = core_engine.py_generate_universe(
+        generated = core_engine.py_generate_universe(
             master_key=config.key,
             size=config.grid_size,
             local_k=config.local_k,
@@ -48,8 +45,20 @@ class LocalPythonSimulationService(ISimulationService):
             reciprocity_f=config.reciprocity_f,
             is_clear=False,
         )
-        web = self._csr_to_list(web_offsets, web_neighbors)
-        non_local_web = self._csr_to_list(nl_offsets, nl_neighbors)
+
+        generated_count = len(generated)
+        if generated_count == 5:
+            state_1d, web_offsets, web_neighbors, nl_offsets, nl_neighbors = generated
+            web = self._csr_to_list(web_offsets, web_neighbors)
+            non_local_web = self._csr_to_list(nl_offsets, nl_neighbors)
+        elif generated_count == 3:
+            state_1d, web, non_local_web = generated
+            if not isinstance(state_1d, np.ndarray):
+                state_1d = np.asarray(state_1d, dtype=np.uint8)
+        else:
+            raise ValueError(
+                f"Unsupported py_generate_universe return format: expected 3 or 5 values, got {generated_count}."
+            )
 
         self.grid_size = config.grid_size
 
@@ -62,8 +71,10 @@ class LocalPythonSimulationService(ISimulationService):
         self.prev_buffer = None
         self.iteration = 0
 
-        # 2. Инициализируем движок RustSimulationEngine из CSR
-        self.engine = core_engine.RustSimulationEngine.from_csr(web_offsets, web_neighbors, config.grid_size)
+        if generated_count == 5 and hasattr(core_engine.RustSimulationEngine, "from_csr"):
+            self.engine = core_engine.RustSimulationEngine.from_csr(web_offsets, web_neighbors, config.grid_size)
+        else:
+            self.engine = core_engine.RustSimulationEngine(web)
 
         return Universe(initial_state=state_2d, web_topology=web, non_local_web=non_local_web)
 

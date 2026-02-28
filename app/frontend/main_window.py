@@ -364,6 +364,8 @@ class MainWindow(QMainWindow):
         # Сброс UI/рендера
         self.last_payload = None
         with contextlib.suppress(Exception):
+            self.sim_view.set_payload(None)
+            self.sim_view._clear_overlays()
             self.sim_view.img_item.setImage(np.zeros((1, 1), dtype=np.uint8), autoLevels=False, levels=(0, 1))
         # Сброс панели метрик / графиков
         if hasattr(self, "monitoring_panel") and hasattr(self.monitoring_panel, "reset"):

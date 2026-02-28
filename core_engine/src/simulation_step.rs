@@ -36,6 +36,11 @@ fn apply_rules_mask(
     survive_mask: u16,
     birth_mask: u16,
 ) -> u8 {
+    // If neighbor_sum exceeds mask width, no rule bit can match.
+    // This avoids shift overflow for dense/non-local topologies.
+    if neighbor_sum > 15 {
+        return 0;
+    }
     let bit = 1u16 << neighbor_sum;
     if current_cell_state == 1 {
         if (survive_mask & bit) != 0 {

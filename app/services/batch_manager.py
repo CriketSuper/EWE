@@ -240,7 +240,9 @@ class BatchManager(IBatchManager):
                         config_for_run, universe_file = next(jobs_iter)
                     except StopIteration:
                         return False
-                    async_result = pool.apply_async(_worker_run_simulation, ((config_for_run, universe_file, stop_event),))
+                    async_result = pool.apply_async(
+                        _worker_run_simulation, ((config_for_run, universe_file, stop_event),)
+                    )
                     active_jobs.append(async_result)
                     return True
 
